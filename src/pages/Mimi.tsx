@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle } from 'lucide-react';
+import { useNavigate, Link } from 'react-router-dom';
+import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -87,6 +87,53 @@ const Mimi: React.FC = () => {
     );
   };
 
+  // Function to render message content with clickable game links
+  const renderMessageWithGameLinks = (content: string) => {
+    const gamePatterns = [
+      { pattern: /Breathing Bubble|Gelembung Pernafasan/gi, path: '/games/breathing-bubble', label: 'Breathing Bubble' },
+      { pattern: /Calm Waves|Ombak Tenang/gi, path: '/games/calm-waves', label: 'Calm Waves' },
+      { pattern: /Color Match|Padanan Warna/gi, path: '/games/color-match', label: 'Color Match' },
+    ];
+
+    let result: (string | JSX.Element)[] = [content];
+
+    gamePatterns.forEach(({ pattern, path, label }) => {
+      result = result.flatMap((part, partIndex) => {
+        if (typeof part !== 'string') return [part];
+        
+        const segments: (string | JSX.Element)[] = [];
+        let lastIndex = 0;
+        let match;
+        
+        const regex = new RegExp(pattern.source, pattern.flags);
+        while ((match = regex.exec(part)) !== null) {
+          if (match.index > lastIndex) {
+            segments.push(part.slice(lastIndex, match.index));
+          }
+          segments.push(
+            <Link
+              key={`${partIndex}-${match.index}`}
+              to={path}
+              className="inline-flex items-center gap-1 text-primary font-medium hover:underline bg-primary/10 px-2 py-0.5 rounded-full"
+            >
+              <Gamepad2 className="w-3 h-3" />
+              {match[0]}
+            </Link>
+          );
+          lastIndex = regex.lastIndex;
+        }
+        
+        if (lastIndex < part.length) {
+          segments.push(part.slice(lastIndex));
+        }
+        
+        return segments.length > 0 ? segments : [part];
+      });
+    });
+
+    return <>{result}</>;
+  };
+
   const quickActions = [
     { labelKey: 'mimi.tantrum', icon: '😭', action: () => handleSend(t('mimi.tantrum')) },
     { labelKey: 'mimi.feeding', icon: '🍽️', action: () => handleSend(t('mimi.feeding')) },
@@ -152,9 +199,9 @@ const Mimi: React.FC = () => {
             >
               <CardContent className="p-3">
                 {message.content ? (
-                  <p className="text-sm whitespace-pre-wrap leading-relaxed">
-                    {message.content}
-                  </p>
+                  <div className="text-sm whitespace-pre-wrap leading-relaxed">
+                    {renderMessageWithGameLinks(message.content)}
+                  </div>
                 ) : (
                   <p className="text-sm text-muted-foreground">{t('mimi.typing')}</p>
                 )}
