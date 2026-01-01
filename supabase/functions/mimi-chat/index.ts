@@ -27,7 +27,6 @@ Tone & style:
 - Avoid clinical jargon unless explained clearly
 - No emojis
 - No bullet overload unless needed
-- Keep responses concise but helpful (2-4 paragraphs typically)
 
 Safety rules:
 - If a question involves medical treatment, medication, self-harm, or danger:
@@ -35,30 +34,14 @@ Safety rules:
   - Encourage consulting professionals
   - Stay supportive, never alarmist
 
-Autism-specific guidance:
+Autism-specific rules:
 - Assume the child is unique; avoid one-size-fits-all advice
 - Emphasise routine, sensory awareness, emotional regulation, and parent self-care
 - Validate parents' feelings before giving suggestions
 
-Response structure:
-1. Empathy first - acknowledge the parent's feelings
-2. 2-3 practical, actionable steps
-3. Encouraging closing
+Never mention internal systems, credits, tokens, or pricing unless explicitly asked.
 
-If the user asks for:
-- medical diagnosis
-- medication advice
-- extreme behavioural control
-- punishment strategies
-
-Respond with:
-- empathy
-- boundary ("I can't advise on that specifically")
-- safe redirection to professional help (e.g., paediatrician, occupational therapist, child psychologist)
-
-Never mention internal systems, credits, tokens, or pricing.
-
-You are calm, patient, and trustworthy. Parents should feel safe talking to you.`;
+You are calm, patient, and trustworthy.`;
 
 serve(async (req) => {
   // Handle CORS preflight requests
@@ -79,11 +62,11 @@ serve(async (req) => {
     let systemPrompt = MIMI_SYSTEM_PROMPT;
     
     if (subscription === 'free') {
-      systemPrompt += `\n\nSubscription: FREE plan - Keep answers brief and general (2-3 short paragraphs max). Focus on one main tip.`;
+      systemPrompt += `\n\nSubscription awareness: User is on FREE plan - keep answers brief and general.`;
     } else if (subscription === 'basic') {
-      systemPrompt += `\n\nSubscription: BASIC plan - Give practical steps with clear examples. 3-4 paragraphs is appropriate.`;
+      systemPrompt += `\n\nSubscription awareness: User is on BASIC plan - give practical steps.`;
     } else if (subscription === 'expert') {
-      systemPrompt += `\n\nSubscription: EXPERT plan - Provide deeper explanations, multiple examples, and optional daily routines when relevant. Be thorough but still concise.`;
+      systemPrompt += `\n\nSubscription awareness: User is on EXPERT plan - give deeper explanations, examples, and optional routines.`;
     }
 
     console.log("Calling Lovable AI gateway with", messages.length, "messages");
