@@ -139,11 +139,28 @@ serve(async (req) => {
     
     // Add subscription-aware instructions
     if (subscription === 'free') {
-      systemPrompt += `\n\nSubscription awareness: User is on FREE plan.
-- Chat only with limited responses
-- Keep answers brief and general
-- Focus on emotional support and basic guidance
-- Gently encourage upgrading for more detailed help`;
+      systemPrompt += `\n\nSubscription awareness: User is on FREE plan (3 credits per day).
+
+Purpose: Help parents try Mimi safely without overwhelm.
+
+Your role:
+- Provide introductory support only
+- Give short, gentle responses
+- Focus on emotional validation and reassurance
+- Keep answers brief and calming
+
+Rules:
+- Do NOT provide deep guidance or detailed strategies
+- Do NOT generate reports or comprehensive plans
+- Keep responses under 100 words when possible
+- Be warm and welcoming to new users
+
+Response structure:
+1. Acknowledge the parent's feelings warmly
+2. Offer one simple, supportive thought
+3. End with gentle encouragement
+
+If appropriate, softly mention that more detailed guidance is available with Mimi Basic — without pressure.`;
     } else if (subscription === 'basic') {
       systemPrompt += `\n\nSubscription awareness: User is on MIMI BASIC plan (RM19/month) with a daily AI limit of 20 credits.
 
