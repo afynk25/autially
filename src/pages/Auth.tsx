@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
@@ -20,8 +20,15 @@ const nameSchema = z.string().trim().min(2).max(50);
 const Auth: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { signInWithEmail, signUpWithEmail, signInWithGoogle, error, clearError } = useAuth();
+  const { user, signInWithEmail, signUpWithEmail, signInWithGoogle, error, clearError } = useAuth();
   const { toast } = useToast();
+
+  // Redirect when user becomes authenticated
+  useEffect(() => {
+    if (user) {
+      navigate('/', { replace: true });
+    }
+  }, [user, navigate]);
 
   const [mode, setMode] = useState<'login' | 'signup' | 'forgot'>('login');
   const [name, setName] = useState('');
@@ -98,14 +105,13 @@ const Auth: React.FC = () => {
     try {
       if (mode === 'login') {
         await signInWithEmail(email, password);
-        navigate('/');
+        // Navigation handled by useEffect when user state updates
       } else if (mode === 'signup') {
         await signUpWithEmail(email, password, name);
-        navigate('/');
+        // Navigation handled by useEffect when user state updates
       }
     } catch {
       // Error is handled in AuthContext
-    } finally {
       setLoading(false);
     }
   };
@@ -116,10 +122,9 @@ const Auth: React.FC = () => {
 
     try {
       await signInWithGoogle();
-      navigate('/');
+      // Navigation handled by useEffect when user state updates
     } catch {
       // Error is handled in AuthContext
-    } finally {
       setLoading(false);
     }
   };
