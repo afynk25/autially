@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -6,9 +6,10 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useApp } from '@/contexts/AppContext';
 import { useToast } from '@/hooks/use-toast';
+import { ParentProfile } from '@/hooks/useFirestoreProfile';
 
 const parentSchema = z.object({
   name: z.string().min(1, 'Name is required').max(100),
@@ -21,38 +22,53 @@ type ParentFormData = z.infer<typeof parentSchema>;
 interface EditParentDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  parentProfile: ParentProfile;
+  onSave: (data: Partial<ParentProfile>) => Promise<boolean>;
 }
 
-const EditParentDialog: React.FC<EditParentDialogProps> = ({ open, onOpenChange }) => {
+const EditParentDialog: React.FC<EditParentDialogProps> = ({ 
+  open, 
+  onOpenChange, 
+  parentProfile,
+  onSave 
+}) => {
   const { language } = useLanguage();
-  const { user, setUser } = useApp();
   const { toast } = useToast();
 
   const form = useForm<ParentFormData>({
     resolver: zodResolver(parentSchema),
     defaultValues: {
-      name: user.name || '',
-      phone: user.phone || '',
-      address: user.address || '',
+      name: parentProfile.name || '',
+      phone: parentProfile.phone || '',
+      address: parentProfile.address || '',
     },
   });
 
-  const onSubmit = async (data: ParentFormData) => {
-    try {
-      setUser(prev => ({
-        ...prev,
-        name: data.name,
-        phone: data.phone || '',
-        address: data.address || '',
-      }));
+  // Reset form when dialog opens with current data
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: parentProfile.name || '',
+        phone: parentProfile.phone || '',
+        address: parentProfile.address || '',
+      });
+    }
+  }, [open, parentProfile, form]);
 
+  const onSubmit = async (data: ParentFormData) => {
+    const success = await onSave({
+      name: data.name,
+      phone: data.phone || '',
+      address: data.address || '',
+    });
+
+    if (success) {
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
         description: language === 'bm' ? 'Profil dikemaskini' : 'Profile updated',
       });
-
       onOpenChange(false);
-    } catch {
+    } else {
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
         description: language === 'bm' ? 'Gagal mengemaskini profil' : 'Failed to update profile',
@@ -119,7 +135,15 @@ const EditParentDialog: React.FC<EditParentDialogProps> = ({ open, onOpenChange 
               >
                 {language === 'bm' ? 'Batal' : 'Cancel'}
               </Button>
-              <Button type="submit" variant="mimi" className="flex-1">
+              <Button 
+                type="submit" 
+                variant="mimi" 
+                className="flex-1"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : null}
                 {language === 'bm' ? 'Simpan' : 'Save'}
               </Button>
             </div>

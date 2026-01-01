@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,13 +7,14 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import { Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useApp } from '@/contexts/AppContext';
 import { useToast } from '@/hooks/use-toast';
+import { ChildProfile } from '@/hooks/useFirestoreProfile';
 
 const childSchema = z.object({
-  childName: z.string().min(1, 'Name is required').max(100),
-  childAge: z.coerce.number().min(0).max(25),
+  name: z.string().min(1, 'Name is required').max(100),
+  age: z.coerce.number().min(0).max(25),
   dateOfBirth: z.string().optional(),
   notes: z.string().max(500).optional(),
   sensoryPreferences: z.string().max(300).optional(),
@@ -26,46 +27,65 @@ type ChildFormData = z.infer<typeof childSchema>;
 interface EditChildDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  childProfile: ChildProfile;
+  onSave: (data: Partial<ChildProfile>) => Promise<boolean>;
 }
 
-const EditChildDialog: React.FC<EditChildDialogProps> = ({ open, onOpenChange }) => {
+const EditChildDialog: React.FC<EditChildDialogProps> = ({ 
+  open, 
+  onOpenChange,
+  childProfile,
+  onSave 
+}) => {
   const { language } = useLanguage();
-  const { user, setUser } = useApp();
   const { toast } = useToast();
 
   const form = useForm<ChildFormData>({
     resolver: zodResolver(childSchema),
     defaultValues: {
-      childName: user.childName || '',
-      childAge: user.childAge || 0,
-      dateOfBirth: user.childDateOfBirth || '',
-      notes: user.childNotes || '',
-      sensoryPreferences: user.sensoryPreferences || '',
-      triggers: user.triggers || '',
-      calmingStrategies: user.calmingStrategies || '',
+      name: childProfile.name || '',
+      age: childProfile.age || 0,
+      dateOfBirth: childProfile.dateOfBirth || '',
+      notes: childProfile.notes || '',
+      sensoryPreferences: childProfile.sensoryPreferences || '',
+      triggers: childProfile.triggers || '',
+      calmingStrategies: childProfile.calmingStrategies || '',
     },
   });
 
-  const onSubmit = async (data: ChildFormData) => {
-    try {
-      setUser(prev => ({
-        ...prev,
-        childName: data.childName,
-        childAge: data.childAge,
-        childDateOfBirth: data.dateOfBirth || '',
-        childNotes: data.notes || '',
-        sensoryPreferences: data.sensoryPreferences || '',
-        triggers: data.triggers || '',
-        calmingStrategies: data.calmingStrategies || '',
-      }));
+  // Reset form when dialog opens with current data
+  useEffect(() => {
+    if (open) {
+      form.reset({
+        name: childProfile.name || '',
+        age: childProfile.age || 0,
+        dateOfBirth: childProfile.dateOfBirth || '',
+        notes: childProfile.notes || '',
+        sensoryPreferences: childProfile.sensoryPreferences || '',
+        triggers: childProfile.triggers || '',
+        calmingStrategies: childProfile.calmingStrategies || '',
+      });
+    }
+  }, [open, childProfile, form]);
 
+  const onSubmit = async (data: ChildFormData) => {
+    const success = await onSave({
+      name: data.name,
+      age: data.age,
+      dateOfBirth: data.dateOfBirth || '',
+      notes: data.notes || '',
+      sensoryPreferences: data.sensoryPreferences || '',
+      triggers: data.triggers || '',
+      calmingStrategies: data.calmingStrategies || '',
+    });
+
+    if (success) {
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
         description: language === 'bm' ? 'Profil anak dikemaskini' : 'Child profile updated',
       });
-
       onOpenChange(false);
-    } catch {
+    } else {
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
         description: language === 'bm' ? 'Gagal mengemaskini profil' : 'Failed to update profile',
@@ -86,7 +106,7 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({ open, onOpenChange })
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
               control={form.control}
-              name="childName"
+              name="name"
               render={({ field }) => (
                 <FormItem>
                   <FormLabel>{language === 'bm' ? 'Nama Anak' : 'Child Name'}</FormLabel>
@@ -100,7 +120,7 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({ open, onOpenChange })
             <div className="grid grid-cols-2 gap-3">
               <FormField
                 control={form.control}
-                name="childAge"
+                name="age"
                 render={({ field }) => (
                   <FormItem>
                     <FormLabel>{language === 'bm' ? 'Umur' : 'Age'}</FormLabel>
@@ -206,7 +226,15 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({ open, onOpenChange })
               >
                 {language === 'bm' ? 'Batal' : 'Cancel'}
               </Button>
-              <Button type="submit" variant="mimi" className="flex-1">
+              <Button 
+                type="submit" 
+                variant="mimi" 
+                className="flex-1"
+                disabled={form.formState.isSubmitting}
+              >
+                {form.formState.isSubmitting ? (
+                  <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                ) : null}
                 {language === 'bm' ? 'Simpan' : 'Save'}
               </Button>
             </div>
