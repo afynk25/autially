@@ -4,7 +4,7 @@ import { cva, type VariantProps } from "class-variance-authority";
 import { cn } from "@/lib/utils";
 
 const cardVariants = cva(
-  "rounded-2xl border bg-card text-card-foreground transition-all duration-300",
+  "rounded-3xl border bg-card text-card-foreground transition-all duration-300",
   {
     variants: {
       variant: {
@@ -12,9 +12,12 @@ const cardVariants = cva(
         elevated: "shadow-elevated hover:shadow-soft",
         flat: "shadow-none",
         interactive: "shadow-card hover:shadow-elevated hover:-translate-y-0.5 cursor-pointer",
-        glass: "backdrop-blur-md bg-card/80 border-border/50",
+        glass: "backdrop-blur-md bg-card/85 border-border/50",
         outline: "border-2 border-primary/20 bg-transparent",
-        mimi: "bg-gradient-to-br from-card to-secondary/30 shadow-soft border-primary/10",
+        mimi: "bg-gradient-to-br from-pastel-mint/20 via-card to-pastel-lavender/20 shadow-soft border-primary/10",
+        pastel: "bg-gradient-to-br from-pastel-sky/30 to-pastel-cream shadow-card border-pastel-blue/20",
+        warm: "bg-gradient-to-br from-pastel-peach/30 to-pastel-cream shadow-card border-pastel-peach/20",
+        calm: "bg-pastel-cream/50 shadow-none border-transparent",
       },
     },
     defaultVariants: {
@@ -44,7 +47,7 @@ const CardHeader = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex flex-col space-y-1.5 p-5", className)}
+    className={cn("flex flex-col space-y-1.5 p-6", className)}
     {...props}
   />
 ));
@@ -71,7 +74,7 @@ const CardDescription = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("text-sm text-muted-foreground", className)}
+    className={cn("text-sm text-muted-foreground leading-relaxed", className)}
     {...props}
   />
 ));
@@ -81,7 +84,7 @@ const CardContent = React.forwardRef<
   HTMLDivElement,
   React.HTMLAttributes<HTMLDivElement>
 >(({ className, ...props }, ref) => (
-  <div ref={ref} className={cn("p-5 pt-0", className)} {...props} />
+  <div ref={ref} className={cn("p-6 pt-0", className)} {...props} />
 ));
 CardContent.displayName = "CardContent";
 
@@ -91,7 +94,7 @@ const CardFooter = React.forwardRef<
 >(({ className, ...props }, ref) => (
   <div
     ref={ref}
-    className={cn("flex items-center p-5 pt-0", className)}
+    className={cn("flex items-center p-6 pt-0", className)}
     {...props}
   />
 ));

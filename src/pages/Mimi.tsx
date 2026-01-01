@@ -88,10 +88,10 @@ const Mimi: React.FC = () => {
   };
 
   const quickActions = [
-    { labelKey: 'mimi.tantrum', icon: Zap, action: () => handleSend(t('mimi.tantrum')) },
-    { labelKey: 'mimi.feeding', icon: Utensils, action: () => handleSend(t('mimi.feeding')) },
-    { labelKey: 'mimi.sleep', icon: Moon, action: () => handleSend(t('mimi.sleep')) },
-    { labelKey: 'mimi.sensory', icon: Sparkles, action: () => handleSend(t('mimi.sensory')) },
+    { labelKey: 'mimi.tantrum', icon: '😭', action: () => handleSend(t('mimi.tantrum')) },
+    { labelKey: 'mimi.feeding', icon: '🍽️', action: () => handleSend(t('mimi.feeding')) },
+    { labelKey: 'mimi.sleep', icon: '😴', action: () => handleSend(t('mimi.sleep')) },
+    { labelKey: 'mimi.sensory', icon: '⚠️', action: () => handleSend(t('mimi.sensory')) },
   ];
 
   return (
@@ -171,15 +171,15 @@ const Mimi: React.FC = () => {
         <div className="px-4 pb-3">
           <p className="text-xs text-muted-foreground mb-2">{t('mimi.quickActions')}</p>
           <div className="flex flex-wrap gap-2">
-            {quickActions.map(({ labelKey, icon: Icon, action }) => (
+            {quickActions.map(({ labelKey, icon, action }) => (
               <Button
                 key={labelKey}
-                variant="outline"
-                size="sm"
-                className="text-xs"
+                variant="emoji"
+                size="lg"
+                className="text-base gap-3 justify-start px-5"
                 onClick={action}
               >
-                <Icon className="w-3 h-3 mr-1" />
+                <span className="text-xl">{icon}</span>
                 {t(labelKey)}
               </Button>
             ))}
