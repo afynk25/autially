@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2 } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -20,10 +20,13 @@ interface Plan {
   id: 'free' | 'basic' | 'expert';
   nameKey: string;
   descKey: string;
+  helperKey: string;
   price: string;
   icon: React.ElementType;
   features: PlanFeature[];
   popular?: boolean;
+  bestValue?: boolean;
+  ctaKey: string;
 }
 
 const plans: Plan[] = [
@@ -31,43 +34,51 @@ const plans: Plan[] = [
     id: 'free',
     nameKey: 'sub.freeName',
     descKey: 'sub.freeDesc',
+    helperKey: 'sub.freeHelper',
     price: 'RM0',
     icon: Sparkles,
+    ctaKey: 'sub.tryFree',
     features: [
       { key: 'sub.feature.credits3', included: true },
-      { key: 'sub.feature.introSupport', included: true },
-      { key: 'sub.feature.gentleResponses', included: true },
-      { key: 'sub.feature.dailyGuidance', included: false },
-      { key: 'sub.feature.weeklyReport', included: false },
+      { key: 'sub.feature.basicTips', included: true },
+      { key: 'sub.feature.games', included: true },
+      { key: 'sub.feature.emergencyGuide', included: true },
+      { key: 'sub.feature.noReports', included: true },
     ],
   },
   {
     id: 'basic',
     nameKey: 'sub.basicName',
     descKey: 'sub.basicDesc',
+    helperKey: 'sub.basicHelper',
     price: 'RM19',
     icon: Zap,
     popular: true,
+    ctaKey: 'sub.upgradeBasic',
     features: [
       { key: 'sub.feature.credits20', included: true },
       { key: 'sub.feature.dailyGuidance', included: true },
-      { key: 'sub.feature.practicalSupportive', included: true },
-      { key: 'sub.feature.weeklyReport', included: false },
-      { key: 'sub.feature.pdfExport', included: false },
+      { key: 'sub.feature.weeklySummary', included: true },
+      { key: 'sub.feature.bilingualAI', included: true },
+      { key: 'sub.feature.safeDiscussion', included: true },
     ],
   },
   {
     id: 'expert',
     nameKey: 'sub.expertName',
     descKey: 'sub.expertDesc',
+    helperKey: 'sub.expertHelper',
     price: 'RM39',
     icon: Crown,
+    bestValue: true,
+    ctaKey: 'sub.unlockExpert',
     features: [
       { key: 'sub.feature.chatUnlimited', included: true },
-      { key: 'sub.feature.basicGuidance', included: true },
-      { key: 'sub.feature.weeklyReport', included: true },
-      { key: 'sub.feature.deeperExplanations', included: true },
-      { key: 'sub.feature.professionalInsights', included: true },
+      { key: 'sub.feature.pdfReports', included: true },
+      { key: 'sub.feature.patternInsights', included: true },
+      { key: 'sub.feature.therapyAligned', included: true },
+      { key: 'sub.feature.cloudSync', included: true },
+      { key: 'sub.feature.priority', included: true },
     ],
   },
 ];
@@ -266,22 +277,29 @@ const Subscription: React.FC = () => {
           const Icon = plan.icon;
           const isCurrent = currentPlan === plan.id;
           const isLoading = loadingPlan === plan.id;
+          const isHighlighted = plan.popular || plan.bestValue;
           
           return (
             <Card
               key={plan.id}
-              variant={plan.popular ? 'mimi' : 'elevated'}
+              variant={isHighlighted ? 'mimi' : 'elevated'}
               className={cn(
                 "relative overflow-hidden animate-slide-up transition-all duration-300",
                 isCurrent && "ring-2 ring-primary",
-                plan.popular && "scale-[1.02]"
+                isHighlighted && "scale-[1.02]",
+                plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30"
               )}
               style={{ animationDelay: `${index * 100}ms` }}
             >
-              {/* Popular badge */}
+              {/* Badge */}
               {plan.popular && (
                 <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl">
-                  {language === 'bm' ? 'POPULAR' : 'POPULAR'}
+                  {t('sub.popular')}
+                </div>
+              )}
+              {plan.bestValue && (
+                <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl">
+                  {t('sub.bestValue')}
                 </div>
               )}
               
@@ -289,11 +307,11 @@ const Subscription: React.FC = () => {
                 <div className="flex items-center gap-3">
                   <div className={cn(
                     "w-12 h-12 rounded-xl flex items-center justify-center",
-                    plan.popular ? "bg-primary/20" : "bg-muted"
+                    plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
                   )}>
                     <Icon className={cn(
                       "w-6 h-6",
-                      plan.popular ? "text-primary" : "text-muted-foreground"
+                      plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
                     )} />
                   </div>
                   <div className="flex-1">
@@ -314,10 +332,10 @@ const Subscription: React.FC = () => {
                     <div key={key} className="flex items-center gap-2">
                       <div className={cn(
                         "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
-                        included ? "bg-primary/20" : "bg-muted"
+                        included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
                       )}>
                         {included ? (
-                          <Check className="w-3 h-3 text-primary" />
+                          <Check className={cn("w-3 h-3", plan.bestValue ? "text-amber-500" : "text-primary")} />
                         ) : (
                           <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
                         )}
@@ -331,6 +349,11 @@ const Subscription: React.FC = () => {
                     </div>
                   ))}
                 </div>
+
+                {/* Helper text */}
+                <p className="text-xs text-muted-foreground mb-4 italic">
+                  {t(plan.helperKey)}
+                </p>
                 
                 {/* Action Button */}
                 {isCurrent ? (
@@ -343,16 +366,19 @@ const Subscription: React.FC = () => {
                   </Button>
                 ) : plan.id === 'free' ? (
                   <Button
-                    variant="default"
+                    variant="secondary"
                     className="w-full"
                     disabled
                   >
-                    {language === 'bm' ? 'Pelan Asas' : 'Basic Plan'}
+                    {t('sub.tryFree')}
                   </Button>
                 ) : (
                   <Button
-                    variant={plan.popular ? 'mimi' : 'default'}
-                    className="w-full gap-2"
+                    variant={plan.popular ? 'mimi' : plan.bestValue ? 'default' : 'default'}
+                    className={cn(
+                      "w-full gap-2",
+                      plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
+                    )}
                     onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
                     disabled={isLoading || loadingPlan !== null}
                   >
@@ -362,7 +388,7 @@ const Subscription: React.FC = () => {
                         {language === 'bm' ? 'Memproses...' : 'Processing...'}
                       </>
                     ) : (
-                      t('sub.upgrade')
+                      t(plan.ctaKey)
                     )}
                   </Button>
                 )}
@@ -371,6 +397,25 @@ const Subscription: React.FC = () => {
           );
         })}
       </div>
+
+      {/* Safety Disclaimer */}
+      <Card className="mt-6 border-primary/20 bg-primary/5">
+        <CardContent className="pt-4 pb-4">
+          <div className="flex items-start gap-3">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+              <ShieldCheck className="w-5 h-5 text-primary" />
+            </div>
+            <div>
+              <h3 className="font-semibold text-sm text-foreground mb-1">
+                {t('sub.safety.title')}
+              </h3>
+              <p className="text-xs text-muted-foreground leading-relaxed">
+                {t('sub.safety.desc')}
+              </p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* Footer note */}
       <p className="text-center text-xs text-muted-foreground mt-6 px-4">
@@ -381,7 +426,7 @@ const Subscription: React.FC = () => {
       </p>
 
       {/* ToyyibPay logo */}
-      <div className="flex justify-center mt-4">
+      <div className="flex justify-center mt-4 mb-8">
         <div className="flex items-center gap-2 text-muted-foreground">
           <span className="text-xs">Powered by</span>
           <span className="font-semibold text-sm">ToyyibPay</span>
