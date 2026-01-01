@@ -83,9 +83,19 @@ serve(async (req) => {
 
     // Check credits before calling AI
     if ((subscription === 'free' || subscription === 'basic') && credits <= 0) {
-      const noCreditsMessage = language === 'bm' 
-        ? "Kredit harian anda telah habis. Sila naik taraf ke pelan berbayar untuk terus bersembang dengan Mimi, atau kembali esok untuk kredit percuma baharu."
-        : "Your daily credits have run out. Please upgrade to a paid plan to continue chatting with Mimi, or come back tomorrow for new free credits.";
+      let noCreditsMessage: string;
+      
+      if (subscription === 'basic') {
+        // Gentle, empathetic message for Basic tier
+        noCreditsMessage = language === 'bm'
+          ? "Hari ini ibu ayah sudah berusaha sebaik mungkin. Itu sudah cukup hebat 💚\nMimi akan sedia membantu semula esok.\nJika ibu ayah mahukan sokongan tanpa had serta laporan refleksi mingguan, Mimi Expert boleh dipertimbangkan — tanpa paksaan, ikut keselesaan."
+          : "You have done your best today. That is already amazing 💚\nMimi will be ready to help again tomorrow.\nIf you would like unlimited support and weekly reflection reports, Mimi Expert is available — no pressure, at your comfort.";
+      } else {
+        // Message for Free tier
+        noCreditsMessage = language === 'bm' 
+          ? "Kredit harian anda telah habis. Sila naik taraf ke pelan berbayar untuk terus bersembang dengan Mimi, atau kembali esok untuk kredit percuma baharu."
+          : "Your daily credits have run out. Please upgrade to a paid plan to continue chatting with Mimi, or come back tomorrow for new free credits.";
+      }
       
       return new Response(JSON.stringify({ 
         error: "no_credits",
