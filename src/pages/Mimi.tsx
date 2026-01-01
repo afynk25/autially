@@ -195,43 +195,52 @@ const Mimi: React.FC = () => {
         </div>
       </div>
 
-      {/* Emergency Safety Banner */}
+      {/* Emergency Safety Banner - Autism-friendly soft colors */}
       {hasEmergencyKeyword && (
         <div className="mx-4 mt-2 animate-fade-in">
-          <Card className="border-destructive bg-destructive/10 shadow-lg">
-            <CardContent className="p-4 space-y-3">
-              <div className="flex items-center gap-2 text-destructive font-bold">
+          <Card className="border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-500/40 shadow-md">
+            <CardContent className="p-4 space-y-4">
+              {/* Section 1: Safety Warning Header */}
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold text-base">
                 <ShieldAlert className="w-5 h-5" />
-                <span>{language === 'bm' ? 'PERINGATAN KESELAMATAN' : 'SAFETY WARNING'}</span>
+                <span>🚨 {language === 'bm' ? 'PERINGATAN KESELAMATAN' : 'SAFETY WARNING'}</span>
               </div>
               
-              <div className="space-y-2 text-sm">
-                <div className="flex items-center gap-2 text-foreground">
-                  <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
-                  <span className="font-medium">
-                    {language === 'bm' ? 'Mimi bukan pengganti doktor' : 'Mimi is not a replacement for a doctor'}
-                  </span>
+              {/* Section 2: Disclaimer */}
+              <div className="bg-amber-100/50 dark:bg-amber-900/20 rounded-lg p-3 border border-amber-200/50 dark:border-amber-700/30">
+                <p className="text-sm text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
+                  {language === 'bm' 
+                    ? 'Mimi bukan pengganti doktor dan tidak memberikan diagnosis perubatan.' 
+                    : 'Mimi is not a replacement for a doctor and does not provide medical diagnosis.'}
+                </p>
+              </div>
+              
+              {/* Section 3: Immediate Action */}
+              <div className="space-y-2">
+                <div className="flex items-start gap-3 text-foreground">
+                  <Phone className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm font-semibold leading-relaxed">
+                    {language === 'bm' 
+                      ? 'Dalam kecemasan, hubungi 999 SEKARANG atau bawa anak ke hospital/klinik terdekat.' 
+                      : 'In emergency, call 999 NOW or take your child to the nearest hospital/clinic.'}
+                  </p>
                 </div>
                 
-                <div className="flex items-center gap-2 text-foreground">
-                  <Phone className="w-4 h-4 text-destructive flex-shrink-0" />
-                  <span className="font-medium">
-                    {language === 'bm' ? 'Dalam kecemasan, hubungi 999 sekarang' : 'In emergency, call 999 now'}
-                  </span>
-                </div>
-                
-                <div className="flex items-center gap-2 text-foreground">
-                  <Building2 className="w-4 h-4 text-destructive flex-shrink-0" />
-                  <span className="font-medium">
-                    {language === 'bm' ? 'Bawa ke klinik atau hospital berdekatan sekarang' : 'Take to the nearest clinic or hospital now'}
-                  </span>
+                <div className="flex items-start gap-3 text-foreground">
+                  <Building2 className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
+                  <p className="text-sm leading-relaxed">
+                    {language === 'bm' 
+                      ? 'Bawa ke klinik atau hospital berdekatan sekarang.' 
+                      : 'Take to the nearest clinic or hospital now.'}
+                  </p>
                 </div>
               </div>
 
+              {/* Call Button - Softer styling */}
               <Button 
-                variant="destructive" 
+                variant="outline" 
                 size="sm" 
-                className="w-full mt-2"
+                className="w-full bg-amber-500 hover:bg-amber-600 text-white border-amber-500 hover:border-amber-600 font-semibold"
                 onClick={() => window.open('tel:999')}
               >
                 <Phone className="w-4 h-4 mr-2" />
