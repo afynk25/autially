@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -74,12 +74,15 @@ const plans: Plan[] = [
 
 const Subscription: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const { t, language } = useLanguage();
   const { user } = useApp();
   const { user: authUser } = useAuth();
-  const { profile } = useFirestoreProfile();
+  const { profile, updateSubscription } = useFirestoreProfile();
   const { toast } = useToast();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [verifyingPayment, setVerifyingPayment] = useState(false);
+  const hasVerified = useRef(false);
 
   const handleSubscribe = async (planId: 'basic' | 'expert') => {
     if (!authUser) {
@@ -134,32 +137,103 @@ const Subscription: React.FC = () => {
     }
   };
 
-  // Check for payment success
-  React.useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    const paymentStatus = urlParams.get('payment');
-    const status = urlParams.get('status_id');
-    
-    if (paymentStatus === 'success' || status === '1') {
-      toast({
-        title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
-        description: language === 'bm' 
-          ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
-          : 'Thank you! Your subscription will be updated in a few minutes.',
-      });
-      // Clear the URL params
-      window.history.replaceState({}, '', '/subscription');
-    } else if (status === '3') {
-      toast({
-        title: language === 'bm' ? 'Pembayaran Gagal' : 'Payment Failed',
-        description: language === 'bm' 
-          ? 'Pembayaran tidak berjaya. Sila cuba lagi.'
-          : 'Payment was not successful. Please try again.',
-        variant: 'destructive',
-      });
-      window.history.replaceState({}, '', '/subscription');
-    }
-  }, [language, toast]);
+  // Verify payment and update Firebase subscription
+  useEffect(() => {
+    const verifyAndUpdateSubscription = async () => {
+      const paymentStatus = searchParams.get('payment');
+      const status = searchParams.get('status_id');
+      const billCode = searchParams.get('billcode');
+      const orderRef = searchParams.get('order_id');
+
+      // Prevent double verification
+      if (hasVerified.current) return;
+
+      // Check if payment was successful
+      if ((paymentStatus === 'success' || status === '1') && billCode && authUser) {
+        hasVerified.current = true;
+        setVerifyingPayment(true);
+
+        try {
+          // Parse plan from order reference (format: userId_plan_timestamp)
+          let plan: 'basic' | 'expert' | null = null;
+          if (orderRef) {
+            const parts = orderRef.split('_');
+            if (parts.length >= 2) {
+              plan = parts[1] as 'basic' | 'expert';
+            }
+          }
+
+          // Verify payment with ToyyibPay API
+          const response = await fetch(
+            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-payment`,
+            {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                billCode,
+                userId: authUser.uid,
+                plan: plan || 'basic',
+              }),
+            }
+          );
+
+          const data = await response.json();
+
+          if (data.success && data.verified) {
+            // Update Firebase subscription
+            const subscriptionPlan = data.plan as 'basic' | 'expert';
+            const updated = await updateSubscription(subscriptionPlan);
+
+            if (updated) {
+              toast({
+                title: language === 'bm' ? 'Langganan Dikemas Kini!' : 'Subscription Updated!',
+                description: language === 'bm'
+                  ? `Anda kini menggunakan pelan ${subscriptionPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'}.`
+                  : `You are now on the ${subscriptionPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} plan.`,
+              });
+            } else {
+              toast({
+                title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
+                description: language === 'bm'
+                  ? 'Terima kasih! Sila muat semula halaman jika langganan tidak dikemas kini.'
+                  : 'Thank you! Please refresh if subscription is not updated.',
+              });
+            }
+          } else {
+            toast({
+              title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
+              description: language === 'bm'
+                ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
+                : 'Thank you! Your subscription will be updated shortly.',
+            });
+          }
+        } catch (error) {
+          console.error('Error verifying payment:', error);
+          toast({
+            title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
+            description: language === 'bm'
+              ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
+              : 'Thank you! Your subscription will be updated shortly.',
+          });
+        } finally {
+          setVerifyingPayment(false);
+          // Clear the URL params
+          window.history.replaceState({}, '', '/subscription');
+        }
+      } else if (status === '3') {
+        toast({
+          title: language === 'bm' ? 'Pembayaran Gagal' : 'Payment Failed',
+          description: language === 'bm'
+            ? 'Pembayaran tidak berjaya. Sila cuba lagi.'
+            : 'Payment was not successful. Please try again.',
+          variant: 'destructive',
+        });
+        window.history.replaceState({}, '', '/subscription');
+      }
+    };
+
+    verifyAndUpdateSubscription();
+  }, [searchParams, authUser, language, toast, updateSubscription]);
 
   const currentPlan = profile.subscription || 'free';
 
