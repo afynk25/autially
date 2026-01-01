@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -9,16 +9,16 @@ import EditParentDialog from '@/components/profile/EditParentDialog';
 import EditChildDialog from '@/components/profile/EditChildDialog';
 import SettingsDialog from '@/components/profile/SettingsDialog';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
   const { t, language, setLanguage } = useLanguage();
-  const { user } = useApp();
   const { user: authUser, logout } = useAuth();
+  const { profile, loading, updateParentProfile, updateChildProfile } = useFirestoreProfile();
   const { toast } = useToast();
 
   const [showParentDialog, setShowParentDialog] = useState(false);
@@ -39,8 +39,8 @@ const Profile: React.FC = () => {
   };
 
   // Use Firebase auth user data if available
-  const displayName = authUser?.displayName || user.name;
-  const displayEmail = authUser?.email || user.email;
+  const displayName = profile.parent.name || authUser?.displayName || '';
+  const displayEmail = authUser?.email || profile.parent.email || '';
 
   const subscriptionLabels = {
     free: { bm: 'Percuma', en: 'Free' },
@@ -52,21 +52,23 @@ const Profile: React.FC = () => {
     {
       icon: User,
       labelKey: 'profile.parent',
-      description: user.name,
+      description: displayName || (language === 'bm' ? 'Kemaskini profil' : 'Update profile'),
       action: () => setShowParentDialog(true),
     },
     {
       icon: Baby,
       labelKey: 'profile.child',
-      description: `${user.childName}, ${user.childAge} ${language === 'bm' ? 'tahun' : 'years old'}`,
+      description: profile.child.name 
+        ? `${profile.child.name}, ${profile.child.age} ${language === 'bm' ? 'tahun' : 'years old'}`
+        : (language === 'bm' ? 'Tambah profil anak' : 'Add child profile'),
       action: () => setShowChildDialog(true),
     },
     {
       icon: CreditCard,
       labelKey: 'profile.subscription',
-      description: subscriptionLabels[user.subscription][language],
+      description: subscriptionLabels[profile.subscription][language],
       action: () => navigate('/subscription'),
-      highlight: user.subscription === 'free',
+      highlight: profile.subscription === 'free',
     },
     {
       icon: Settings,
@@ -75,6 +77,14 @@ const Profile: React.FC = () => {
       action: () => setShowSettingsDialog(true),
     },
   ];
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
@@ -91,7 +101,9 @@ const Profile: React.FC = () => {
               <User className="w-8 h-8 text-primary" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-foreground">{displayName}</h2>
+              <h2 className="text-lg font-bold text-foreground">
+                {displayName || (language === 'bm' ? 'Tetapkan nama' : 'Set your name')}
+              </h2>
               <p className="text-sm text-muted-foreground">{displayEmail}</p>
             </div>
           </div>
@@ -107,14 +119,14 @@ const Profile: React.FC = () => {
               <div>
                 <p className="text-sm font-medium text-foreground">{t('profile.credits')}</p>
                 <p className="text-xs text-muted-foreground">
-                  {user.subscription === 'free' 
-                    ? `${user.dailyCredits}/${user.maxDailyCredits} ${t('mimi.credits')}`
+                  {profile.subscription === 'free' 
+                    ? `${profile.dailyCredits}/${profile.maxDailyCredits} ${t('mimi.credits')}`
                     : language === 'bm' ? 'Tanpa Had' : 'Unlimited'
                   }
                 </p>
               </div>
             </div>
-            {user.subscription === 'free' && (
+            {profile.subscription === 'free' && (
               <Button
                 variant="mimi"
                 size="sm"
@@ -220,8 +232,18 @@ const Profile: React.FC = () => {
       </p>
 
       {/* Dialogs */}
-      <EditParentDialog open={showParentDialog} onOpenChange={setShowParentDialog} />
-      <EditChildDialog open={showChildDialog} onOpenChange={setShowChildDialog} />
+      <EditParentDialog 
+        open={showParentDialog} 
+        onOpenChange={setShowParentDialog}
+        parentProfile={profile.parent}
+        onSave={updateParentProfile}
+      />
+      <EditChildDialog 
+        open={showChildDialog} 
+        onOpenChange={setShowChildDialog}
+        childProfile={profile.child}
+        onSave={updateChildProfile}
+      />
       <SettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} />
     </div>
   );
