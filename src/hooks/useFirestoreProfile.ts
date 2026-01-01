@@ -9,6 +9,7 @@ export interface ParentProfile {
   email: string;
   phone: string;
   address: string;
+  photoURL: string;
 }
 
 export interface ChildProfile {
@@ -19,6 +20,7 @@ export interface ChildProfile {
   sensoryPreferences: string;
   triggers: string;
   calmingStrategies: string;
+  photoURL: string;
 }
 
 export interface FirestoreProfile {
@@ -38,6 +40,7 @@ const defaultProfile: FirestoreProfile = {
     email: '',
     phone: '',
     address: '',
+    photoURL: '',
   },
   child: {
     name: '',
@@ -47,6 +50,7 @@ const defaultProfile: FirestoreProfile = {
     sensoryPreferences: '',
     triggers: '',
     calmingStrategies: '',
+    photoURL: '',
   },
   subscription: 'free',
   dailyCredits: 3,
@@ -98,6 +102,7 @@ export const useFirestoreProfile = () => {
             email: authUser.email || '',
             phone: '',
             address: '',
+            photoURL: authUser.photoURL || '',
           },
         };
         

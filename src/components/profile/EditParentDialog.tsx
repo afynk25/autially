@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -7,8 +7,10 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from '
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import ProfileImageUpload from './ProfileImageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { ParentProfile } from '@/hooks/useFirestoreProfile';
 
 const parentSchema = z.object({
@@ -34,6 +36,8 @@ const EditParentDialog: React.FC<EditParentDialogProps> = ({
 }) => {
   const { language } = useLanguage();
   const { toast } = useToast();
+  const { user: authUser } = useAuth();
+  const [photoURL, setPhotoURL] = useState(parentProfile.photoURL || '');
 
   const form = useForm<ParentFormData>({
     resolver: zodResolver(parentSchema),
@@ -52,14 +56,22 @@ const EditParentDialog: React.FC<EditParentDialogProps> = ({
         phone: parentProfile.phone || '',
         address: parentProfile.address || '',
       });
+      setPhotoURL(parentProfile.photoURL || '');
     }
   }, [open, parentProfile, form]);
+
+  const handleImageUploaded = async (url: string) => {
+    setPhotoURL(url);
+    // Save immediately when image is uploaded
+    await onSave({ photoURL: url });
+  };
 
   const onSubmit = async (data: ParentFormData) => {
     const success = await onSave({
       name: data.name,
       phone: data.phone || '',
       address: data.address || '',
+      photoURL,
     });
 
     if (success) {
@@ -85,6 +97,18 @@ const EditParentDialog: React.FC<EditParentDialogProps> = ({
             {language === 'bm' ? 'Kemaskini Profil Ibu/Ayah' : 'Update Parent Profile'}
           </DialogTitle>
         </DialogHeader>
+        
+        {/* Profile Image Upload */}
+        <div className="flex justify-center py-4">
+          <ProfileImageUpload
+            currentImageUrl={photoURL}
+            userId={authUser?.uid || ''}
+            type="parent"
+            onImageUploaded={handleImageUploaded}
+            size="lg"
+          />
+        </div>
+        
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField

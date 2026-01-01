@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { z } from 'zod';
@@ -8,8 +8,10 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
+import ProfileImageUpload from './ProfileImageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
+import { useAuth } from '@/contexts/AuthContext';
 import { ChildProfile } from '@/hooks/useFirestoreProfile';
 
 const childSchema = z.object({
@@ -39,6 +41,8 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
 }) => {
   const { language } = useLanguage();
   const { toast } = useToast();
+  const { user: authUser } = useAuth();
+  const [photoURL, setPhotoURL] = useState(childProfile.photoURL || '');
 
   const form = useForm<ChildFormData>({
     resolver: zodResolver(childSchema),
@@ -65,8 +69,15 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
         triggers: childProfile.triggers || '',
         calmingStrategies: childProfile.calmingStrategies || '',
       });
+      setPhotoURL(childProfile.photoURL || '');
     }
   }, [open, childProfile, form]);
+
+  const handleImageUploaded = async (url: string) => {
+    setPhotoURL(url);
+    // Save immediately when image is uploaded
+    await onSave({ photoURL: url });
+  };
 
   const onSubmit = async (data: ChildFormData) => {
     const success = await onSave({
@@ -77,6 +88,7 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
       sensoryPreferences: data.sensoryPreferences || '',
       triggers: data.triggers || '',
       calmingStrategies: data.calmingStrategies || '',
+      photoURL,
     });
 
     if (success) {
@@ -102,6 +114,18 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
             {language === 'bm' ? 'Kemaskini Profil Anak' : 'Update Child Profile'}
           </DialogTitle>
         </DialogHeader>
+
+        {/* Profile Image Upload */}
+        <div className="flex justify-center py-4">
+          <ProfileImageUpload
+            currentImageUrl={photoURL}
+            userId={authUser?.uid || ''}
+            type="child"
+            onImageUploaded={handleImageUploaded}
+            size="lg"
+          />
+        </div>
+
         <Form {...form}>
           <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
             <FormField
