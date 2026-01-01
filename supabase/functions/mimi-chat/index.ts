@@ -115,7 +115,8 @@ serve(async (req) => {
     }
 
     // Show low credit reminder only once per day (not for Expert users)
-    const shouldShowCreditReminder = subscription === 'basic' && credits <= 3 && !creditReminderShownToday;
+    const shouldShowBasicCreditReminder = subscription === 'basic' && credits <= 3 && !creditReminderShownToday;
+    const shouldShowFreeCreditReminder = subscription === 'free' && credits <= 1 && !creditReminderShownToday;
 
     // Build personalized system prompt with user context
     let systemPrompt = MIMI_SYSTEM_PROMPT;
@@ -165,6 +166,19 @@ If the question requires deeper guidance:
 
 Never mention exact credit numbers unless asked.
 Never mention pricing unless relevant to helping the parent.`;
+
+      // Add low credits warning for Free tier (only once per day)
+      if (shouldShowFreeCreditReminder) {
+        systemPrompt += `\n\nIMPORTANT - Credits are almost used (show this reminder only once today):
+- After your response, include this gentle closing message:
+
+"Mimi gembira dapat menemani sekejap hari ini 🌱
+Untuk sokongan harian yang lebih praktikal dan berterusan, Mimi Basic sedia membantu bila ibu ayah bersedia."
+
+(Use English equivalent if user writes in English:
+"Mimi is happy to accompany you briefly today 🌱
+For more practical and continuous daily support, Mimi Basic is ready when you are.")`;
+      }
     } else if (subscription === 'basic') {
       systemPrompt += `\n\nSubscription awareness: User is on MIMI BASIC plan (RM19/month) with a daily AI limit of 20 credits.
 
@@ -188,7 +202,7 @@ Response structure:
 Never mention internal system logic or exact credit numbers unless asked.`;
 
       // Add low credits warning behavior (only once per day)
-      if (shouldShowCreditReminder) {
+      if (shouldShowBasicCreditReminder) {
         systemPrompt += `\n\nIMPORTANT - Credits are running low (show this reminder only once today):
 - Be gentle and reassuring in your closing
 - Do not pressure or guilt the user
