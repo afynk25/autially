@@ -1,5 +1,6 @@
 import { useState, useCallback } from 'react';
 import { useApp } from '@/contexts/AppContext';
+import { useLanguage } from '@/contexts/LanguageContext';
 import { toast } from 'sonner';
 
 interface Message {
@@ -12,6 +13,7 @@ const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mimi-chat`;
 
 export const useMimiChat = () => {
   const { user, useCredit, hasCredits, addMessage } = useApp();
+  const { language } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
 
   const sendMessage = useCallback(async (
@@ -20,7 +22,16 @@ export const useMimiChat = () => {
     onDelta: (delta: string) => void,
     onComplete: (fullResponse: string) => void
   ) => {
-    if (!userInput.trim() || !hasCredits) return;
+    if (!userInput.trim()) return;
+
+    // Check credits on frontend first
+    if (!hasCredits) {
+      const noCreditsMsg = language === 'bm'
+        ? 'Kredit harian anda telah habis. Sila naik taraf untuk terus bersembang.'
+        : 'Your daily credits have run out. Please upgrade to continue chatting.';
+      toast.error(noCreditsMsg);
+      return;
+    }
 
     // Use credit
     useCredit();
@@ -35,6 +46,16 @@ export const useMimiChat = () => {
     // Add the new user message
     apiMessages.push({ role: 'user', content: userInput.trim() });
 
+    // Build user context from Firestore/AppContext data
+    const userContext = {
+      subscription: user.subscription,
+      credits: user.dailyCredits,
+      childName: user.childName,
+      childAge: user.childAge,
+      mainConcern: undefined, // Can be added to user profile later
+      language: language
+    };
+
     let assistantResponse = '';
 
     try {
@@ -46,7 +67,7 @@ export const useMimiChat = () => {
         },
         body: JSON.stringify({ 
           messages: apiMessages,
-          subscription: user.subscription 
+          userContext
         }),
       });
 
@@ -54,11 +75,18 @@ export const useMimiChat = () => {
         const errorData = await resp.json().catch(() => ({}));
         
         if (resp.status === 429) {
-          toast.error('Rate limit exceeded. Please wait a moment and try again.');
+          toast.error(language === 'bm' 
+            ? 'Terlalu banyak permintaan. Sila tunggu sebentar.' 
+            : 'Rate limit exceeded. Please wait a moment and try again.');
         } else if (resp.status === 402) {
-          toast.error('AI credits depleted. Please contact support.');
+          // Handle no credits response from backend
+          toast.error(errorData.message || (language === 'bm'
+            ? 'Kredit habis. Sila naik taraf.'
+            : 'Credits depleted. Please upgrade.'));
         } else {
-          toast.error(errorData.error || 'Failed to get response from Mimi');
+          toast.error(errorData.error || (language === 'bm'
+            ? 'Gagal mendapat respons dari Mimi'
+            : 'Failed to get response from Mimi'));
         }
         
         setIsLoading(false);
@@ -138,11 +166,13 @@ export const useMimiChat = () => {
       onComplete(assistantResponse);
     } catch (error) {
       console.error("Chat error:", error);
-      toast.error('Failed to connect to Mimi. Please try again.');
+      toast.error(language === 'bm'
+        ? 'Gagal berhubung dengan Mimi. Sila cuba lagi.'
+        : 'Failed to connect to Mimi. Please try again.');
     } finally {
       setIsLoading(false);
     }
-  }, [hasCredits, useCredit, user.subscription, addMessage]);
+  }, [hasCredits, useCredit, user, language, addMessage]);
 
   return { sendMessage, isLoading };
 };

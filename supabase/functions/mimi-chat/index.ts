@@ -61,7 +61,7 @@ serve(async (req) => {
   }
 
   try {
-    const { messages, subscription } = await req.json();
+    const { messages, userContext } = await req.json();
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -69,9 +69,54 @@ serve(async (req) => {
       throw new Error("LOVABLE_API_KEY is not configured");
     }
 
-    // Adjust system prompt based on subscription tier
+    // Extract user context
+    const {
+      subscription = 'free',
+      credits = 0,
+      childName,
+      childAge,
+      mainConcern,
+      language = 'en'
+    } = userContext || {};
+
+    console.log("User context:", { subscription, credits, childAge, mainConcern, language });
+
+    // Check credits before calling AI
+    if (subscription === 'free' && credits <= 0) {
+      const noCreditsMessage = language === 'bm' 
+        ? "Kredit harian anda telah habis. Sila naik taraf ke pelan berbayar untuk terus bersembang dengan Mimi, atau kembali esok untuk kredit percuma baharu."
+        : "Your daily credits have run out. Please upgrade to a paid plan to continue chatting with Mimi, or come back tomorrow for new free credits.";
+      
+      return new Response(JSON.stringify({ 
+        error: "no_credits",
+        message: noCreditsMessage
+      }), {
+        status: 402,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Build personalized system prompt with user context
     let systemPrompt = MIMI_SYSTEM_PROMPT;
+
+    // Add child context if available
+    const contextParts: string[] = [];
     
+    if (childName) {
+      contextParts.push(`The parent's child is named ${childName}.`);
+    }
+    if (childAge) {
+      contextParts.push(`The child is ${childAge} years old.`);
+    }
+    if (mainConcern) {
+      contextParts.push(`The parent's main concern is: ${mainConcern}.`);
+    }
+
+    if (contextParts.length > 0) {
+      systemPrompt += `\n\nUser context:\n${contextParts.join('\n')}`;
+    }
+    
+    // Add subscription-aware instructions
     if (subscription === 'free') {
       systemPrompt += `\n\nSubscription awareness: User is on FREE plan - keep answers brief and general.`;
     } else if (subscription === 'basic') {
