@@ -7,6 +7,7 @@ import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppProvider } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CalmModeProvider } from "@/contexts/CalmModeContext";
+import { SoundProvider } from "@/contexts/SoundContext";
 import BottomNav from "@/components/BottomNav";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Home from "./pages/Home";
@@ -21,6 +22,9 @@ import BreathingBubble from "./pages/games/BreathingBubble";
 import CalmWaves from "./pages/games/CalmWaves";
 import ColorMatch from "./pages/games/ColorMatch";
 import LifeSkillsSequence from "./pages/games/LifeSkillsSequence";
+import AnimalBreathing from "./pages/games/AnimalBreathing";
+import GentleTouchAnimal from "./pages/games/GentleTouchAnimal";
+import AnimalSoundMatch from "./pages/games/AnimalSoundMatch";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -111,6 +115,21 @@ const AppRoutes = () => {
             <CalmWaves />
           </ProtectedRoute>
         } />
+        <Route path="/games/animal-breathing" element={
+          <ProtectedRoute>
+            <AnimalBreathing />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/gentle-touch" element={
+          <ProtectedRoute>
+            <GentleTouchAnimal />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/animal-sound-match" element={
+          <ProtectedRoute>
+            <AnimalSoundMatch />
+          </ProtectedRoute>
+        } />
         <Route path="/games/color-match" element={
           <ProtectedRoute>
             <ColorMatch />
@@ -142,17 +161,19 @@ const App = () => (
   <QueryClientProvider client={queryClient}>
     <LanguageProvider>
       <CalmModeProvider>
-        <AuthProvider>
-          <AppProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Sonner />
-              <BrowserRouter>
-                <AppRoutes />
-              </BrowserRouter>
-            </TooltipProvider>
-          </AppProvider>
-        </AuthProvider>
+        <SoundProvider>
+          <AuthProvider>
+            <AppProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Sonner />
+                <BrowserRouter>
+                  <AppRoutes />
+                </BrowserRouter>
+              </TooltipProvider>
+            </AppProvider>
+          </AuthProvider>
+        </SoundProvider>
       </CalmModeProvider>
     </LanguageProvider>
   </QueryClientProvider>

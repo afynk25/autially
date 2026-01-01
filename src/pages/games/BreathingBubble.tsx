@@ -4,12 +4,15 @@ import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useCalmMode } from '@/contexts/CalmModeContext';
+import { useSound } from '@/contexts/SoundContext';
+import SoundToggle from '@/components/games/SoundToggle';
 import { cn } from '@/lib/utils';
 
 const BreathingBubble: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { isCalmMode } = useCalmMode();
+  const { playSound } = useSound();
   
   const [phase, setPhase] = useState<'inhale' | 'hold' | 'exhale' | 'rest'>('rest');
   const [bubbleScale, setBubbleScale] = useState(1);
@@ -36,11 +39,13 @@ const BreathingBubble: React.FC = () => {
     // Inhale
     setPhase('inhale');
     setBubbleScale(1.5);
+    playSound('inhale');
 
     setTimeout(() => {
       if (!isActive) return;
       // Hold
       setPhase('hold');
+      playSound('hold');
     }, phaseDurations.inhale);
 
     setTimeout(() => {
@@ -48,15 +53,17 @@ const BreathingBubble: React.FC = () => {
       // Exhale
       setPhase('exhale');
       setBubbleScale(1);
+      playSound('exhale');
     }, phaseDurations.inhale + phaseDurations.hold);
 
     setTimeout(() => {
       if (!isActive) return;
       // Rest
       setPhase('rest');
+      playSound('gentle-chime');
       setCycleCount(prev => prev + 1);
     }, phaseDurations.inhale + phaseDurations.hold + phaseDurations.exhale);
-  }, [isActive, phaseDurations]);
+  }, [isActive, phaseDurations, playSound]);
 
   useEffect(() => {
     if (!isActive) return;
@@ -89,7 +96,7 @@ const BreathingBubble: React.FC = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate('/games')} className="rounded-full">
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div>
+          <div className="flex-1">
             <h1 className="font-bold text-lg text-foreground">
               {language === 'bm' ? 'Gelembung Pernafasan' : 'Breathing Bubble'}
             </h1>
@@ -97,6 +104,7 @@ const BreathingBubble: React.FC = () => {
               {language === 'bm' ? 'Ikut gelembung untuk menenangkan diri' : 'Follow the bubble to calm down'}
             </p>
           </div>
+          <SoundToggle />
         </div>
       </div>
 
