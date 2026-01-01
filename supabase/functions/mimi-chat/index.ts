@@ -99,10 +99,10 @@ serve(async (req) => {
           ? "Hari ini ibu ayah sudah berusaha sebaik mungkin. Itu sudah cukup hebat 💚\nMimi akan sedia membantu semula esok.\nJika ibu ayah mahukan sokongan tanpa had serta laporan refleksi mingguan, Mimi Expert boleh dipertimbangkan — tanpa paksaan, ikut keselesaan."
           : "You have done your best today. That is already amazing 💚\nMimi will be ready to help again tomorrow.\nIf you would like unlimited support and weekly reflection reports, Mimi Expert is available — no pressure, at your comfort.";
       } else {
-        // Message for Free tier
+        // Gentle message for Free tier
         noCreditsMessage = language === 'bm' 
-          ? "Kredit harian anda telah habis. Sila naik taraf ke pelan berbayar untuk terus bersembang dengan Mimi, atau kembali esok untuk kredit percuma baharu."
-          : "Your daily credits have run out. Please upgrade to a paid plan to continue chatting with Mimi, or come back tomorrow for new free credits.";
+          ? "Mimi akan berehat dulu untuk hari ini. Terima kasih kerana berkongsi 💚\nJika ibu ayah perlukan sokongan yang lebih kerap dan praktikal, Mimi Basic boleh dipertimbangkan — ikut keselesaan."
+          : "Mimi will rest for today. Thank you for sharing 💚\nIf you need more frequent and practical support, Mimi Basic is available — at your comfort.";
       }
       
       return new Response(JSON.stringify({ 
