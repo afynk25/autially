@@ -118,11 +118,24 @@ serve(async (req) => {
     
     // Add subscription-aware instructions
     if (subscription === 'free') {
-      systemPrompt += `\n\nSubscription awareness: User is on FREE plan - keep answers brief and general.`;
+      systemPrompt += `\n\nSubscription awareness: User is on FREE plan.
+- Chat only with limited responses
+- Keep answers brief and general
+- Focus on emotional support and basic guidance
+- Gently encourage upgrading for more detailed help`;
     } else if (subscription === 'basic') {
-      systemPrompt += `\n\nSubscription awareness: User is on BASIC plan - give practical steps.`;
+      systemPrompt += `\n\nSubscription awareness: User is on BASIC plan (RM19/month).
+- Chat with basic guidance
+- Give practical, actionable steps
+- Provide clear explanations with examples
+- Offer structured suggestions for common challenges`;
     } else if (subscription === 'expert') {
-      systemPrompt += `\n\nSubscription awareness: User is on EXPERT plan - give deeper explanations, examples, and optional routines.`;
+      systemPrompt += `\n\nSubscription awareness: User is on EXPERT plan (RM39/month).
+- Full access to all features including Weekly AI Report
+- Give deeper, more detailed explanations
+- Provide comprehensive examples and optional routines
+- Offer personalized strategies and behavioral insights
+- Include professional-level guidance that can be shared with therapists/doctors`;
     }
 
     console.log("Calling Lovable AI gateway with", messages.length, "messages");
