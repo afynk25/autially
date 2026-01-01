@@ -284,21 +284,24 @@ const Subscription: React.FC = () => {
               key={plan.id}
               variant={isHighlighted ? 'mimi' : 'elevated'}
               className={cn(
-                "relative overflow-hidden animate-slide-up transition-all duration-300",
+                "relative overflow-hidden animate-slide-up card-hover cursor-pointer",
+                "transition-all duration-500 ease-out",
+                "hover:shadow-elevated hover:-translate-y-1",
                 isCurrent && "ring-2 ring-primary",
-                isHighlighted && "scale-[1.02]",
-                plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30"
+                isHighlighted && "scale-[1.02] hover:scale-[1.03]",
+                plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30",
+                plan.id === 'expert' && "bg-gradient-to-br from-amber-50/50 to-background dark:from-amber-900/10"
               )}
-              style={{ animationDelay: `${index * 100}ms` }}
+              style={{ animationDelay: `${index * 150}ms` }}
             >
-              {/* Badge */}
+              {/* Badge with pulse animation */}
               {plan.popular && (
-                <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl">
+                <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
                   {t('sub.popular')}
                 </div>
               )}
               {plan.bestValue && (
-                <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl">
+                <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
                   {t('sub.bestValue')}
                 </div>
               )}
@@ -306,42 +309,56 @@ const Subscription: React.FC = () => {
               <CardHeader className="pb-3">
                 <div className="flex items-center gap-3">
                   <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center",
+                    "w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-300",
+                    "group-hover:scale-110",
                     plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
                   )}>
                     <Icon className={cn(
-                      "w-6 h-6",
+                      "w-6 h-6 transition-transform duration-500",
                       plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
                     )} />
                   </div>
                   <div className="flex-1">
-                    <CardTitle className="text-lg">{t(plan.nameKey)}</CardTitle>
+                    <CardTitle className="text-lg transition-colors duration-300">{t(plan.nameKey)}</CardTitle>
                     <CardDescription>{t(plan.descKey)}</CardDescription>
                   </div>
                   <div className="text-right">
-                    <span className="text-2xl font-bold text-foreground">{plan.price}</span>
-                    <span className="text-xs text-muted-foreground">{t('sub.perMonth')}</span>
+                    <span className={cn(
+                      "text-2xl font-bold transition-all duration-300",
+                      plan.bestValue ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+                    )}>
+                      {plan.price}
+                    </span>
+                    <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
                   </div>
                 </div>
               </CardHeader>
               
               <CardContent className="pt-0">
-                {/* Features */}
+                {/* Features with staggered animation */}
                 <div className="space-y-2 mb-4">
-                  {plan.features.map(({ key, included }) => (
-                    <div key={key} className="flex items-center gap-2">
+                  {plan.features.map(({ key, included }, featureIndex) => (
+                    <div 
+                      key={key} 
+                      className="flex items-center gap-2 animate-fade-in"
+                      style={{ animationDelay: `${(index * 150) + (featureIndex * 50)}ms` }}
+                    >
                       <div className={cn(
                         "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
+                        "transition-all duration-300",
                         included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
                       )}>
                         {included ? (
-                          <Check className={cn("w-3 h-3", plan.bestValue ? "text-amber-500" : "text-primary")} />
+                          <Check className={cn(
+                            "w-3 h-3 transition-transform duration-300",
+                            plan.bestValue ? "text-amber-500" : "text-primary"
+                          )} />
                         ) : (
                           <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
                         )}
                       </div>
                       <span className={cn(
-                        "text-sm",
+                        "text-sm transition-colors duration-300",
                         included ? "text-foreground" : "text-muted-foreground line-through"
                       )}>
                         {t(key)}
@@ -351,15 +368,16 @@ const Subscription: React.FC = () => {
                 </div>
 
                 {/* Helper text */}
-                <p className="text-xs text-muted-foreground mb-4 italic">
+                <p className="text-xs text-muted-foreground mb-4 italic animate-fade-in" 
+                   style={{ animationDelay: `${(index * 150) + 300}ms` }}>
                   {t(plan.helperKey)}
                 </p>
                 
-                {/* Action Button */}
+                {/* Action Button with hover effect */}
                 {isCurrent ? (
                   <Button
                     variant="outline"
-                    className="w-full"
+                    className="w-full transition-all duration-300"
                     disabled
                   >
                     {t('sub.current')}
@@ -367,16 +385,17 @@ const Subscription: React.FC = () => {
                 ) : plan.id === 'free' ? (
                   <Button
                     variant="secondary"
-                    className="w-full"
+                    className="w-full transition-all duration-300"
                     disabled
                   >
                     {t('sub.tryFree')}
                   </Button>
                 ) : (
                   <Button
-                    variant={plan.popular ? 'mimi' : plan.bestValue ? 'default' : 'default'}
+                    variant={plan.popular ? 'mimi' : 'default'}
                     className={cn(
-                      "w-full gap-2",
+                      "w-full gap-2 transition-all duration-300",
+                      "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
                       plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
                     )}
                     onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
@@ -398,11 +417,12 @@ const Subscription: React.FC = () => {
         })}
       </div>
 
-      {/* Safety Disclaimer */}
-      <Card className="mt-6 border-primary/20 bg-primary/5">
+      {/* Safety Disclaimer with animation */}
+      <Card className="mt-6 border-primary/20 bg-primary/5 animate-fade-in transition-all duration-500 hover:shadow-soft"
+            style={{ animationDelay: '500ms' }}>
         <CardContent className="pt-4 pb-4">
           <div className="flex items-start gap-3">
-            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+            <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 animate-breathe">
               <ShieldCheck className="w-5 h-5 text-primary" />
             </div>
             <div>
