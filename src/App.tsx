@@ -16,6 +16,11 @@ import Logs from "./pages/Logs";
 import Profile from "./pages/Profile";
 import Subscription from "./pages/Subscription";
 import WeeklyReport from "./pages/WeeklyReport";
+import Games from "./pages/Games";
+import BreathingBubble from "./pages/games/BreathingBubble";
+import CalmWaves from "./pages/games/CalmWaves";
+import ColorMatch from "./pages/games/ColorMatch";
+import LifeSkillsSequence from "./pages/games/LifeSkillsSequence";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -89,6 +94,31 @@ const AppRoutes = () => {
         <Route path="/weekly-report" element={
           <ProtectedRoute>
             <WeeklyReport />
+          </ProtectedRoute>
+        } />
+        <Route path="/games" element={
+          <ProtectedRoute>
+            <Games />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/breathing-bubble" element={
+          <ProtectedRoute>
+            <BreathingBubble />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/calm-waves" element={
+          <ProtectedRoute>
+            <CalmWaves />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/color-match" element={
+          <ProtectedRoute>
+            <ColorMatch />
+          </ProtectedRoute>
+        } />
+        <Route path="/games/life-skills" element={
+          <ProtectedRoute>
+            <LifeSkillsSequence />
           </ProtectedRoute>
         } />
         

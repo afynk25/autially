@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye } from 'lucide-react';
+import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -235,6 +235,15 @@ const Home: React.FC = () => {
             >
               <Calendar className="w-7 h-7" />
               <span className="text-lg">{t('home.viewSchedule')}</span>
+            </Button>
+            <Button
+              variant="pastel"
+              size="lg"
+              className="justify-start gap-4 h-16"
+              onClick={() => navigate('/games')}
+            >
+              <Gamepad2 className="w-7 h-7" />
+              <span className="text-lg">{language === 'bm' ? 'Permainan Tenang' : 'Calm Games'}</span>
             </Button>
           </div>
         </div>

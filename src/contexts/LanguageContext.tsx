@@ -14,6 +14,7 @@ export const translations: Translations = {
   // Navigation
   'nav.home': { bm: 'Laman Utama', en: 'Home' },
   'nav.mimi': { bm: 'Mimi', en: 'Mimi' },
+  'nav.games': { bm: 'Permainan', en: 'Games' },
   'nav.schedule': { bm: 'Jadual', en: 'Schedule' },
   'nav.logs': { bm: 'Log', en: 'Logs' },
   'nav.profile': { bm: 'Profil', en: 'Profile' },

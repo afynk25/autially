@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, MessageCircleHeart, Calendar, ClipboardList, User } from 'lucide-react';
+import { Home, MessageCircleHeart, Gamepad2, Calendar, User } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
 
@@ -13,8 +13,8 @@ interface NavItem {
 const navItems: NavItem[] = [
   { path: '/', labelKey: 'nav.home', icon: Home },
   { path: '/mimi', labelKey: 'nav.mimi', icon: MessageCircleHeart },
+  { path: '/games', labelKey: 'nav.games', icon: Gamepad2 },
   { path: '/schedule', labelKey: 'nav.schedule', icon: Calendar },
-  { path: '/logs', labelKey: 'nav.logs', icon: ClipboardList },
   { path: '/profile', labelKey: 'nav.profile', icon: User },
 ];
 
