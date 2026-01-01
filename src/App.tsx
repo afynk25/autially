@@ -2,43 +2,119 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppProvider } from "@/contexts/AppContext";
+import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import BottomNav from "@/components/BottomNav";
-import Index from "./pages/Index";
+import ProtectedRoute from "@/components/ProtectedRoute";
+import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
 import Schedule from "./pages/Schedule";
 import Logs from "./pages/Logs";
 import Profile from "./pages/Profile";
 import Subscription from "./pages/Subscription";
+import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
 
+// Component to handle auth redirects
+const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const { user, loading } = useAuth();
+  
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="animate-pulse text-muted-foreground">Loading...</div>
+      </div>
+    );
+  }
+  
+  // If already logged in, redirect to home
+  if (user) {
+    return <Navigate to="/" replace />;
+  }
+  
+  return <>{children}</>;
+};
+
+const AppRoutes = () => {
+  return (
+    <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+      <Routes>
+        {/* Public auth route */}
+        <Route 
+          path="/auth" 
+          element={
+            <AuthRoute>
+              <Auth />
+            </AuthRoute>
+          } 
+        />
+        
+        {/* Protected routes */}
+        <Route path="/" element={
+          <ProtectedRoute>
+            <Home />
+          </ProtectedRoute>
+        } />
+        <Route path="/mimi" element={
+          <ProtectedRoute>
+            <Mimi />
+          </ProtectedRoute>
+        } />
+        <Route path="/schedule" element={
+          <ProtectedRoute>
+            <Schedule />
+          </ProtectedRoute>
+        } />
+        <Route path="/logs" element={
+          <ProtectedRoute>
+            <Logs />
+          </ProtectedRoute>
+        } />
+        <Route path="/profile" element={
+          <ProtectedRoute>
+            <Profile />
+          </ProtectedRoute>
+        } />
+        <Route path="/subscription" element={
+          <ProtectedRoute>
+            <Subscription />
+          </ProtectedRoute>
+        } />
+        
+        {/* Catch-all */}
+        <Route path="*" element={<NotFound />} />
+      </Routes>
+      
+      {/* Only show bottom nav on protected routes when user is logged in */}
+      <AuthenticatedNav />
+    </div>
+  );
+};
+
+// Separate component to conditionally render BottomNav
+const AuthenticatedNav = () => {
+  const { user } = useAuth();
+  return user ? <BottomNav /> : null;
+};
+
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <LanguageProvider>
-      <AppProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Sonner />
-          <BrowserRouter>
-            <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-              <Routes>
-                <Route path="/" element={<Index />} />
-                <Route path="/mimi" element={<Mimi />} />
-                <Route path="/schedule" element={<Schedule />} />
-                <Route path="/logs" element={<Logs />} />
-                <Route path="/profile" element={<Profile />} />
-                <Route path="/subscription" element={<Subscription />} />
-                <Route path="*" element={<NotFound />} />
-              </Routes>
-              <BottomNav />
-            </div>
-          </BrowserRouter>
-        </TooltipProvider>
-      </AppProvider>
+      <AuthProvider>
+        <AppProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Sonner />
+            <BrowserRouter>
+              <AppRoutes />
+            </BrowserRouter>
+          </TooltipProvider>
+        </AppProvider>
+      </AuthProvider>
     </LanguageProvider>
   </QueryClientProvider>
 );

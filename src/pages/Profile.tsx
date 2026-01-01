@@ -7,12 +7,33 @@ import { Switch } from '@/components/ui/switch';
 import MimiAvatar from '@/components/MimiAvatar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
   const { t, language, setLanguage } = useLanguage();
   const { user } = useApp();
+  const { user: authUser, logout } = useAuth();
+  const { toast } = useToast();
+
+  const handleLogout = async () => {
+    try {
+      await logout();
+      navigate('/auth');
+    } catch {
+      toast({
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal log keluar' : 'Failed to log out',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  // Use Firebase auth user data if available
+  const displayName = authUser?.displayName || user.name;
+  const displayEmail = authUser?.email || user.email;
 
   const subscriptionLabels = {
     free: { bm: 'Percuma', en: 'Free' },
@@ -63,8 +84,8 @@ const Profile: React.FC = () => {
               <User className="w-8 h-8 text-primary" />
             </div>
             <div className="flex-1">
-              <h2 className="text-lg font-bold text-foreground">{user.name}</h2>
-              <p className="text-sm text-muted-foreground">{user.email}</p>
+              <h2 className="text-lg font-bold text-foreground">{displayName}</h2>
+              <p className="text-sm text-muted-foreground">{displayEmail}</p>
             </div>
           </div>
         </CardContent>
@@ -180,6 +201,7 @@ const Profile: React.FC = () => {
       <Button
         variant="ghost"
         className="w-full mt-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+        onClick={handleLogout}
       >
         <LogOut className="w-4 h-4 mr-2" />
         {t('profile.logout')}
