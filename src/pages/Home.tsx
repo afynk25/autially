@@ -1,13 +1,13 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Heart, Sun, FileText } from 'lucide-react';
+import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Heart, Sun, FileText, User } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import MoodSelector from '@/components/MoodSelector';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
-
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 const dailyTips = {
   bm: [
     "Gunakan rutin visual untuk membantu anak anda memahami apa yang akan berlaku seterusnya.",
@@ -29,6 +29,7 @@ const Home: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { user, getTodayMood, addMoodLog, schedule } = useApp();
+  const { profile } = useFirestoreProfile();
   const [selectedMood, setSelectedMood] = React.useState<number | null>(getTodayMood()?.mood || null);
 
   const randomTip = React.useMemo(() => {
@@ -70,13 +71,21 @@ const Home: React.FC = () => {
         <CardContent className="p-5">
           <div className="flex items-center gap-4">
             <div className="flex-shrink-0">
-              <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center">
-                <Heart className="w-7 h-7 text-primary" />
+              <div className="w-14 h-14 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
+                {profile.child.photoURL ? (
+                  <img 
+                    src={profile.child.photoURL} 
+                    alt={profile.child.name || 'Child'} 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <Heart className="w-7 h-7 text-primary" />
+                )}
               </div>
             </div>
             <div className="flex-1">
               <h1 className="text-xl font-bold text-foreground mb-1">
-                {t('home.welcome')} 💚
+                {profile.child.name ? `${t('home.welcome')}, ${profile.child.name}!` : `${t('home.welcome')} 💚`}
               </h1>
               <p className="text-muted-foreground text-sm">
                 {t('home.encouragement')}
