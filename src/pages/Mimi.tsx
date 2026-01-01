@@ -1,6 +1,6 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2 } from 'lucide-react';
+import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2, Phone, Building2, ShieldAlert } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -9,6 +9,16 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
 import { cn } from '@/lib/utils';
+
+// Emergency keywords that trigger safety banner
+const EMERGENCY_KEYWORDS = [
+  'sawan', 'seizure', 'seizures',
+  'tidak bernafas', 'not breathing', 'cannot breathe', 'tak boleh nafas',
+  'self-harm', 'self harm', 'mencederakan diri', 'bunuh diri', 'suicide',
+  'demam tinggi', 'high fever',
+  'suhu tinggi', 'high temperature',
+  'sejuk menggigil', 'cold shivering', 'menggigil', 'shivering'
+];
 
 interface Message {
   id: string;
@@ -39,6 +49,12 @@ const Mimi: React.FC = () => {
   
   const [inputValue, setInputValue] = useState('');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Detect if any message contains emergency keywords
+  const hasEmergencyKeyword = useMemo(() => {
+    const allContent = messages.map(m => m.content.toLowerCase()).join(' ');
+    return EMERGENCY_KEYWORDS.some(keyword => allContent.includes(keyword.toLowerCase()));
+  }, [messages]);
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -175,6 +191,53 @@ const Mimi: React.FC = () => {
           )}
         </div>
       </div>
+
+      {/* Emergency Safety Banner */}
+      {hasEmergencyKeyword && (
+        <div className="mx-4 mt-2 animate-fade-in">
+          <Card className="border-destructive bg-destructive/10 shadow-lg">
+            <CardContent className="p-4 space-y-3">
+              <div className="flex items-center gap-2 text-destructive font-bold">
+                <ShieldAlert className="w-5 h-5" />
+                <span>{language === 'bm' ? 'PERINGATAN KESELAMATAN' : 'SAFETY WARNING'}</span>
+              </div>
+              
+              <div className="space-y-2 text-sm">
+                <div className="flex items-center gap-2 text-foreground">
+                  <AlertCircle className="w-4 h-4 text-destructive flex-shrink-0" />
+                  <span className="font-medium">
+                    {language === 'bm' ? 'Mimi bukan pengganti doktor' : 'Mimi is not a replacement for a doctor'}
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2 text-foreground">
+                  <Phone className="w-4 h-4 text-destructive flex-shrink-0" />
+                  <span className="font-medium">
+                    {language === 'bm' ? 'Dalam kecemasan, hubungi 999 sekarang' : 'In emergency, call 999 now'}
+                  </span>
+                </div>
+                
+                <div className="flex items-center gap-2 text-foreground">
+                  <Building2 className="w-4 h-4 text-destructive flex-shrink-0" />
+                  <span className="font-medium">
+                    {language === 'bm' ? 'Bawa ke klinik atau hospital berdekatan sekarang' : 'Take to the nearest clinic or hospital now'}
+                  </span>
+                </div>
+              </div>
+
+              <Button 
+                variant="destructive" 
+                size="sm" 
+                className="w-full mt-2"
+                onClick={() => window.open('tel:999')}
+              >
+                <Phone className="w-4 h-4 mr-2" />
+                {language === 'bm' ? 'Hubungi 999' : 'Call 999'}
+              </Button>
+            </CardContent>
+          </Card>
+        </div>
+      )}
 
       {/* Messages */}
       <div className="flex-1 overflow-y-auto px-4 py-4 space-y-4">
