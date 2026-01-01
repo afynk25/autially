@@ -43,7 +43,7 @@ serve(async (req) => {
 
     if (!['basic', 'expert'].includes(plan)) {
       return new Response(
-        JSON.stringify({ error: "Invalid plan" }),
+        JSON.stringify({ error: "Invalid plan selected" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -52,9 +52,9 @@ serve(async (req) => {
     const TOYYIBPAY_CATEGORY_CODE = Deno.env.get("TOYYIBPAY_CATEGORY_CODE");
 
     if (!TOYYIBPAY_SECRET_KEY || !TOYYIBPAY_CATEGORY_CODE) {
-      console.error("ToyyibPay credentials not configured");
+      console.error("[ERR_CONFIG] Payment gateway configuration missing");
       return new Response(
-        JSON.stringify({ error: "Payment gateway not configured" }),
+        JSON.stringify({ error: "Payment service temporarily unavailable" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -80,7 +80,7 @@ serve(async (req) => {
     billData.append("billContentEmail", `Terima kasih kerana melanggan ${PLAN_NAMES[plan]}. Kami menghargai kepercayaan anda.`);
     billData.append("billChargeToCustomer", "1"); // Charge fees to customer
 
-    console.log("Creating ToyyibPay bill for:", { plan, userId, userName });
+    console.log("[INFO] Creating payment bill for plan:", plan);
 
     // Create bill via ToyyibPay API
     const response = await fetch("https://toyyibpay.com/index.php/api/createBill", {
@@ -89,11 +89,12 @@ serve(async (req) => {
     });
 
     const result = await response.json();
-    console.log("ToyyibPay response:", result);
 
     if (result && result[0] && result[0].BillCode) {
       const billCode = result[0].BillCode;
       const paymentUrl = `https://toyyibpay.com/${billCode}`;
+
+      console.log("[INFO] Payment bill created successfully");
 
       return new Response(
         JSON.stringify({ 
@@ -104,16 +105,16 @@ serve(async (req) => {
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     } else {
-      console.error("ToyyibPay error:", result);
+      console.error("[ERR_PAYMENT] Failed to create payment bill");
       return new Response(
-        JSON.stringify({ error: "Failed to create payment bill", details: result }),
+        JSON.stringify({ error: "Unable to process payment. Please try again." }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
   } catch (error) {
-    console.error("Error creating ToyyibPay bill:", error);
+    console.error("[ERR_INTERNAL] Payment bill creation error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ error: "Payment service temporarily unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
