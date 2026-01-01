@@ -4,6 +4,7 @@ import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2, ShieldCheck } from 'lu
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
+import TestimonialSection from '@/components/TestimonialSection';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -424,8 +425,11 @@ const Subscription: React.FC = () => {
         })}
       </div>
 
+      {/* Testimonial Section - Investor Ready */}
+      <TestimonialSection />
+
       {/* Safety Disclaimer with animation */}
-      <Card className="mt-6 border-primary/20 bg-primary/5 animate-fade-in transition-all duration-500 hover:shadow-soft"
+      <Card className="border-primary/20 bg-primary/5 animate-fade-in transition-all duration-500 hover:shadow-soft"
             style={{ animationDelay: '500ms' }}>
         <CardContent className="pt-4 pb-4">
           <div className="flex items-start gap-3">

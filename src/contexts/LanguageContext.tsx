@@ -131,6 +131,29 @@ export const translations: Translations = {
   // Safety disclaimer
   'sub.safety.title': { bm: 'Keselamatan Anak Adalah Keutamaan', en: 'Child Safety is Our Priority' },
   'sub.safety.desc': { bm: 'Mimi boleh membantu memberi panduan awal dan langkah segera. Untuk situasi seperti sawan, kecederaan serius, atau perubahan mendadak, sila dapatkan bantuan doktor atau hospital dengan segera.', en: 'Mimi can help provide early guidance and immediate steps. For situations like seizures, serious injuries, or sudden changes, please seek medical help immediately.' },
+
+  // Testimonials - Investor Ready
+  'testimonial.title': { bm: 'Apa Kata Ibu Bapa', en: 'What Parents Say' },
+  'testimonial.subtitle': { bm: 'Pengalaman sebenar daripada keluarga Malaysia', en: 'Real experiences from Malaysian families' },
+  // Testimonial 1 - Working mother
+  'testimonial.persona1': { bm: 'Ibu bekerja, Selangor', en: 'Working mother, Selangor' },
+  'testimonial.problem1': { bm: 'Sebelum ini saya keliru bila anak tantrum.', en: 'Before this, I felt lost when my child had tantrums.' },
+  'testimonial.outcome1': { bm: 'AutiAlly bantu saya faham punca dan bertindak lebih tenang. Saya sanggup bayar kerana ia jimat masa dan emosi.', en: 'AutiAlly helps me understand the triggers and respond calmly. I\'m willing to pay because it saves time and emotional energy.' },
+  // Testimonial 2 - Father
+  'testimonial.persona2': { bm: 'Ayah kepada anak autistik (6 tahun), KL', en: 'Father of autistic child (6 y/o), KL' },
+  'testimonial.problem2': { bm: 'Sukar cari maklumat yang boleh dipercayai dalam Bahasa Melayu.', en: 'Hard to find reliable information in Bahasa Melayu.' },
+  'testimonial.outcome2': { bm: 'AutiAlly beri panduan berstruktur ketika situasi tertekan. Bukan sekadar nasihat — ia sokongan keputusan. Sebab itu saya naik taraf.', en: 'AutiAlly gives structured guidance during stressful moments. It\'s not just advice — it\'s decision support. That\'s why I upgraded.' },
+  // Testimonial 3 - Caregiver
+  'testimonial.persona3': { bm: 'Pengasuh, Johor', en: 'Caregiver, Johor' },
+  'testimonial.problem3': { bm: 'Burnout menjaga anak istimewa tanpa bantuan.', en: 'Burnout from caring for a special needs child alone.' },
+  'testimonial.outcome3': { bm: 'Laporan mingguan bantu saya pantau kemajuan dan rasa lebih yakin dalam keputusan harian.', en: 'Weekly reports help me track progress and feel more confident in daily decisions.' },
+  // Subscription tags
+  'testimonial.tag.basic': { bm: 'Naik taraf ke Mimi Basic', en: 'Upgraded to Mimi Basic' },
+  'testimonial.tag.expert': { bm: 'Guna Mimi Expert untuk laporan', en: 'Using Mimi Expert for reports' },
+  'testimonial.tag.ongoing': { bm: 'Melanggan untuk sokongan berterusan', en: 'Subscribed for ongoing support' },
+  // Micro-metric
+  'testimonial.metric': { bm: 'Ibu bapa melaporkan keyakinan lebih tinggi dalam keputusan harian.', en: 'Parents report higher confidence in daily decision-making.' },
+
   // Legacy keys for compatibility
   'sub.feature.introSupport': { bm: 'Sokongan pengenalan', en: 'Introductory support' },
   'sub.feature.gentleResponses': { bm: 'Respons ringkas & lembut', en: 'Short, gentle responses' },
