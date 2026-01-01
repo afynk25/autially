@@ -112,6 +112,7 @@ const Auth: React.FC = () => {
       }
     } catch {
       // Error is handled in AuthContext
+    } finally {
       setLoading(false);
     }
   };
@@ -125,6 +126,7 @@ const Auth: React.FC = () => {
       // Navigation handled by useEffect when user state updates
     } catch {
       // Error is handled in AuthContext
+    } finally {
       setLoading(false);
     }
   };
