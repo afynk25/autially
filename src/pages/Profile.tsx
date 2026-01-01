@@ -1,10 +1,13 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
 import MimiAvatar from '@/components/MimiAvatar';
+import EditParentDialog from '@/components/profile/EditParentDialog';
+import EditChildDialog from '@/components/profile/EditChildDialog';
+import SettingsDialog from '@/components/profile/SettingsDialog';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
@@ -17,6 +20,10 @@ const Profile: React.FC = () => {
   const { user } = useApp();
   const { user: authUser, logout } = useAuth();
   const { toast } = useToast();
+
+  const [showParentDialog, setShowParentDialog] = useState(false);
+  const [showChildDialog, setShowChildDialog] = useState(false);
+  const [showSettingsDialog, setShowSettingsDialog] = useState(false);
 
   const handleLogout = async () => {
     try {
@@ -46,13 +53,13 @@ const Profile: React.FC = () => {
       icon: User,
       labelKey: 'profile.parent',
       description: user.name,
-      action: () => {},
+      action: () => setShowParentDialog(true),
     },
     {
       icon: Baby,
       labelKey: 'profile.child',
       description: `${user.childName}, ${user.childAge} ${language === 'bm' ? 'tahun' : 'years old'}`,
-      action: () => {},
+      action: () => setShowChildDialog(true),
     },
     {
       icon: CreditCard,
@@ -65,7 +72,7 @@ const Profile: React.FC = () => {
       icon: Settings,
       labelKey: 'profile.settings',
       description: '',
-      action: () => {},
+      action: () => setShowSettingsDialog(true),
     },
   ];
 
@@ -211,6 +218,11 @@ const Profile: React.FC = () => {
       <p className="text-center text-xs text-muted-foreground mt-8">
         AutiAlly v1.0.0
       </p>
+
+      {/* Dialogs */}
+      <EditParentDialog open={showParentDialog} onOpenChange={setShowParentDialog} />
+      <EditChildDialog open={showChildDialog} onOpenChange={setShowChildDialog} />
+      <SettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} />
     </div>
   );
 };
