@@ -1,6 +1,6 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Heart, Sun } from 'lucide-react';
+import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Heart, Sun, FileText } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -168,6 +168,30 @@ const Home: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Weekly Report Button - Expert Only */}
+      {user.subscription === 'expert' && (
+        <Card variant="mimi" className="mb-5">
+          <CardContent className="p-4 flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                <FileText className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {language === 'bm' ? 'Laporan Mingguan AI' : 'Weekly AI Report'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {language === 'bm' ? 'Lihat ringkasan kemajuan' : 'View progress summary'}
+                </p>
+              </div>
+            </div>
+            <Button variant="mimi" size="sm" onClick={() => navigate('/weekly-report')}>
+              {language === 'bm' ? 'Jana Laporan' : 'Generate Report'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
 
       {/* Credits Indicator */}
       {user.subscription === 'free' && (
