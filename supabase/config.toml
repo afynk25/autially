@@ -17,3 +17,6 @@ port = 54323
 
 [functions.mimi-chat]
 verify_jwt = false
+
+[functions.weekly-report]
+verify_jwt = false

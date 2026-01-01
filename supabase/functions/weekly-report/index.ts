@@ -1,0 +1,175 @@
+import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+
+const corsHeaders = {
+  "Access-Control-Allow-Origin": "*",
+  "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
+};
+
+const REPORT_SYSTEM_PROMPT = `You are Mimi, an AI Parenting Coach generating a Weekly Progress Report for a parent of a child with autism.
+
+Your report should be:
+- Warm, supportive, and encouraging
+- Professional enough to share with therapists/doctors
+- Based on the mood data provided
+- Written in the user's preferred language
+
+Structure your report with:
+1. **Weekly Overview** - A brief summary of the week
+2. **Mood Patterns** - Analysis of mood trends and any patterns observed
+3. **Positive Highlights** - Celebrate good days and progress
+4. **Areas of Attention** - Gently note challenging days without being alarmist
+5. **Suggestions for Next Week** - 2-3 actionable, practical tips
+6. **Encouragement** - End with warm support for the parent
+
+Keep the tone calm and supportive. Do not diagnose or prescribe. Focus on patterns and practical guidance.`;
+
+serve(async (req) => {
+  if (req.method === "OPTIONS") {
+    return new Response(null, { headers: corsHeaders });
+  }
+
+  try {
+    const { moodLogs, userContext } = await req.json();
+    const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
+
+    if (!LOVABLE_API_KEY) {
+      console.error("LOVABLE_API_KEY is not configured");
+      throw new Error("LOVABLE_API_KEY is not configured");
+    }
+
+    const {
+      subscription = 'free',
+      childName,
+      childAge,
+      language = 'en'
+    } = userContext || {};
+
+    console.log("Weekly report request:", { subscription, moodLogs: moodLogs?.length, language });
+
+    // Check subscription - Expert only
+    if (subscription !== 'expert') {
+      const message = language === 'bm'
+        ? "Laporan Mingguan AI hanya tersedia untuk pengguna Mimi Expert. Sila naik taraf untuk mengakses ciri ini."
+        : "Weekly AI Report is only available for Mimi Expert users. Please upgrade to access this feature.";
+      
+      return new Response(JSON.stringify({ 
+        error: "subscription_required",
+        message 
+      }), {
+        status: 403,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Check minimum mood logs (at least 5 in last 7 days)
+    if (!moodLogs || moodLogs.length < 5) {
+      const logsNeeded = 5 - (moodLogs?.length || 0);
+      const message = language === 'bm'
+        ? `Untuk menjana laporan mingguan, anda memerlukan sekurang-kurangnya 5 log mood dalam 7 hari lepas. Sila log ${logsNeeded} hari lagi untuk menjana laporan.`
+        : `To generate a weekly report, you need at least 5 mood logs in the last 7 days. Please log ${logsNeeded} more day(s) to generate a report.`;
+      
+      return new Response(JSON.stringify({ 
+        error: "insufficient_data",
+        message,
+        logsCount: moodLogs?.length || 0,
+        logsNeeded
+      }), {
+        status: 400,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    // Build the prompt with mood data
+    const moodLabels = {
+      1: language === 'bm' ? 'Sangat Sukar' : 'Very Difficult',
+      2: language === 'bm' ? 'Sukar' : 'Difficult',
+      3: language === 'bm' ? 'Okay' : 'Okay',
+      4: language === 'bm' ? 'Baik' : 'Good',
+      5: language === 'bm' ? 'Cemerlang' : 'Excellent'
+    };
+
+    const moodSummary = moodLogs.map((log: { date: string; mood: 1|2|3|4|5; behaviors?: string[]; notes?: string }) => {
+      const dateStr = new Date(log.date).toLocaleDateString(language === 'bm' ? 'ms-MY' : 'en-US', {
+        weekday: 'long',
+        day: 'numeric',
+        month: 'short'
+      });
+      const moodLabel = moodLabels[log.mood as keyof typeof moodLabels];
+      const behaviors = log.behaviors?.length ? log.behaviors.join(', ') : '';
+      const notes = log.notes || '';
+      
+      return `- ${dateStr}: ${moodLabel} (${log.mood}/5)${behaviors ? ` | Behaviors: ${behaviors}` : ''}${notes ? ` | Notes: ${notes}` : ''}`;
+    }).join('\n');
+
+    let contextInfo = '';
+    if (childName) contextInfo += `Child's name: ${childName}\n`;
+    if (childAge) contextInfo += `Child's age: ${childAge} years old\n`;
+
+    const userPrompt = `Please generate a Weekly Progress Report based on the following mood log data from the past 7 days:
+
+${contextInfo}
+Language: ${language === 'bm' ? 'Bahasa Melayu' : 'English'}
+
+Mood Logs (${moodLogs.length} days recorded):
+${moodSummary}
+
+Generate a warm, supportive, and professional weekly report that the parent can review and optionally share with their child's therapist or doctor.`;
+
+    console.log("Calling Lovable AI for weekly report generation");
+
+    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${LOVABLE_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        model: "google/gemini-2.5-flash",
+        messages: [
+          { role: "system", content: REPORT_SYSTEM_PROMPT },
+          { role: "user", content: userPrompt },
+        ],
+      }),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("AI gateway error:", response.status, errorText);
+      
+      if (response.status === 429) {
+        return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
+          status: 429,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      
+      return new Response(JSON.stringify({ error: "AI service unavailable" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
+    const data = await response.json();
+    const reportContent = data.choices?.[0]?.message?.content || '';
+
+    console.log("Weekly report generated successfully");
+
+    return new Response(JSON.stringify({ 
+      report: reportContent,
+      generatedAt: new Date().toISOString(),
+      logsAnalyzed: moodLogs.length
+    }), {
+      headers: { ...corsHeaders, "Content-Type": "application/json" },
+    });
+
+  } catch (error) {
+    console.error("weekly-report error:", error);
+    return new Response(
+      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      }
+    );
+  }
+});

@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Calendar, TrendingUp, Save, Check } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Calendar, TrendingUp, Save, Check, FileText, Crown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/textarea';
@@ -16,8 +17,9 @@ const behaviorOptions = {
 };
 
 const Logs: React.FC = () => {
+  const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { addMoodLog, moodLogs, getTodayMood } = useApp();
+  const { addMoodLog, moodLogs, getTodayMood, user } = useApp();
   const { toast } = useToast();
 
   const todayMood = getTodayMood();
@@ -212,6 +214,49 @@ const Logs: React.FC = () => {
                   );
                 })}
               </div>
+            </CardContent>
+          </Card>
+
+          {/* Weekly AI Report CTA */}
+          <Card 
+            variant={user.subscription === 'expert' ? 'mimi' : 'elevated'} 
+            className={cn(
+              "cursor-pointer transition-all hover:scale-[1.01]",
+              user.subscription !== 'expert' && "border-amber-500/30"
+            )}
+            onClick={() => navigate('/weekly-report')}
+          >
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className={cn(
+                "w-12 h-12 rounded-xl flex items-center justify-center",
+                user.subscription === 'expert' ? "bg-primary/20" : "bg-amber-500/20"
+              )}>
+                {user.subscription === 'expert' ? (
+                  <FileText className="w-6 h-6 text-primary" />
+                ) : (
+                  <Crown className="w-6 h-6 text-amber-600" />
+                )}
+              </div>
+              <div className="flex-1">
+                <h4 className="text-sm font-semibold text-foreground">
+                  {language === 'bm' ? 'Laporan Mingguan AI' : 'Weekly AI Report'}
+                </h4>
+                <p className="text-xs text-muted-foreground">
+                  {user.subscription === 'expert' 
+                    ? (language === 'bm' ? 'Jana laporan kemajuan mingguan' : 'Generate weekly progress report')
+                    : (language === 'bm' ? 'Eksklusif untuk Mimi Expert' : 'Exclusive for Mimi Expert')
+                  }
+                </p>
+              </div>
+              <Button 
+                variant={user.subscription === 'expert' ? 'mimi' : 'outline'} 
+                size="sm"
+              >
+                {user.subscription === 'expert' 
+                  ? (language === 'bm' ? 'Jana' : 'Generate')
+                  : (language === 'bm' ? 'Naik Taraf' : 'Upgrade')
+                }
+              </Button>
             </CardContent>
           </Card>
 

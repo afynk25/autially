@@ -14,6 +14,7 @@ import Schedule from "./pages/Schedule";
 import Logs from "./pages/Logs";
 import Profile from "./pages/Profile";
 import Subscription from "./pages/Subscription";
+import WeeklyReport from "./pages/WeeklyReport";
 import Auth from "./pages/Auth";
 import NotFound from "./pages/NotFound";
 
@@ -82,6 +83,11 @@ const AppRoutes = () => {
         <Route path="/subscription" element={
           <ProtectedRoute>
             <Subscription />
+          </ProtectedRoute>
+        } />
+        <Route path="/weekly-report" element={
+          <ProtectedRoute>
+            <WeeklyReport />
           </ProtectedRoute>
         } />
         
