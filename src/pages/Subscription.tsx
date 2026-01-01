@@ -31,11 +31,11 @@ const plans: Plan[] = [
     price: 'RM0',
     icon: Sparkles,
     features: [
-      { key: 'sub.feature.chatOnly', included: true },
-      { key: 'sub.feature.limitedResponses', included: true },
-      { key: 'sub.feature.basicGuidance', included: false },
+      { key: 'sub.feature.credits3', included: true },
+      { key: 'sub.feature.introSupport', included: true },
+      { key: 'sub.feature.gentleResponses', included: true },
+      { key: 'sub.feature.dailyGuidance', included: false },
       { key: 'sub.feature.weeklyReport', included: false },
-      { key: 'sub.feature.deeperExplanations', included: false },
     ],
   },
   {
