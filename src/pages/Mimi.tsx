@@ -17,7 +17,10 @@ const EMERGENCY_KEYWORDS = [
   'self-harm', 'self harm', 'mencederakan diri', 'bunuh diri', 'suicide',
   'demam tinggi', 'high fever',
   'suhu tinggi', 'high temperature',
-  'sejuk menggigil', 'cold shivering', 'menggigil', 'shivering'
+  'sejuk menggigil', 'cold shivering', 'menggigil', 'shivering',
+  'lemas', 'drowning', 'tenggelam',
+  'tercekik', 'choking', 'tersedak',
+  'keracunan', 'poisoning', 'makan racun', 'telan racun'
 ];
 
 interface Message {

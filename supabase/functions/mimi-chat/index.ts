@@ -81,6 +81,9 @@ If the user mentions ANY of the following keywords:
 - loss of consciousness / pengsan
 - severe developmental regression
 - harm to others
+- lemas / tenggelam (drowning)
+- tercekik / tersedak (choking)
+- keracunan / makan racun (poisoning)
 
 You MUST:
 - Stay calm
