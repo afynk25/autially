@@ -161,33 +161,45 @@ const Mimi: React.FC = () => {
   ];
 
   return (
-    <div className="min-h-screen flex flex-col pb-20 animate-fade-in">
+    <div className="min-h-screen flex flex-col pb-20 animate-fade-in bg-gradient-to-b from-pastel-mint/20 via-background to-background">
+      {/* Trust Banner */}
+      <div className="bg-pastel-mint/30 border-b border-pastel-mint/40 px-4 py-2">
+        <div className="flex items-center justify-center gap-2 text-xs text-sage-dark">
+          <span className="text-sm">🛡️</span>
+          <span className="font-medium">
+            {language === 'bm' ? 'Keselamatan Anak Diutamakan' : 'Child Safety First'}
+          </span>
+        </div>
+      </div>
+
       {/* Header */}
-      <div className="sticky top-0 z-10 glass border-b border-border/50 px-4 py-3">
+      <div className="sticky top-0 z-10 glass border-b border-border/30 px-4 py-3">
         <div className="flex items-center gap-3">
           <MimiAvatar size="md" isTyping={isLoading} />
           <div>
             <h1 className="font-bold text-lg text-foreground">{t('mimi.title')}</h1>
-            <p className="text-xs text-muted-foreground">{t('mimi.subtitle')}</p>
+            <p className="text-xs text-muted-foreground">
+              {language === 'bm' ? 'Rakan sokongan anda yang memahami' : 'Your supportive companion'}
+            </p>
           </div>
           {profile.subscription === 'free' && (
-            <div className="ml-auto flex items-center gap-1 bg-primary/10 px-2 py-1 rounded-full">
-              <span className="text-xs font-medium text-primary">
+            <div className="ml-auto flex items-center gap-1 bg-pastel-mint/40 px-2.5 py-1 rounded-full">
+              <span className="text-xs font-medium text-sage-dark">
                 {profile.dailyCredits}/{profile.maxDailyCredits}
               </span>
             </div>
           )}
           {profile.subscription === 'basic' && (
-            <div className="ml-auto flex items-center gap-1 bg-secondary/50 px-2 py-1 rounded-full">
+            <div className="ml-auto flex items-center gap-1 bg-pastel-lavender/50 px-2.5 py-1 rounded-full">
               <span className="text-xs font-medium text-secondary-foreground">
                 {profile.dailyCredits}/{profile.maxDailyCredits}
               </span>
             </div>
           )}
           {profile.subscription === 'expert' && (
-            <div className="ml-auto flex items-center gap-1 bg-primary/20 px-2 py-1 rounded-full">
-              <Sparkles className="w-3 h-3 text-primary" />
-              <span className="text-xs font-medium text-primary">
+            <div className="ml-auto flex items-center gap-1 bg-pastel-mint/50 px-2.5 py-1 rounded-full">
+              <Sparkles className="w-3 h-3 text-sage-dark" />
+              <span className="text-xs font-medium text-sage-dark">
                 {language === 'bm' ? 'Tanpa Had' : 'Unlimited'}
               </span>
             </div>
@@ -195,43 +207,56 @@ const Mimi: React.FC = () => {
         </div>
       </div>
 
-      {/* Emergency Safety Banner - Autism-friendly soft colors */}
+      {/* Emergency Safety Banner - Gentle, reassuring tone */}
       {hasEmergencyKeyword && (
-        <div className="mx-4 mt-2 animate-fade-in">
-          <Card className="border-amber-400/60 bg-amber-50/90 dark:bg-amber-950/30 dark:border-amber-500/40 shadow-md">
+        <div className="mx-4 mt-3 animate-fade-in">
+          <Card className="border-amber-300/50 bg-gradient-to-br from-amber-50/95 to-orange-50/90 dark:from-amber-950/40 dark:to-orange-950/30 dark:border-amber-500/30 shadow-sm rounded-2xl">
             <CardContent className="p-4 space-y-4">
-              {/* Section 1: Safety Warning Header */}
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400 font-bold text-base">
-                <ShieldAlert className="w-5 h-5" />
-                <span>🚨 {language === 'bm' ? 'PERINGATAN KESELAMATAN' : 'SAFETY WARNING'}</span>
+              {/* Reassuring Header */}
+              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center">
+                  <ShieldAlert className="w-4 h-4" />
+                </div>
+                <div>
+                  <span className="font-semibold text-sm">
+                    {language === 'bm' ? 'Langkah Keselamatan' : 'Safety Steps'}
+                  </span>
+                  <p className="text-xs text-amber-600 dark:text-amber-500">
+                    {language === 'bm' ? 'Anda bertindak pantas — itu bagus.' : "You're acting quickly — that's good."}
+                  </p>
+                </div>
               </div>
               
-              {/* Section 2: Disclaimer */}
-              <div className="bg-amber-100/50 dark:bg-amber-900/20 rounded-lg p-3 border border-amber-200/50 dark:border-amber-700/30">
-                <p className="text-sm text-amber-800 dark:text-amber-300 font-medium leading-relaxed">
+              {/* Disclaimer - Friendly */}
+              <div className="bg-white/60 dark:bg-amber-900/20 rounded-xl p-3 border border-amber-200/40 dark:border-amber-700/30">
+                <p className="text-sm text-amber-800 dark:text-amber-300 leading-relaxed">
                   {language === 'bm' 
-                    ? 'Mimi bukan pengganti doktor dan tidak memberikan diagnosis perubatan.' 
-                    : 'Mimi is not a replacement for a doctor and does not provide medical diagnosis.'}
+                    ? 'Mimi ialah rakan sokongan, bukan pengganti doktor. Untuk situasi perubatan, bantuan profesional adalah langkah terbaik.' 
+                    : 'Mimi is a support companion, not a replacement for a doctor. For medical situations, professional help is the best step.'}
                 </p>
               </div>
               
-              {/* Section 3: Immediate Action */}
-              <div className="space-y-2">
+              {/* Action Steps - Calm */}
+              <div className="space-y-2.5">
                 <div className="flex items-start gap-3 text-foreground">
-                  <Phone className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm font-semibold leading-relaxed">
+                  <div className="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Phone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <p className="text-sm leading-relaxed">
                     {language === 'bm' 
-                      ? 'Dalam kecemasan, hubungi 999 SEKARANG atau bawa anak ke hospital/klinik terdekat.' 
-                      : 'In emergency, call 999 NOW or take your child to the nearest hospital/clinic.'}
+                      ? 'Hubungi 999 atau bawa anak ke hospital/klinik terdekat.' 
+                      : 'Call 999 or take your child to the nearest hospital/clinic.'}
                   </p>
                 </div>
                 
                 <div className="flex items-start gap-3 text-foreground">
-                  <Building2 className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
-                  <p className="text-sm leading-relaxed">
+                  <div className="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Building2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  </div>
+                  <p className="text-sm leading-relaxed text-muted-foreground">
                     {language === 'bm' 
-                      ? 'Bawa ke klinik atau hospital berdekatan sekarang.' 
-                      : 'Take to the nearest clinic or hospital now.'}
+                      ? 'Bantuan profesional adalah langkah seterusnya yang paling selamat.' 
+                      : 'Professional help is the safest next step.'}
                   </p>
                 </div>
               </div>
@@ -240,7 +265,7 @@ const Mimi: React.FC = () => {
               <Button 
                 variant="outline" 
                 size="sm" 
-                className="w-full bg-amber-500 hover:bg-amber-600 text-white border-amber-500 hover:border-amber-600 font-semibold"
+                className="w-full bg-amber-500/90 hover:bg-amber-500 text-white border-none font-medium rounded-xl"
                 onClick={() => window.open('tel:999')}
               >
                 <Phone className="w-4 h-4 mr-2" />
