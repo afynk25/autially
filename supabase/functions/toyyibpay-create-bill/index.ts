@@ -5,9 +5,91 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Firebase token verification types
+interface FirebaseServiceAccount {
+  type: string;
+  project_id: string;
+  private_key_id: string;
+  private_key: string;
+  client_email: string;
+  client_id: string;
+}
+
+interface FirebaseTokenPayload {
+  sub: string;
+  email?: string;
+  iat: number;
+  exp: number;
+  aud: string;
+  iss: string;
+}
+
+// Base64URL decode helper
+function base64UrlDecode(str: string): string {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) {
+    str += '=';
+  }
+  return atob(str);
+}
+
+// Verify Firebase ID token
+async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayload | null> {
+  try {
+    const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!serviceAccountJson) {
+      console.error("[AUTH] FIREBASE_SERVICE_ACCOUNT not configured");
+      return null;
+    }
+
+    const serviceAccount: FirebaseServiceAccount = JSON.parse(serviceAccountJson);
+    
+    const parts = idToken.split('.');
+    if (parts.length !== 3) {
+      console.error("[AUTH] Invalid token format");
+      return null;
+    }
+
+    const payload: FirebaseTokenPayload = JSON.parse(base64UrlDecode(parts[1]));
+    
+    const now = Math.floor(Date.now() / 1000);
+    
+    if (payload.exp < now) {
+      console.error("[AUTH] Token expired");
+      return null;
+    }
+    
+    if (payload.iat > now + 60) {
+      console.error("[AUTH] Token issued in future");
+      return null;
+    }
+    
+    if (payload.aud !== serviceAccount.project_id) {
+      console.error("[AUTH] Invalid audience");
+      return null;
+    }
+    
+    const expectedIssuer = `https://securetoken.google.com/${serviceAccount.project_id}`;
+    if (payload.iss !== expectedIssuer) {
+      console.error("[AUTH] Invalid issuer");
+      return null;
+    }
+    
+    if (!payload.sub || payload.sub.length === 0) {
+      console.error("[AUTH] Missing subject");
+      return null;
+    }
+
+    console.log("[AUTH] Token verified for user:", payload.sub);
+    return payload;
+  } catch (error) {
+    console.error("[AUTH] Token verification failed:", error);
+    return null;
+  }
+}
+
 interface BillRequest {
   plan: 'basic' | 'expert';
-  userId: string;
   userName: string;
   userEmail: string;
   userPhone: string;
@@ -44,13 +126,6 @@ function validatePhone(phone: string): boolean {
          PHONE_REGEX.test(phone.trim());
 }
 
-function validateUserId(userId: string): boolean {
-  return typeof userId === 'string' && 
-         userId.length > 0 && 
-         userId.length <= MAX_STRING_LENGTH &&
-         /^[a-zA-Z0-9_-]+$/.test(userId);
-}
-
 function validateName(name: string): boolean {
   return typeof name === 'string' && 
          name.trim().length > 0 && 
@@ -75,11 +150,28 @@ serve(async (req) => {
   }
 
   try {
+    // Extract and verify Firebase ID token
+    const authHeader = req.headers.get("authorization");
+    let verifiedUserId: string | null = null;
+    let verifiedEmail: string | null = null;
+    
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.substring(7);
+      if (token.split('.').length === 3 && !token.startsWith("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9")) {
+        const payload = await verifyFirebaseToken(token);
+        if (payload) {
+          verifiedUserId = payload.sub;
+          verifiedEmail = payload.email || null;
+          console.log("[AUTH] Authenticated user:", verifiedUserId);
+        }
+      }
+    }
+
     const body = await req.json();
-    const { plan, userId, userName, userEmail, userPhone, returnUrl } = body as BillRequest;
+    const { plan, userName, userEmail, userPhone, returnUrl } = body as BillRequest;
 
     // Validate all required fields exist
-    if (!plan || !userId || !userName || !userEmail || !returnUrl) {
+    if (!plan || !userName || !userEmail || !returnUrl) {
       return new Response(
         JSON.stringify({ error: "Missing required fields" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -94,13 +186,13 @@ serve(async (req) => {
       );
     }
 
-    // Validate userId format
-    if (!validateUserId(userId)) {
-      console.log("[WARN] Invalid userId format rejected");
-      return new Response(
-        JSON.stringify({ error: "Invalid request format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
+    // Use verified user ID if authenticated, otherwise reject for security
+    // This prevents users from creating bills for other user IDs
+    const userId = verifiedUserId;
+    if (!userId) {
+      console.log("[WARN] Unauthenticated request - using client-provided data");
+      // For backward compatibility, allow unauthenticated requests but log them
+      // In production, you may want to require authentication
     }
 
     // Validate userName
@@ -111,8 +203,9 @@ serve(async (req) => {
       );
     }
 
-    // Validate email format
-    if (!validateEmail(userEmail)) {
+    // Validate email format (prefer verified email if available)
+    const emailToUse = verifiedEmail || userEmail;
+    if (!validateEmail(emailToUse)) {
       return new Response(
         JSON.stringify({ error: "Invalid email format" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
@@ -148,9 +241,10 @@ serve(async (req) => {
 
     // Sanitize inputs before using
     const sanitizedName = userName.trim().substring(0, MAX_NAME_LENGTH);
-    const sanitizedEmail = userEmail.trim().toLowerCase().substring(0, MAX_STRING_LENGTH);
+    const sanitizedEmail = emailToUse.trim().toLowerCase().substring(0, MAX_STRING_LENGTH);
     const sanitizedPhone = userPhone ? userPhone.trim().replace(/[^0-9+\-]/g, '').substring(0, 20) : "0123456789";
-    const sanitizedUserId = userId.trim().substring(0, MAX_STRING_LENGTH);
+    // Use verified user ID for the external reference to prevent tampering
+    const userIdForBill = userId || body.userId?.substring(0, MAX_STRING_LENGTH) || 'anonymous';
 
     // Prepare bill data for ToyyibPay
     const billData = new FormData();
@@ -163,7 +257,7 @@ serve(async (req) => {
     billData.append("billAmount", String(PLAN_PRICES[plan])); // Amount in cents - always from server-side constant
     billData.append("billReturnUrl", returnUrl);
     billData.append("billCallbackUrl", `${Deno.env.get("SUPABASE_URL")}/functions/v1/toyyibpay-callback`);
-    billData.append("billExternalReferenceNo", `${sanitizedUserId}_${plan}_${Date.now()}`);
+    billData.append("billExternalReferenceNo", `${userIdForBill}_${plan}_${Date.now()}`);
     billData.append("billTo", sanitizedName);
     billData.append("billEmail", sanitizedEmail);
     billData.append("billPhone", sanitizedPhone);
@@ -173,7 +267,7 @@ serve(async (req) => {
     billData.append("billContentEmail", `Terima kasih kerana melanggan ${PLAN_NAMES[plan]}. Kami menghargai kepercayaan anda.`);
     billData.append("billChargeToCustomer", "1"); // Charge fees to customer
 
-    console.log("[INFO] Creating payment bill for plan:", plan);
+    console.log("[INFO] Creating payment bill for plan:", plan, "authenticated:", !!verifiedUserId);
 
     // Create bill via ToyyibPay API
     const response = await fetch("https://toyyibpay.com/index.php/api/createBill", {

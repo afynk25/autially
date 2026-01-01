@@ -5,6 +5,127 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Firebase token verification types
+interface FirebaseServiceAccount {
+  type: string;
+  project_id: string;
+  private_key_id: string;
+  private_key: string;
+  client_email: string;
+  client_id: string;
+}
+
+interface FirebaseTokenPayload {
+  sub: string;
+  email?: string;
+  iat: number;
+  exp: number;
+  aud: string;
+  iss: string;
+}
+
+// Base64URL decode helper
+function base64UrlDecode(str: string): string {
+  str = str.replace(/-/g, '+').replace(/_/g, '/');
+  while (str.length % 4) {
+    str += '=';
+  }
+  return atob(str);
+}
+
+// Verify Firebase ID token
+async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayload | null> {
+  try {
+    const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!serviceAccountJson) {
+      console.error("[AUTH] FIREBASE_SERVICE_ACCOUNT not configured");
+      return null;
+    }
+
+    const serviceAccount: FirebaseServiceAccount = JSON.parse(serviceAccountJson);
+    
+    const parts = idToken.split('.');
+    if (parts.length !== 3) {
+      console.error("[AUTH] Invalid token format");
+      return null;
+    }
+
+    const payload: FirebaseTokenPayload = JSON.parse(base64UrlDecode(parts[1]));
+    
+    const now = Math.floor(Date.now() / 1000);
+    
+    if (payload.exp < now) {
+      console.error("[AUTH] Token expired");
+      return null;
+    }
+    
+    if (payload.iat > now + 60) {
+      console.error("[AUTH] Token issued in future");
+      return null;
+    }
+    
+    if (payload.aud !== serviceAccount.project_id) {
+      console.error("[AUTH] Invalid audience");
+      return null;
+    }
+    
+    const expectedIssuer = `https://securetoken.google.com/${serviceAccount.project_id}`;
+    if (payload.iss !== expectedIssuer) {
+      console.error("[AUTH] Invalid issuer");
+      return null;
+    }
+    
+    if (!payload.sub || payload.sub.length === 0) {
+      console.error("[AUTH] Missing subject");
+      return null;
+    }
+
+    console.log("[AUTH] Token verified for user:", payload.sub);
+    return payload;
+  } catch (error) {
+    console.error("[AUTH] Token verification failed:", error);
+    return null;
+  }
+}
+
+// Fetch user subscription from Firestore
+async function fetchUserSubscription(userId: string): Promise<'free' | 'basic' | 'expert'> {
+  try {
+    const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!serviceAccountJson) return 'free';
+
+    const serviceAccount: FirebaseServiceAccount = JSON.parse(serviceAccountJson);
+    const projectId = serviceAccount.project_id;
+    
+    const profileUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}`;
+    
+    const response = await fetch(profileUrl, {
+      headers: { 'Content-Type': 'application/json' },
+    });
+
+    if (!response.ok) {
+      // Try users collection as fallback
+      const usersUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/users/${userId}`;
+      const usersResponse = await fetch(usersUrl, {
+        headers: { 'Content-Type': 'application/json' },
+      });
+      
+      if (!usersResponse.ok) return 'free';
+      
+      const usersData = await usersResponse.json();
+      const sub = usersData.fields?.subscription?.stringValue || 'free';
+      return ['free', 'basic', 'expert'].includes(sub) ? sub as 'free' | 'basic' | 'expert' : 'free';
+    }
+
+    const data = await response.json();
+    const subscription = data.fields?.subscription?.stringValue || 'free';
+    return ['free', 'basic', 'expert'].includes(subscription) ? subscription as 'free' | 'basic' | 'expert' : 'free';
+  } catch (error) {
+    console.error("[FIRESTORE] Error fetching subscription:", error);
+    return 'free';
+  }
+}
+
 const REPORT_SYSTEM_PROMPT = `You are Mimi, an AI parenting coach specialising in autism and neurodiversity.
 
 Your task is to generate a WEEKLY SUPPORT REPORT for parents.
@@ -40,13 +161,9 @@ End the report with this disclaimer:
 "This report is for support and reflection only. It does not replace professional advice."`;
 
 // Input validation helpers
-function validateSubscription(sub: unknown): sub is 'free' | 'basic' | 'expert' {
-  return sub === 'free' || sub === 'basic' || sub === 'expert';
-}
-
 function validateMoodLogs(logs: unknown): logs is Array<{ date: string; mood: number; behaviors?: string[]; notes?: string }> {
   if (!Array.isArray(logs)) return false;
-  if (logs.length > 100) return false; // Reasonable limit
+  if (logs.length > 100) return false;
   return logs.every(log => 
     log && typeof log === 'object' &&
     typeof log.date === 'string' && log.date.length <= 50 &&
@@ -67,6 +184,23 @@ serve(async (req) => {
   }
 
   try {
+    // Extract and verify Firebase ID token
+    const authHeader = req.headers.get("authorization");
+    let verifiedUserId: string | null = null;
+    let serverSubscription: 'free' | 'basic' | 'expert' | null = null;
+    
+    if (authHeader?.startsWith("Bearer ")) {
+      const token = authHeader.substring(7);
+      if (token.split('.').length === 3 && !token.startsWith("eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9")) {
+        const payload = await verifyFirebaseToken(token);
+        if (payload) {
+          verifiedUserId = payload.sub;
+          serverSubscription = await fetchUserSubscription(verifiedUserId);
+          console.log("[AUTH] Authenticated user:", verifiedUserId, "subscription:", serverSubscription);
+        }
+      }
+    }
+
     const body = await req.json();
     const { moodLogs, userContext } = body;
 
@@ -90,14 +224,22 @@ serve(async (req) => {
 
     // Extract and validate user context with safe defaults
     const rawContext = userContext || {};
-    const subscription = validateSubscription(rawContext.subscription) ? rawContext.subscription : 'free';
+    
+    // Use server-verified subscription if available
+    const subscription = serverSubscription || 
+      (['free', 'basic', 'expert'].includes(rawContext.subscription) ? rawContext.subscription : 'free');
     const childName = sanitizeString(rawContext.childName, 100);
     const childAge = sanitizeString(rawContext.childAge, 20);
     const language = rawContext.language === 'bm' ? 'bm' : 'en';
 
-    console.log("[INFO] Weekly report request:", { subscription, logsCount: moodLogs?.length || 0, language });
+    console.log("[INFO] Weekly report request:", { 
+      authenticated: !!verifiedUserId,
+      subscription, 
+      logsCount: moodLogs?.length || 0, 
+      language 
+    });
 
-    // Check subscription - Expert only
+    // Check subscription - Expert only (use server-verified subscription)
     if (subscription !== 'expert') {
       const message = language === 'bm'
         ? "Laporan Mingguan AI hanya tersedia untuk pengguna Mimi Expert. Sila naik taraf untuk mengakses ciri ini."

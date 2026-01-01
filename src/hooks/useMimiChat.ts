@@ -2,8 +2,8 @@ import { useState, useCallback } from 'react';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
-
 interface Message {
   id: string;
   role: 'user' | 'assistant';
@@ -16,6 +16,7 @@ export const useMimiChat = () => {
   const { profile, hasCredits, useCredit } = useFirestoreProfile();
   const { addMessage } = useApp();
   const { language } = useLanguage();
+  const { user: authUser } = useAuth();
   const [isLoading, setIsLoading] = useState(false);
 
   // Check if credit reminder was shown today
@@ -92,11 +93,14 @@ export const useMimiChat = () => {
     let assistantResponse = '';
 
     try {
+      // Get Firebase ID token for server-side authentication
+      const idToken = authUser ? await authUser.getIdToken() : null;
+      
       const resp = await fetch(CHAT_URL, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
-          Authorization: `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
+          Authorization: idToken ? `Bearer ${idToken}` : `Bearer ${import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY}`,
         },
         body: JSON.stringify({ 
           messages: apiMessages,
