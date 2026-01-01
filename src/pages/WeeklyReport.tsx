@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, Lock, AlertCircle, RefreshCw, Download } from 'lucide-react';
+import { ArrowLeft, FileText, Lock, AlertCircle, RefreshCw, Download, Copy } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -8,7 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
-
+import jsPDF from 'jspdf';
 const WeeklyReport: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
@@ -111,6 +111,58 @@ const WeeklyReport: React.FC = () => {
           : 'Report copied to clipboard.',
       });
     }
+  };
+
+  const downloadPDF = () => {
+    if (!report) return;
+
+    const doc = new jsPDF();
+    const pageWidth = doc.internal.pageSize.getWidth();
+    const pageHeight = doc.internal.pageSize.getHeight();
+    const margin = 20;
+    const maxWidth = pageWidth - margin * 2;
+    
+    // Title
+    doc.setFontSize(18);
+    doc.setFont('helvetica', 'bold');
+    const title = language === 'bm' ? 'Laporan Mingguan Mimi' : 'Mimi Weekly Report';
+    doc.text(title, pageWidth / 2, margin, { align: 'center' });
+    
+    // Date
+    doc.setFontSize(10);
+    doc.setFont('helvetica', 'normal');
+    const dateStr = new Date().toLocaleDateString(language === 'bm' ? 'ms-MY' : 'en-US', {
+      weekday: 'long',
+      day: 'numeric',
+      month: 'long',
+      year: 'numeric',
+    });
+    doc.text(dateStr, pageWidth / 2, margin + 8, { align: 'center' });
+    
+    // Report content
+    doc.setFontSize(11);
+    const lines = doc.splitTextToSize(report, maxWidth);
+    let yPosition = margin + 20;
+    
+    lines.forEach((line: string) => {
+      if (yPosition > pageHeight - margin) {
+        doc.addPage();
+        yPosition = margin;
+      }
+      doc.text(line, margin, yPosition);
+      yPosition += 6;
+    });
+    
+    // Save
+    const fileName = `mimi-weekly-report-${new Date().toISOString().split('T')[0]}.pdf`;
+    doc.save(fileName);
+    
+    toast({
+      title: language === 'bm' ? 'PDF Dimuat Turun' : 'PDF Downloaded',
+      description: language === 'bm' 
+        ? 'Laporan telah dimuat turun sebagai PDF.' 
+        : 'Report downloaded as PDF.',
+    });
   };
 
   return (
@@ -243,10 +295,16 @@ const WeeklyReport: React.FC = () => {
                   })}
                 </CardDescription>
               </div>
-              <Button variant="outline" size="sm" onClick={copyReport}>
-                <Download className="w-4 h-4 mr-1" />
-                {language === 'bm' ? 'Salin' : 'Copy'}
-              </Button>
+              <div className="flex gap-2">
+                <Button variant="outline" size="sm" onClick={copyReport}>
+                  <Copy className="w-4 h-4 mr-1" />
+                  {language === 'bm' ? 'Salin' : 'Copy'}
+                </Button>
+                <Button variant="mimi" size="sm" onClick={downloadPDF}>
+                  <Download className="w-4 h-4 mr-1" />
+                  {language === 'bm' ? 'Muat Turun PDF' : 'Download PDF'}
+                </Button>
+              </div>
             </div>
           </CardHeader>
           <CardContent>
