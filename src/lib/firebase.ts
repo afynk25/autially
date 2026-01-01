@@ -5,12 +5,12 @@ import { getFirestore } from 'firebase/firestore';
 // Firebase configuration
 // These are publishable keys - security is handled via Firebase Security Rules
 const firebaseConfig = {
-  apiKey: import.meta.env.VITE_FIREBASE_API_KEY || "YOUR_API_KEY",
-  authDomain: import.meta.env.VITE_FIREBASE_AUTH_DOMAIN || "YOUR_PROJECT.firebaseapp.com",
-  projectId: import.meta.env.VITE_FIREBASE_PROJECT_ID || "YOUR_PROJECT_ID",
-  storageBucket: import.meta.env.VITE_FIREBASE_STORAGE_BUCKET || "YOUR_PROJECT.appspot.com",
-  messagingSenderId: import.meta.env.VITE_FIREBASE_MESSAGING_SENDER_ID || "YOUR_SENDER_ID",
-  appId: import.meta.env.VITE_FIREBASE_APP_ID || "YOUR_APP_ID",
+  apiKey: "AIzaSyDsLwkKmk7HbqEKM5o-J3he0N6mz0eBZfA",
+  authDomain: "autially-b818e.firebaseapp.com",
+  projectId: "autially-b818e",
+  storageBucket: "autially-b818e.firebasestorage.app",
+  messagingSenderId: "914712183336",
+  appId: "1:914712183336:web:023cf02970ebbdceba6b1d"
 };
 
 // Initialize Firebase
