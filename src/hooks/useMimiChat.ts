@@ -16,6 +16,18 @@ export const useMimiChat = () => {
   const { language } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
 
+  // Check if credit reminder was shown today
+  const getCreditReminderShownToday = (): boolean => {
+    const stored = localStorage.getItem('mimi-credit-reminder-date');
+    const today = new Date().toDateString();
+    return stored === today;
+  };
+
+  // Mark credit reminder as shown today
+  const setCreditReminderShownToday = () => {
+    localStorage.setItem('mimi-credit-reminder-date', new Date().toDateString());
+  };
+
   const sendMessage = useCallback(async (
     userInput: string,
     messages: Message[],
@@ -24,8 +36,11 @@ export const useMimiChat = () => {
   ) => {
     if (!userInput.trim()) return;
 
-    // Check credits on frontend first
-    if (!hasCredits) {
+    // Expert users bypass credit checks entirely
+    const isExpert = user.subscription === 'expert';
+
+    // Check credits on frontend first (skip for Expert)
+    if (!isExpert && !hasCredits) {
       const noCreditsMsg = language === 'bm'
         ? 'Kredit harian anda telah habis. Sila naik taraf untuk terus bersembang.'
         : 'Your daily credits have run out. Please upgrade to continue chatting.';
@@ -33,9 +48,15 @@ export const useMimiChat = () => {
       return;
     }
 
-    // Use credit
-    useCredit();
+    // Use credit (skip for Expert)
+    if (!isExpert) {
+      useCredit();
+    }
     setIsLoading(true);
+
+    // Check if we should show credit reminder (only once per day, not for Expert)
+    const creditReminderShownToday = isExpert ? true : getCreditReminderShownToday();
+    const shouldTrackReminder = !isExpert && user.dailyCredits <= 3 && !creditReminderShownToday;
 
     // Prepare messages for API (only role and content)
     const apiMessages = messages.map(m => ({
@@ -53,7 +74,8 @@ export const useMimiChat = () => {
       childName: user.childName,
       childAge: user.childAge,
       mainConcern: undefined, // Can be added to user profile later
-      language: language
+      language: language,
+      creditReminderShownToday: creditReminderShownToday
     };
 
     let assistantResponse = '';
@@ -157,6 +179,11 @@ export const useMimiChat = () => {
             }
           } catch { /* ignore */ }
         }
+      }
+
+      // Mark credit reminder as shown if applicable
+      if (shouldTrackReminder) {
+        setCreditReminderShownToday();
       }
 
       // Save to chat history
