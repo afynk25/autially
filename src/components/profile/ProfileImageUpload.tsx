@@ -1,6 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
-import { storage } from '@/lib/firebase';
+import { supabase } from '@/integrations/supabase/client';
 import { Camera, Loader2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -72,16 +71,26 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
       // Create a unique filename
       const timestamp = Date.now();
       const extension = file.name.split('.').pop();
-      const filename = `${type}_${userId}_${timestamp}.${extension}`;
+      const filename = `${userId}/${type}_${timestamp}.${extension}`;
       
-      // Upload to Firebase Storage
-      const storageRef = ref(storage, `profile-images/${userId}/${filename}`);
-      await uploadBytes(storageRef, file);
+      // Upload to Supabase Storage
+      const { data, error } = await supabase.storage
+        .from('profile-images')
+        .upload(filename, file, {
+          cacheControl: '3600',
+          upsert: true
+        });
       
-      // Get the download URL
-      const downloadUrl = await getDownloadURL(storageRef);
+      if (error) {
+        throw error;
+      }
+
+      // Get the public URL
+      const { data: publicUrlData } = supabase.storage
+        .from('profile-images')
+        .getPublicUrl(data.path);
       
-      onImageUploaded(downloadUrl);
+      onImageUploaded(publicUrlData.publicUrl);
       
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
