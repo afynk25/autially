@@ -97,8 +97,16 @@ const Profile: React.FC = () => {
       <Card variant="mimi" className="mb-6">
         <CardContent className="p-5">
           <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
-              <User className="w-8 h-8 text-primary" />
+            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
+              {profile.parent.photoURL ? (
+                <img 
+                  src={profile.parent.photoURL} 
+                  alt="Profile" 
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <User className="w-8 h-8 text-primary" />
+              )}
             </div>
             <div className="flex-1">
               <h2 className="text-lg font-bold text-foreground">

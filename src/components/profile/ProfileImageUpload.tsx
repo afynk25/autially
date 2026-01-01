@@ -1,0 +1,156 @@
+import React, { useRef, useState } from 'react';
+import { ref, uploadBytes, getDownloadURL } from 'firebase/storage';
+import { storage } from '@/lib/firebase';
+import { Camera, Loader2, User } from 'lucide-react';
+import { cn } from '@/lib/utils';
+import { useToast } from '@/hooks/use-toast';
+import { useLanguage } from '@/contexts/LanguageContext';
+
+interface ProfileImageUploadProps {
+  currentImageUrl?: string;
+  userId: string;
+  type: 'parent' | 'child';
+  onImageUploaded: (url: string) => void;
+  size?: 'sm' | 'md' | 'lg';
+}
+
+const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
+  currentImageUrl,
+  userId,
+  type,
+  onImageUploaded,
+  size = 'md',
+}) => {
+  const [uploading, setUploading] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { toast } = useToast();
+  const { language } = useLanguage();
+
+  const sizeClasses = {
+    sm: 'w-16 h-16',
+    md: 'w-20 h-20',
+    lg: 'w-24 h-24',
+  };
+
+  const iconSizes = {
+    sm: 'w-6 h-6',
+    md: 'w-8 h-8',
+    lg: 'w-10 h-10',
+  };
+
+  const handleClick = () => {
+    inputRef.current?.click();
+  };
+
+  const handleFileChange = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    // Validate file type
+    if (!file.type.startsWith('image/')) {
+      toast({
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Sila pilih fail imej' : 'Please select an image file',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Validate file size (max 5MB)
+    if (file.size > 5 * 1024 * 1024) {
+      toast({
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Saiz fail mesti kurang dari 5MB' : 'File size must be less than 5MB',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    try {
+      setUploading(true);
+
+      // Create a unique filename
+      const timestamp = Date.now();
+      const extension = file.name.split('.').pop();
+      const filename = `${type}_${userId}_${timestamp}.${extension}`;
+      
+      // Upload to Firebase Storage
+      const storageRef = ref(storage, `profile-images/${userId}/${filename}`);
+      await uploadBytes(storageRef, file);
+      
+      // Get the download URL
+      const downloadUrl = await getDownloadURL(storageRef);
+      
+      onImageUploaded(downloadUrl);
+      
+      toast({
+        title: language === 'bm' ? 'Berjaya!' : 'Success!',
+        description: language === 'bm' ? 'Gambar dimuat naik' : 'Image uploaded',
+      });
+    } catch (error) {
+      console.error('Error uploading image:', error);
+      toast({
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal memuat naik gambar' : 'Failed to upload image',
+        variant: 'destructive',
+      });
+    } finally {
+      setUploading(false);
+      // Reset input
+      if (inputRef.current) {
+        inputRef.current.value = '';
+      }
+    }
+  };
+
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={handleClick}
+        disabled={uploading}
+        className={cn(
+          "relative rounded-full overflow-hidden bg-primary/20 flex items-center justify-center transition-all",
+          "hover:ring-2 hover:ring-primary hover:ring-offset-2 hover:ring-offset-background",
+          "focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2",
+          sizeClasses[size]
+        )}
+      >
+        {uploading ? (
+          <Loader2 className={cn("animate-spin text-primary", iconSizes[size])} />
+        ) : currentImageUrl ? (
+          <img
+            src={currentImageUrl}
+            alt="Profile"
+            className="w-full h-full object-cover"
+          />
+        ) : (
+          <User className={cn("text-primary", iconSizes[size])} />
+        )}
+        
+        {/* Camera overlay */}
+        <div className={cn(
+          "absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 hover:opacity-100 transition-opacity",
+          uploading && "opacity-0"
+        )}>
+          <Camera className="w-5 h-5 text-white" />
+        </div>
+      </button>
+      
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/*"
+        onChange={handleFileChange}
+        className="hidden"
+      />
+      
+      {/* Camera badge */}
+      <div className="absolute -bottom-1 -right-1 w-6 h-6 bg-primary rounded-full flex items-center justify-center border-2 border-background">
+        <Camera className="w-3 h-3 text-primary-foreground" />
+      </div>
+    </div>
+  );
+};
+
+export default ProfileImageUpload;
