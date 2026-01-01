@@ -1,11 +1,14 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { useAuth } from '@/contexts/AuthContext';
+import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
 interface PlanFeature {
@@ -73,6 +76,92 @@ const Subscription: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { user } = useApp();
+  const { user: authUser } = useAuth();
+  const { profile } = useFirestoreProfile();
+  const { toast } = useToast();
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+
+  const handleSubscribe = async (planId: 'basic' | 'expert') => {
+    if (!authUser) {
+      toast({
+        title: language === 'bm' ? 'Sila log masuk' : 'Please log in',
+        description: language === 'bm' ? 'Anda perlu log masuk untuk melanggan.' : 'You need to log in to subscribe.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    setLoadingPlan(planId);
+
+    try {
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/toyyibpay-create-bill`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({
+            plan: planId,
+            userId: authUser.uid,
+            userName: profile.parent?.name || authUser.displayName || 'User',
+            userEmail: authUser.email || '',
+            userPhone: profile.parent?.phone || '',
+            returnUrl: `${window.location.origin}/subscription?payment=success`,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (data.success && data.paymentUrl) {
+        // Redirect to ToyyibPay payment page
+        window.location.href = data.paymentUrl;
+      } else {
+        throw new Error(data.error || 'Failed to create payment');
+      }
+    } catch (error) {
+      console.error('Payment error:', error);
+      toast({
+        title: language === 'bm' ? 'Ralat Pembayaran' : 'Payment Error',
+        description: language === 'bm' 
+          ? 'Gagal memulakan pembayaran. Sila cuba lagi.'
+          : 'Failed to initiate payment. Please try again.',
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
+  // Check for payment success
+  React.useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const paymentStatus = urlParams.get('payment');
+    const status = urlParams.get('status_id');
+    
+    if (paymentStatus === 'success' || status === '1') {
+      toast({
+        title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
+        description: language === 'bm' 
+          ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
+          : 'Thank you! Your subscription will be updated in a few minutes.',
+      });
+      // Clear the URL params
+      window.history.replaceState({}, '', '/subscription');
+    } else if (status === '3') {
+      toast({
+        title: language === 'bm' ? 'Pembayaran Gagal' : 'Payment Failed',
+        description: language === 'bm' 
+          ? 'Pembayaran tidak berjaya. Sila cuba lagi.'
+          : 'Payment was not successful. Please try again.',
+        variant: 'destructive',
+      });
+      window.history.replaceState({}, '', '/subscription');
+    }
+  }, [language, toast]);
+
+  const currentPlan = profile.subscription || 'free';
 
   return (
     <div className="min-h-screen pb-8 px-4 pt-6 animate-fade-in">
@@ -101,7 +190,8 @@ const Subscription: React.FC = () => {
       <div className="space-y-4">
         {plans.map((plan, index) => {
           const Icon = plan.icon;
-          const isCurrent = user.subscription === plan.id;
+          const isCurrent = currentPlan === plan.id;
+          const isLoading = loadingPlan === plan.id;
           
           return (
             <Card
@@ -177,15 +267,29 @@ const Subscription: React.FC = () => {
                   >
                     {t('sub.current')}
                   </Button>
+                ) : plan.id === 'free' ? (
+                  <Button
+                    variant="default"
+                    className="w-full"
+                    disabled
+                  >
+                    {language === 'bm' ? 'Pelan Asas' : 'Basic Plan'}
+                  </Button>
                 ) : (
                   <Button
                     variant={plan.popular ? 'mimi' : 'default'}
-                    className="w-full"
+                    className="w-full gap-2"
+                    onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
+                    disabled={isLoading || loadingPlan !== null}
                   >
-                    {plan.id === 'free' 
-                      ? (language === 'bm' ? 'Mula Sekarang' : 'Start Now')
-                      : t('sub.upgrade')
-                    }
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {language === 'bm' ? 'Memproses...' : 'Processing...'}
+                      </>
+                    ) : (
+                      t('sub.upgrade')
+                    )}
                   </Button>
                 )}
               </CardContent>
@@ -197,10 +301,18 @@ const Subscription: React.FC = () => {
       {/* Footer note */}
       <p className="text-center text-xs text-muted-foreground mt-6 px-4">
         {language === 'bm' 
-          ? 'Pembayaran selamat melalui kad kredit/debit. Boleh dibatalkan bila-bila masa.'
-          : 'Secure payment via credit/debit card. Cancel anytime.'
+          ? 'Pembayaran selamat melalui ToyyibPay. Boleh dibatalkan bila-bila masa.'
+          : 'Secure payment via ToyyibPay. Cancel anytime.'
         }
       </p>
+
+      {/* ToyyibPay logo */}
+      <div className="flex justify-center mt-4">
+        <div className="flex items-center gap-2 text-muted-foreground">
+          <span className="text-xs">Powered by</span>
+          <span className="font-semibold text-sm">ToyyibPay</span>
+        </div>
+      </div>
     </div>
   );
 };
