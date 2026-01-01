@@ -39,13 +39,45 @@ End with a short, warm message that reassures the parent they are doing their be
 End the report with this disclaimer:
 "This report is for support and reflection only. It does not replace professional advice."`;
 
+// Input validation helpers
+function validateSubscription(sub: unknown): sub is 'free' | 'basic' | 'expert' {
+  return sub === 'free' || sub === 'basic' || sub === 'expert';
+}
+
+function validateMoodLogs(logs: unknown): logs is Array<{ date: string; mood: number; behaviors?: string[]; notes?: string }> {
+  if (!Array.isArray(logs)) return false;
+  if (logs.length > 100) return false; // Reasonable limit
+  return logs.every(log => 
+    log && typeof log === 'object' &&
+    typeof log.date === 'string' && log.date.length <= 50 &&
+    typeof log.mood === 'number' && log.mood >= 1 && log.mood <= 5 &&
+    (log.behaviors === undefined || (Array.isArray(log.behaviors) && log.behaviors.length <= 20)) &&
+    (log.notes === undefined || (typeof log.notes === 'string' && log.notes.length <= 1000))
+  );
+}
+
+function sanitizeString(str: unknown, maxLength: number): string {
+  if (typeof str !== 'string') return '';
+  return str.trim().substring(0, maxLength);
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
   try {
-    const { moodLogs, userContext } = await req.json();
+    const body = await req.json();
+    const { moodLogs, userContext } = body;
+
+    // Validate moodLogs format
+    if (moodLogs && !validateMoodLogs(moodLogs)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request format" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
     if (!LOVABLE_API_KEY) {
@@ -56,12 +88,12 @@ serve(async (req) => {
       );
     }
 
-    const {
-      subscription = 'free',
-      childName,
-      childAge,
-      language = 'en'
-    } = userContext || {};
+    // Extract and validate user context with safe defaults
+    const rawContext = userContext || {};
+    const subscription = validateSubscription(rawContext.subscription) ? rawContext.subscription : 'free';
+    const childName = sanitizeString(rawContext.childName, 100);
+    const childAge = sanitizeString(rawContext.childAge, 20);
+    const language = rawContext.language === 'bm' ? 'bm' : 'en';
 
     console.log("[INFO] Weekly report request:", { subscription, logsCount: moodLogs?.length || 0, language });
 
