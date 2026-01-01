@@ -28,8 +28,15 @@ interface ChatMessage {
 interface UserProfile {
   name: string;
   email: string;
+  phone?: string;
+  address?: string;
   childName: string;
   childAge: number;
+  childDateOfBirth?: string;
+  childNotes?: string;
+  sensoryPreferences?: string;
+  triggers?: string;
+  calmingStrategies?: string;
   subscription: 'free' | 'basic' | 'expert';
   dailyCredits: number;
   maxDailyCredits: number;
@@ -66,8 +73,15 @@ const AppContext = createContext<AppContextType | undefined>(undefined);
 const defaultUser: UserProfile = {
   name: 'Ibu Sarah',
   email: 'sarah@example.com',
+  phone: '',
+  address: '',
   childName: 'Adam',
   childAge: 5,
+  childDateOfBirth: '',
+  childNotes: '',
+  sensoryPreferences: '',
+  triggers: '',
+  calmingStrategies: '',
   subscription: 'expert', // Temporarily set to 'expert' for testing
   dailyCredits: 3,
   maxDailyCredits: 3,
