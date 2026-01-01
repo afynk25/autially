@@ -19,8 +19,8 @@ interface Message {
 const Mimi: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { user, chatHistory, hasCredits } = useApp();
-  const { sendMessage, isLoading } = useMimiChat();
+  const { chatHistory } = useApp();
+  const { sendMessage, isLoading, profile, hasCredits } = useMimiChat();
   
   const [messages, setMessages] = useState<Message[]>(() => {
     if (chatHistory.length === 0) {
@@ -104,10 +104,25 @@ const Mimi: React.FC = () => {
             <h1 className="font-bold text-lg text-foreground">{t('mimi.title')}</h1>
             <p className="text-xs text-muted-foreground">{t('mimi.subtitle')}</p>
           </div>
-          {user.subscription === 'free' && (
+          {profile.subscription === 'free' && (
             <div className="ml-auto flex items-center gap-1 bg-primary/10 px-2 py-1 rounded-full">
               <span className="text-xs font-medium text-primary">
-                {user.dailyCredits}/{user.maxDailyCredits}
+                {profile.dailyCredits}/{profile.maxDailyCredits}
+              </span>
+            </div>
+          )}
+          {profile.subscription === 'basic' && (
+            <div className="ml-auto flex items-center gap-1 bg-secondary/50 px-2 py-1 rounded-full">
+              <span className="text-xs font-medium text-secondary-foreground">
+                {profile.dailyCredits}/{profile.maxDailyCredits}
+              </span>
+            </div>
+          )}
+          {profile.subscription === 'expert' && (
+            <div className="ml-auto flex items-center gap-1 bg-primary/20 px-2 py-1 rounded-full">
+              <Sparkles className="w-3 h-3 text-primary" />
+              <span className="text-xs font-medium text-primary">
+                {language === 'bm' ? 'Tanpa Had' : 'Unlimited'}
               </span>
             </div>
           )}

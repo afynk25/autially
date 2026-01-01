@@ -1,6 +1,7 @@
 import { useState, useCallback } from 'react';
-import { useApp } from '@/contexts/AppContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useApp } from '@/contexts/AppContext';
 import { toast } from 'sonner';
 
 interface Message {
@@ -12,7 +13,8 @@ interface Message {
 const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mimi-chat`;
 
 export const useMimiChat = () => {
-  const { user, useCredit, hasCredits, addMessage } = useApp();
+  const { profile, hasCredits, useCredit } = useFirestoreProfile();
+  const { addMessage } = useApp();
   const { language } = useLanguage();
   const [isLoading, setIsLoading] = useState(false);
 
@@ -37,7 +39,7 @@ export const useMimiChat = () => {
     if (!userInput.trim()) return;
 
     // Expert users bypass credit checks entirely
-    const isExpert = user.subscription === 'expert';
+    const isExpert = profile.subscription === 'expert';
 
     // Check credits on frontend first (skip for Expert)
     if (!isExpert && !hasCredits) {
@@ -48,15 +50,21 @@ export const useMimiChat = () => {
       return;
     }
 
-    // Use credit (skip for Expert)
+    // Use credit from Firestore (skip for Expert)
     if (!isExpert) {
-      useCredit();
+      const creditUsed = await useCredit();
+      if (!creditUsed) {
+        toast.error(language === 'bm'
+          ? 'Gagal menggunakan kredit. Sila cuba lagi.'
+          : 'Failed to use credit. Please try again.');
+        return;
+      }
     }
     setIsLoading(true);
 
     // Check if we should show credit reminder (only once per day, not for Expert)
     const creditReminderShownToday = isExpert ? true : getCreditReminderShownToday();
-    const shouldTrackReminder = !isExpert && user.dailyCredits <= 3 && !creditReminderShownToday;
+    const shouldTrackReminder = !isExpert && profile.dailyCredits <= 3 && !creditReminderShownToday;
 
     // Prepare messages for API (only role and content)
     const apiMessages = messages.map(m => ({
@@ -67,12 +75,15 @@ export const useMimiChat = () => {
     // Add the new user message
     apiMessages.push({ role: 'user', content: userInput.trim() });
 
-    // Build user context from Firestore/AppContext data
+    // Build user context from Firestore data
     const userContext = {
-      subscription: user.subscription,
-      credits: user.dailyCredits,
-      childName: user.childName,
-      childAge: user.childAge,
+      subscription: profile.subscription,
+      credits: profile.dailyCredits,
+      childName: profile.child.name,
+      childAge: profile.child.age,
+      sensoryPreferences: profile.child.sensoryPreferences,
+      triggers: profile.child.triggers,
+      calmingStrategies: profile.child.calmingStrategies,
       mainConcern: undefined, // Can be added to user profile later
       language: language,
       creditReminderShownToday: creditReminderShownToday
@@ -199,7 +210,7 @@ export const useMimiChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [hasCredits, useCredit, user, language, addMessage]);
+  }, [hasCredits, useCredit, profile, language, addMessage]);
 
-  return { sendMessage, isLoading };
+  return { sendMessage, isLoading, profile, hasCredits };
 };

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback } from 'react';
-import { doc, getDoc, setDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 
@@ -29,9 +29,17 @@ export interface FirestoreProfile {
   subscription: 'free' | 'basic' | 'expert';
   dailyCredits: number;
   maxDailyCredits: number;
-  createdAt?: Date;
-  updatedAt?: Date;
+  lastCreditReset?: Timestamp | null;
+  createdAt?: Timestamp;
+  updatedAt?: Timestamp;
 }
+
+// Credit limits per subscription tier
+const SUBSCRIPTION_CREDITS = {
+  free: 3,
+  basic: 20,
+  expert: 999, // Unlimited
+};
 
 const defaultProfile: FirestoreProfile = {
   parent: {
@@ -55,6 +63,21 @@ const defaultProfile: FirestoreProfile = {
   subscription: 'free',
   dailyCredits: 3,
   maxDailyCredits: 3,
+  lastCreditReset: null,
+};
+
+// Check if credits should be reset (new day in user's timezone)
+const shouldResetCredits = (lastReset: Timestamp | null | undefined): boolean => {
+  if (!lastReset) return true;
+  
+  const lastResetDate = lastReset.toDate();
+  const now = new Date();
+  
+  // Compare dates (ignoring time)
+  const lastResetDay = new Date(lastResetDate.getFullYear(), lastResetDate.getMonth(), lastResetDate.getDate());
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  
+  return today > lastResetDay;
 };
 
 export const useFirestoreProfile = () => {
@@ -63,7 +86,7 @@ export const useFirestoreProfile = () => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Load profile from Firestore
+  // Load profile from Firestore with credit reset check
   const loadProfile = useCallback(async () => {
     if (!authUser?.uid) {
       setProfile(defaultProfile);
@@ -78,7 +101,12 @@ export const useFirestoreProfile = () => {
 
       if (docSnap.exists()) {
         const data = docSnap.data() as FirestoreProfile;
-        setProfile({
+        
+        // Check if credits need to be reset
+        const needsReset = shouldResetCredits(data.lastCreditReset);
+        const maxCredits = SUBSCRIPTION_CREDITS[data.subscription] || 3;
+        
+        let updatedProfile = {
           ...defaultProfile,
           ...data,
           parent: {
@@ -91,9 +119,29 @@ export const useFirestoreProfile = () => {
             ...defaultProfile.child,
             ...data.child,
           },
-        });
+          maxDailyCredits: maxCredits,
+        };
+
+        // Reset credits if it's a new day
+        if (needsReset) {
+          updatedProfile = {
+            ...updatedProfile,
+            dailyCredits: maxCredits,
+          };
+          
+          // Update Firestore with reset credits
+          await updateDoc(docRef, {
+            dailyCredits: maxCredits,
+            maxDailyCredits: maxCredits,
+            lastCreditReset: serverTimestamp(),
+            updatedAt: serverTimestamp(),
+          });
+        }
+
+        setProfile(updatedProfile);
       } else {
         // Create initial profile
+        const maxCredits = SUBSCRIPTION_CREDITS.free;
         const initialProfile: FirestoreProfile = {
           ...defaultProfile,
           parent: {
@@ -104,10 +152,13 @@ export const useFirestoreProfile = () => {
             address: '',
             photoURL: authUser.photoURL || '',
           },
+          dailyCredits: maxCredits,
+          maxDailyCredits: maxCredits,
         };
         
         await setDoc(docRef, {
           ...initialProfile,
+          lastCreditReset: serverTimestamp(),
           createdAt: serverTimestamp(),
           updatedAt: serverTimestamp(),
         });
@@ -172,28 +223,64 @@ export const useFirestoreProfile = () => {
     }
   };
 
-  // Update subscription and credits
+  // Use a credit
+  const useCredit = async (): Promise<boolean> => {
+    if (!authUser?.uid) return false;
+    
+    // Expert users have unlimited credits
+    if (profile.subscription === 'expert') {
+      return true;
+    }
+
+    // Check if user has credits
+    if (profile.dailyCredits <= 0) {
+      return false;
+    }
+
+    try {
+      const newCredits = profile.dailyCredits - 1;
+      const docRef = doc(db, 'profiles', authUser.uid);
+      
+      await updateDoc(docRef, {
+        dailyCredits: newCredits,
+        updatedAt: serverTimestamp(),
+      });
+      
+      setProfile(prev => ({
+        ...prev,
+        dailyCredits: newCredits,
+      }));
+      
+      return true;
+    } catch (err) {
+      console.error('Error using credit:', err);
+      return false;
+    }
+  };
+
+  // Update subscription and reset credits
   const updateSubscription = async (
-    subscription: 'free' | 'basic' | 'expert',
-    dailyCredits: number,
-    maxDailyCredits: number
+    subscription: 'free' | 'basic' | 'expert'
   ): Promise<boolean> => {
     if (!authUser?.uid) return false;
 
     try {
+      const maxCredits = SUBSCRIPTION_CREDITS[subscription];
       const docRef = doc(db, 'profiles', authUser.uid);
+      
       await updateDoc(docRef, {
         subscription,
-        dailyCredits,
-        maxDailyCredits,
+        dailyCredits: maxCredits,
+        maxDailyCredits: maxCredits,
+        lastCreditReset: serverTimestamp(),
         updatedAt: serverTimestamp(),
       });
       
       setProfile(prev => ({
         ...prev,
         subscription,
-        dailyCredits,
-        maxDailyCredits,
+        dailyCredits: maxCredits,
+        maxDailyCredits: maxCredits,
       }));
       
       return true;
@@ -203,13 +290,18 @@ export const useFirestoreProfile = () => {
     }
   };
 
+  // Check if user has credits available
+  const hasCredits = profile.subscription === 'expert' || profile.dailyCredits > 0;
+
   return {
     profile,
     loading,
     error,
+    hasCredits,
     updateParentProfile,
     updateChildProfile,
     updateSubscription,
+    useCredit,
     reloadProfile: loadProfile,
   };
 };
