@@ -1,0 +1,196 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles } from 'lucide-react';
+import { Card, CardContent } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import { Switch } from '@/components/ui/switch';
+import MimiAvatar from '@/components/MimiAvatar';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useApp } from '@/contexts/AppContext';
+import { cn } from '@/lib/utils';
+
+const Profile: React.FC = () => {
+  const navigate = useNavigate();
+  const { t, language, setLanguage } = useLanguage();
+  const { user } = useApp();
+
+  const subscriptionLabels = {
+    free: { bm: 'Percuma', en: 'Free' },
+    basic: { bm: 'Mimi Basic', en: 'Mimi Basic' },
+    expert: { bm: 'Mimi Expert', en: 'Mimi Expert' },
+  };
+
+  const menuItems = [
+    {
+      icon: User,
+      labelKey: 'profile.parent',
+      description: user.name,
+      action: () => {},
+    },
+    {
+      icon: Baby,
+      labelKey: 'profile.child',
+      description: `${user.childName}, ${user.childAge} ${language === 'bm' ? 'tahun' : 'years old'}`,
+      action: () => {},
+    },
+    {
+      icon: CreditCard,
+      labelKey: 'profile.subscription',
+      description: subscriptionLabels[user.subscription][language],
+      action: () => navigate('/subscription'),
+      highlight: user.subscription === 'free',
+    },
+    {
+      icon: Settings,
+      labelKey: 'profile.settings',
+      description: '',
+      action: () => {},
+    },
+  ];
+
+  return (
+    <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
+      {/* Header */}
+      <div className="mb-6">
+        <h1 className="text-2xl font-bold text-foreground">{t('profile.title')}</h1>
+      </div>
+
+      {/* Profile Card */}
+      <Card variant="mimi" className="mb-6">
+        <CardContent className="p-5">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center">
+              <User className="w-8 h-8 text-primary" />
+            </div>
+            <div className="flex-1">
+              <h2 className="text-lg font-bold text-foreground">{user.name}</h2>
+              <p className="text-sm text-muted-foreground">{user.email}</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Credits Card */}
+      <Card variant="elevated" className="mb-6">
+        <CardContent className="p-5">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <MimiAvatar size="sm" />
+              <div>
+                <p className="text-sm font-medium text-foreground">{t('profile.credits')}</p>
+                <p className="text-xs text-muted-foreground">
+                  {user.subscription === 'free' 
+                    ? `${user.dailyCredits}/${user.maxDailyCredits} ${t('mimi.credits')}`
+                    : language === 'bm' ? 'Tanpa Had' : 'Unlimited'
+                  }
+                </p>
+              </div>
+            </div>
+            {user.subscription === 'free' && (
+              <Button
+                variant="mimi"
+                size="sm"
+                onClick={() => navigate('/subscription')}
+              >
+                <Sparkles className="w-3 h-3 mr-1" />
+                {t('sub.upgrade')}
+              </Button>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Language Toggle */}
+      <Card variant="elevated" className="mb-4">
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                <Globe className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-foreground">{t('profile.language')}</p>
+                <p className="text-xs text-muted-foreground">
+                  {language === 'bm' ? 'Bahasa Melayu' : 'English'}
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className={cn(
+                "text-xs font-medium transition-colors",
+                language === 'bm' ? "text-primary" : "text-muted-foreground"
+              )}>
+                BM
+              </span>
+              <Switch
+                checked={language === 'en'}
+                onCheckedChange={(checked) => setLanguage(checked ? 'en' : 'bm')}
+              />
+              <span className={cn(
+                "text-xs font-medium transition-colors",
+                language === 'en' ? "text-primary" : "text-muted-foreground"
+              )}>
+                EN
+              </span>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
+      {/* Menu Items */}
+      <div className="space-y-2">
+        {menuItems.map(({ icon: Icon, labelKey, description, action, highlight }, index) => (
+          <Card
+            key={labelKey}
+            variant="interactive"
+            className={cn(
+              "animate-slide-up",
+              highlight && "border-primary/30 bg-primary/5"
+            )}
+            style={{ animationDelay: `${index * 50}ms` }}
+            onClick={action}
+          >
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className={cn(
+                    "w-10 h-10 rounded-xl flex items-center justify-center",
+                    highlight ? "bg-primary/20" : "bg-muted"
+                  )}>
+                    <Icon className={cn(
+                      "w-5 h-5",
+                      highlight ? "text-primary" : "text-muted-foreground"
+                    )} />
+                  </div>
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t(labelKey)}</p>
+                    {description && (
+                      <p className="text-xs text-muted-foreground">{description}</p>
+                    )}
+                  </div>
+                </div>
+                <ChevronRight className="w-4 h-4 text-muted-foreground" />
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
+
+      {/* Logout */}
+      <Button
+        variant="ghost"
+        className="w-full mt-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+      >
+        <LogOut className="w-4 h-4 mr-2" />
+        {t('profile.logout')}
+      </Button>
+
+      {/* Version */}
+      <p className="text-center text-xs text-muted-foreground mt-8">
+        AutiAlly v1.0.0
+      </p>
+    </div>
+  );
+};
+
+export default Profile;

@@ -1,0 +1,208 @@
+import React from 'react';
+import { useNavigate } from 'react-router-dom';
+import { ArrowLeft, Check, Sparkles, Crown, Zap } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { Button } from '@/components/ui/button';
+import MimiAvatar from '@/components/MimiAvatar';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { useApp } from '@/contexts/AppContext';
+import { cn } from '@/lib/utils';
+
+interface PlanFeature {
+  key: string;
+  included: boolean;
+}
+
+interface Plan {
+  id: 'free' | 'basic' | 'expert';
+  nameKey: string;
+  descKey: string;
+  price: string;
+  icon: React.ElementType;
+  features: PlanFeature[];
+  popular?: boolean;
+}
+
+const plans: Plan[] = [
+  {
+    id: 'free',
+    nameKey: 'sub.freeName',
+    descKey: 'sub.freeDesc',
+    price: 'RM0',
+    icon: Sparkles,
+    features: [
+      { key: 'sub.feature.credits3', included: true },
+      { key: 'sub.feature.scheduleBasic', included: true },
+      { key: 'sub.feature.moodBasic', included: true },
+      { key: 'sub.feature.unlimited', included: false },
+      { key: 'sub.feature.weeklySummary', included: false },
+    ],
+  },
+  {
+    id: 'basic',
+    nameKey: 'sub.basicName',
+    descKey: 'sub.basicDesc',
+    price: 'RM19',
+    icon: Zap,
+    popular: true,
+    features: [
+      { key: 'sub.feature.unlimited', included: true },
+      { key: 'sub.feature.scheduleSaved', included: true },
+      { key: 'sub.feature.fullLogs', included: true },
+      { key: 'sub.feature.weeklySummary', included: true },
+      { key: 'sub.feature.sync', included: true },
+    ],
+  },
+  {
+    id: 'expert',
+    nameKey: 'sub.expertName',
+    descKey: 'sub.expertDesc',
+    price: 'RM39',
+    icon: Crown,
+    features: [
+      { key: 'sub.feature.unlimited', included: true },
+      { key: 'sub.feature.report', included: true },
+      { key: 'sub.feature.patterns', included: true },
+      { key: 'sub.feature.priority', included: true },
+      { key: 'sub.feature.community', included: true },
+    ],
+  },
+];
+
+const Subscription: React.FC = () => {
+  const navigate = useNavigate();
+  const { t, language } = useLanguage();
+  const { user } = useApp();
+
+  return (
+    <div className="min-h-screen pb-8 px-4 pt-6 animate-fade-in">
+      {/* Header */}
+      <div className="flex items-center gap-3 mb-6">
+        <Button
+          variant="ghost"
+          size="icon"
+          onClick={() => navigate(-1)}
+          className="flex-shrink-0"
+        >
+          <ArrowLeft className="w-5 h-5" />
+        </Button>
+        <div>
+          <h1 className="text-xl font-bold text-foreground">{t('sub.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('sub.subtitle')}</p>
+        </div>
+      </div>
+
+      {/* Mimi Illustration */}
+      <div className="flex justify-center mb-6">
+        <MimiAvatar size="xl" />
+      </div>
+
+      {/* Plans */}
+      <div className="space-y-4">
+        {plans.map((plan, index) => {
+          const Icon = plan.icon;
+          const isCurrent = user.subscription === plan.id;
+          
+          return (
+            <Card
+              key={plan.id}
+              variant={plan.popular ? 'mimi' : 'elevated'}
+              className={cn(
+                "relative overflow-hidden animate-slide-up transition-all duration-300",
+                isCurrent && "ring-2 ring-primary",
+                plan.popular && "scale-[1.02]"
+              )}
+              style={{ animationDelay: `${index * 100}ms` }}
+            >
+              {/* Popular badge */}
+              {plan.popular && (
+                <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl">
+                  {language === 'bm' ? 'POPULAR' : 'POPULAR'}
+                </div>
+              )}
+              
+              <CardHeader className="pb-3">
+                <div className="flex items-center gap-3">
+                  <div className={cn(
+                    "w-12 h-12 rounded-xl flex items-center justify-center",
+                    plan.popular ? "bg-primary/20" : "bg-muted"
+                  )}>
+                    <Icon className={cn(
+                      "w-6 h-6",
+                      plan.popular ? "text-primary" : "text-muted-foreground"
+                    )} />
+                  </div>
+                  <div className="flex-1">
+                    <CardTitle className="text-lg">{t(plan.nameKey)}</CardTitle>
+                    <CardDescription>{t(plan.descKey)}</CardDescription>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-2xl font-bold text-foreground">{plan.price}</span>
+                    <span className="text-xs text-muted-foreground">{t('sub.perMonth')}</span>
+                  </div>
+                </div>
+              </CardHeader>
+              
+              <CardContent className="pt-0">
+                {/* Features */}
+                <div className="space-y-2 mb-4">
+                  {plan.features.map(({ key, included }) => (
+                    <div key={key} className="flex items-center gap-2">
+                      <div className={cn(
+                        "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
+                        included ? "bg-primary/20" : "bg-muted"
+                      )}>
+                        {included ? (
+                          <Check className="w-3 h-3 text-primary" />
+                        ) : (
+                          <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
+                        )}
+                      </div>
+                      <span className={cn(
+                        "text-sm",
+                        included ? "text-foreground" : "text-muted-foreground line-through"
+                      )}>
+                        {t(key)}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+                
+                {/* Action Button */}
+                {isCurrent ? (
+                  <Button
+                    variant="outline"
+                    className="w-full"
+                    disabled
+                  >
+                    {t('sub.current')}
+                  </Button>
+                ) : (
+                  <Button
+                    variant={plan.popular ? 'mimi' : 'default'}
+                    className="w-full"
+                  >
+                    {plan.id === 'free' 
+                      ? (language === 'bm' ? 'Mula Sekarang' : 'Start Now')
+                      : t('sub.upgrade')
+                    }
+                  </Button>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })}
+      </div>
+
+      {/* Footer note */}
+      <p className="text-center text-xs text-muted-foreground mt-6 px-4">
+        {language === 'bm' 
+          ? 'Pembayaran selamat melalui kad kredit/debit. Boleh dibatalkan bila-bila masa.'
+          : 'Secure payment via credit/debit card. Cancel anytime.'
+        }
+      </p>
+    </div>
+  );
+};
+
+export default Subscription;
