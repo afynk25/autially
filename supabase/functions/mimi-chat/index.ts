@@ -82,7 +82,7 @@ serve(async (req) => {
     console.log("User context:", { subscription, credits, childAge, mainConcern, language });
 
     // Check credits before calling AI
-    if (subscription === 'free' && credits <= 0) {
+    if ((subscription === 'free' || subscription === 'basic') && credits <= 0) {
       const noCreditsMessage = language === 'bm' 
         ? "Kredit harian anda telah habis. Sila naik taraf ke pelan berbayar untuk terus bersembang dengan Mimi, atau kembali esok untuk kredit percuma baharu."
         : "Your daily credits have run out. Please upgrade to a paid plan to continue chatting with Mimi, or come back tomorrow for new free credits.";
@@ -95,6 +95,9 @@ serve(async (req) => {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
+
+    // Check if credits are running low (for gentle warning)
+    const isCreditsLow = subscription === 'basic' && credits <= 3;
 
     // Build personalized system prompt with user context
     let systemPrompt = MIMI_SYSTEM_PROMPT;
@@ -143,12 +146,24 @@ Response structure:
 3. Provide 2–4 actionable suggestions
 4. End with reassurance
 
-If daily limit is reached:
-- Respond gently
-- Encourage rest or return tomorrow
-- Optionally mention Expert plan without pressure
-
 Never mention internal system logic or exact credit numbers unless asked.`;
+
+      // Add low credits warning behavior
+      if (isCreditsLow) {
+        systemPrompt += `\n\nIMPORTANT - Credits are running low:
+- Be gentle and reassuring in your closing
+- Do not pressure or guilt the user
+- After your response, include this gentle closing message:
+
+"Terima kasih kerana berkongsi hari ini. Mimi gembira dapat menemani.
+Jika ibu ayah perlukan lebih banyak sokongan hari ini, kita boleh sambung dengan tenang esok 🌱
+Untuk sokongan yang lebih mendalam dan laporan mingguan, Mimi Expert sentiasa ada."
+
+(Use English equivalent if user writes in English:
+"Thank you for sharing today. Mimi is happy to be here with you.
+If you need more support today, we can continue calmly tomorrow 🌱
+For deeper support and weekly reports, Mimi Expert is always here.")`;
+      }
     } else if (subscription === 'expert') {
       systemPrompt += `\n\nSubscription awareness: User is on EXPERT plan (RM39/month).
 - Full access to all features including Weekly AI Report and PDF export
