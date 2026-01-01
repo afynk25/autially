@@ -33,7 +33,140 @@ function base64UrlDecode(str: string): string {
   return atob(str);
 }
 
-// Verify Firebase ID token
+// Base64URL decode to Uint8Array for signature verification
+function base64UrlToUint8Array(str: string): Uint8Array {
+  const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
+  const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
+  const binary = atob(padded);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) {
+    bytes[i] = binary.charCodeAt(i);
+  }
+  return bytes;
+}
+
+// Cache for Google's public keys
+let cachedPublicKeys: Record<string, CryptoKey> | null = null;
+let keyCacheExpiry = 0;
+
+// Fetch and parse Google's public keys
+async function getGooglePublicKeys(): Promise<Record<string, CryptoKey>> {
+  const now = Date.now();
+  if (cachedPublicKeys && now < keyCacheExpiry) {
+    return cachedPublicKeys;
+  }
+
+  const response = await fetch(
+    'https://www.googleapis.com/robot/v1/metadata/x509/securetoken@system.gserviceaccount.com'
+  );
+  
+  if (!response.ok) {
+    throw new Error(`Failed to fetch Google public keys: ${response.status}`);
+  }
+
+  const cacheControl = response.headers.get('cache-control');
+  let maxAge = 3600;
+  if (cacheControl) {
+    const match = cacheControl.match(/max-age=(\d+)/);
+    if (match) maxAge = parseInt(match[1], 10);
+  }
+
+  const certificates: Record<string, string> = await response.json();
+  const keys: Record<string, CryptoKey> = {};
+
+  for (const [kid, cert] of Object.entries(certificates)) {
+    const pemContents = cert
+      .replace('-----BEGIN CERTIFICATE-----', '')
+      .replace('-----END CERTIFICATE-----', '')
+      .replace(/\s/g, '');
+    
+    const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+    
+    try {
+      const cryptoKey = await crypto.subtle.importKey(
+        'spki',
+        extractPublicKeyFromCertificate(binaryDer),
+        { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+        false,
+        ['verify']
+      );
+      keys[kid] = cryptoKey;
+    } catch (e) {
+      console.warn(`[AUTH] Failed to import key ${kid}:`, e);
+    }
+  }
+
+  cachedPublicKeys = keys;
+  keyCacheExpiry = now + (maxAge * 1000);
+  return keys;
+}
+
+function extractPublicKeyFromCertificate(certDer: Uint8Array): ArrayBuffer {
+  let offset = 0;
+  if (certDer[offset] !== 0x30) throw new Error('Invalid certificate format');
+  offset++;
+  offset += getLengthBytes(certDer, offset);
+  
+  if (certDer[offset] !== 0x30) throw new Error('Invalid TBSCertificate');
+  offset++;
+  offset += getLengthBytes(certDer, offset);
+  
+  if (certDer[offset] === 0xa0) {
+    offset++;
+    const versionLen = getLength(certDer, offset);
+    offset += getLengthBytes(certDer, offset) + versionLen;
+  }
+  
+  if (certDer[offset] !== 0x02) throw new Error('Expected serial number');
+  offset++;
+  const serialLen = getLength(certDer, offset);
+  offset += getLengthBytes(certDer, offset) + serialLen;
+  
+  if (certDer[offset] !== 0x30) throw new Error('Expected signature algorithm');
+  offset++;
+  const sigAlgLen = getLength(certDer, offset);
+  offset += getLengthBytes(certDer, offset) + sigAlgLen;
+  
+  if (certDer[offset] !== 0x30) throw new Error('Expected issuer');
+  offset++;
+  const issuerLen = getLength(certDer, offset);
+  offset += getLengthBytes(certDer, offset) + issuerLen;
+  
+  if (certDer[offset] !== 0x30) throw new Error('Expected validity');
+  offset++;
+  const validityLen = getLength(certDer, offset);
+  offset += getLengthBytes(certDer, offset) + validityLen;
+  
+  if (certDer[offset] !== 0x30) throw new Error('Expected subject');
+  offset++;
+  const subjectLen = getLength(certDer, offset);
+  offset += getLengthBytes(certDer, offset) + subjectLen;
+  
+  if (certDer[offset] !== 0x30) throw new Error('Expected SubjectPublicKeyInfo');
+  const spkiStart = offset;
+  offset++;
+  const spkiLen = getLength(certDer, offset);
+  const lengthBytes = getLengthBytes(certDer, offset);
+  
+  return certDer.slice(spkiStart, offset + lengthBytes + spkiLen).buffer;
+}
+
+function getLengthBytes(data: Uint8Array, offset: number): number {
+  if (data[offset] < 0x80) return 1;
+  return 1 + (data[offset] & 0x7f);
+}
+
+function getLength(data: Uint8Array, offset: number): number {
+  if (data[offset] < 0x80) return data[offset];
+  const numBytes = data[offset] & 0x7f;
+  let length = 0;
+  for (let i = 0; i < numBytes; i++) {
+    length = (length << 8) | data[offset + 1 + i];
+  }
+  return length;
+}
+
+// Verify Firebase ID token with full RSA signature verification
 async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayload | null> {
   try {
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
@@ -50,8 +183,15 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
       return null;
     }
 
-    const payload: FirebaseTokenPayload = JSON.parse(base64UrlDecode(parts[1]));
+    const header = JSON.parse(base64UrlDecode(parts[0]));
+    const kid = header.kid;
     
+    if (!kid || header.alg !== 'RS256') {
+      console.error("[AUTH] Invalid token header");
+      return null;
+    }
+
+    const payload: FirebaseTokenPayload = JSON.parse(base64UrlDecode(parts[1]));
     const now = Math.floor(Date.now() / 1000);
     
     if (payload.exp < now) {
@@ -80,7 +220,30 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
       return null;
     }
 
-    console.log("[AUTH] Token verified for user:", payload.sub);
+    const publicKeys = await getGooglePublicKeys();
+    const publicKey = publicKeys[kid];
+    
+    if (!publicKey) {
+      console.error("[AUTH] Unknown key ID:", kid);
+      return null;
+    }
+
+    const signatureInput = new TextEncoder().encode(`${parts[0]}.${parts[1]}`);
+    const signature = base64UrlToUint8Array(parts[2]);
+
+    const isValid = await crypto.subtle.verify(
+      { name: 'RSASSA-PKCS1-v1_5' },
+      publicKey,
+      signature.buffer as ArrayBuffer,
+      signatureInput
+    );
+
+    if (!isValid) {
+      console.error("[AUTH] Invalid token signature");
+      return null;
+    }
+    
+    console.log("[AUTH] Token cryptographically verified for user:", payload.sub);
     return payload;
   } catch (error) {
     console.error("[AUTH] Token verification failed:", error);
