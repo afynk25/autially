@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
-import { GraduationCap, Heart, Utensils, Bath, Moon, Sun, Gamepad2, Plus, Check, Clock } from 'lucide-react';
+import { GraduationCap, Heart, Utensils, Bath, Moon, Sun, Gamepad2, Plus, Check, Clock, User } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { cn } from '@/lib/utils';
 
 const iconMap: Record<string, React.ElementType> = {
@@ -28,6 +29,7 @@ const categoryColors: Record<string, string> = {
 const Schedule: React.FC = () => {
   const { t, language } = useLanguage();
   const { schedule, toggleTask } = useApp();
+  const { profile } = useFirestoreProfile();
   const [selectedDate] = useState(new Date());
 
   const completedCount = schedule.filter(t => t.completed).length;
@@ -57,15 +59,29 @@ const Schedule: React.FC = () => {
   return (
     <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
       {/* Header */}
-      <div className="mb-6">
-        <h1 className="text-2xl font-bold text-foreground mb-1">{t('schedule.title')}</h1>
-        <p className="text-sm text-muted-foreground">
-          {selectedDate.toLocaleDateString(language === 'bm' ? 'ms-MY' : 'en-US', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-          })}
-        </p>
+      <div className="flex items-center justify-between mb-6">
+        <div>
+          <h1 className="text-2xl font-bold text-foreground mb-1">{t('schedule.title')}</h1>
+          <p className="text-sm text-muted-foreground">
+            {selectedDate.toLocaleDateString(language === 'bm' ? 'ms-MY' : 'en-US', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+            })}
+          </p>
+        </div>
+        {/* Child Profile Picture */}
+        <div className="w-12 h-12 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
+          {profile.child.photoURL ? (
+            <img 
+              src={profile.child.photoURL} 
+              alt={profile.child.name || 'Child'} 
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <User className="w-6 h-6 text-primary" />
+          )}
+        </div>
       </div>
 
       {/* Progress Card */}
