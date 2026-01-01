@@ -266,9 +266,16 @@ const Subscription: React.FC = () => {
         </div>
       </div>
 
-      {/* Mimi Illustration */}
+      {/* Mimi Illustration - Animated & Waving */}
       <div className="flex justify-center mb-6">
-        <MimiAvatar size="xl" />
+        <div className="relative">
+          <MimiAvatar size="xl" mood="waving" animated />
+          {/* Welcome text bubble */}
+          <div className="absolute -right-2 top-0 bg-white/90 backdrop-blur-sm px-3 py-1.5 rounded-full shadow-soft animate-fade-in text-xs font-medium text-foreground"
+               style={{ animationDelay: '300ms' }}>
+            {language === 'bm' ? 'Hai! 👋' : 'Hi! 👋'}
+          </div>
+        </div>
       </div>
 
       {/* Plans */}
