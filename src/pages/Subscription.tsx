@@ -46,11 +46,11 @@ const plans: Plan[] = [
     icon: Zap,
     popular: true,
     features: [
-      { key: 'sub.feature.chatUnlimited', included: true },
-      { key: 'sub.feature.basicGuidance', included: true },
-      { key: 'sub.feature.practicalSteps', included: true },
+      { key: 'sub.feature.credits20', included: true },
+      { key: 'sub.feature.dailyGuidance', included: true },
+      { key: 'sub.feature.practicalSupportive', included: true },
       { key: 'sub.feature.weeklyReport', included: false },
-      { key: 'sub.feature.deeperExplanations', included: false },
+      { key: 'sub.feature.pdfExport', included: false },
     ],
   },
   {
