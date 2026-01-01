@@ -80,13 +80,17 @@ serve(async (req) => {
       childName,
       childAge,
       mainConcern,
-      language = 'en'
+      language = 'en',
+      creditReminderShownToday = false
     } = userContext || {};
 
-    console.log("User context:", { subscription, credits, childAge, mainConcern, language });
+    console.log("User context:", { subscription, credits, childAge, mainConcern, language, creditReminderShownToday });
 
-    // Check credits before calling AI
-    if ((subscription === 'free' || subscription === 'basic') && credits <= 0) {
+    // Expert users never see credit-related blocks
+    if (subscription === 'expert') {
+      // No credit checks for Expert - proceed directly
+    } else if ((subscription === 'free' || subscription === 'basic') && credits <= 0) {
+      // Block only when credits are fully exhausted
       let noCreditsMessage: string;
       
       if (subscription === 'basic') {
@@ -110,8 +114,8 @@ serve(async (req) => {
       });
     }
 
-    // Check if credits are running low (for gentle warning)
-    const isCreditsLow = subscription === 'basic' && credits <= 3;
+    // Show low credit reminder only once per day (not for Expert users)
+    const shouldShowCreditReminder = subscription === 'basic' && credits <= 3 && !creditReminderShownToday;
 
     // Build personalized system prompt with user context
     let systemPrompt = MIMI_SYSTEM_PROMPT;
@@ -162,9 +166,9 @@ Response structure:
 
 Never mention internal system logic or exact credit numbers unless asked.`;
 
-      // Add low credits warning behavior
-      if (isCreditsLow) {
-        systemPrompt += `\n\nIMPORTANT - Credits are running low:
+      // Add low credits warning behavior (only once per day)
+      if (shouldShowCreditReminder) {
+        systemPrompt += `\n\nIMPORTANT - Credits are running low (show this reminder only once today):
 - Be gentle and reassuring in your closing
 - Do not pressure or guilt the user
 - After your response, include this gentle closing message:
