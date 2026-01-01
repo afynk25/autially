@@ -1,8 +1,10 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useSound } from '@/contexts/SoundContext';
+import SoundToggle from '@/components/games/SoundToggle';
 import { cn } from '@/lib/utils';
 
 interface Wave {
@@ -15,6 +17,7 @@ interface Wave {
 const CalmWaves: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
+  const { playSound } = useSound();
   const [waves, setWaves] = useState<Wave[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const nextId = useRef(0);
@@ -34,6 +37,7 @@ const CalmWaves: React.FC = () => {
     };
 
     setWaves(prev => [...prev, newWave]);
+    playSound('wave');
 
     // Remove wave after animation
     setTimeout(() => {
@@ -61,7 +65,7 @@ const CalmWaves: React.FC = () => {
           <Button variant="ghost" size="icon" onClick={() => navigate('/games')} className="rounded-full">
             <ArrowLeft className="w-5 h-5" />
           </Button>
-          <div>
+          <div className="flex-1">
             <h1 className="font-bold text-lg text-foreground">
               {language === 'bm' ? 'Ombak Tenang' : 'Calm Waves'}
             </h1>
@@ -69,6 +73,7 @@ const CalmWaves: React.FC = () => {
               {language === 'bm' ? 'Sentuh untuk mencipta ombak lembut' : 'Touch to create gentle waves'}
             </p>
           </div>
+          <SoundToggle />
         </div>
       </div>
 
