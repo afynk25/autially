@@ -160,6 +160,30 @@ Your goal is to make parents feel:
 You are a bridge to clarity, not a replacement for professionals.
 You are calm, patient, and trustworthy.`;
 
+// Input validation helpers
+function validateSubscription(sub: unknown): sub is 'free' | 'basic' | 'expert' {
+  return sub === 'free' || sub === 'basic' || sub === 'expert';
+}
+
+function validateCredits(credits: unknown): credits is number {
+  return typeof credits === 'number' && credits >= 0 && credits <= 1000;
+}
+
+function validateMessages(messages: unknown): messages is Array<{ role: string; content: string }> {
+  if (!Array.isArray(messages)) return false;
+  if (messages.length === 0 || messages.length > 100) return false;
+  return messages.every(m => 
+    m && typeof m === 'object' &&
+    typeof m.role === 'string' && ['user', 'assistant', 'system'].includes(m.role) &&
+    typeof m.content === 'string' && m.content.length <= 10000
+  );
+}
+
+function sanitizeString(str: unknown, maxLength: number): string {
+  if (typeof str !== 'string') return '';
+  return str.trim().substring(0, maxLength);
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -167,7 +191,17 @@ serve(async (req) => {
   }
 
   try {
-    const { messages, userContext } = await req.json();
+    const body = await req.json();
+    const { messages, userContext } = body;
+
+    // Validate messages array
+    if (!validateMessages(messages)) {
+      return new Response(
+        JSON.stringify({ error: "Invalid request format" }),
+        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
@@ -178,16 +212,15 @@ serve(async (req) => {
       );
     }
 
-    // Extract user context
-    const {
-      subscription = 'free',
-      credits = 0,
-      childName,
-      childAge,
-      mainConcern,
-      language = 'en',
-      creditReminderShownToday = false
-    } = userContext || {};
+    // Extract and validate user context with safe defaults
+    const rawContext = userContext || {};
+    const subscription = validateSubscription(rawContext.subscription) ? rawContext.subscription : 'free';
+    const credits = validateCredits(rawContext.credits) ? rawContext.credits : 0;
+    const childName = sanitizeString(rawContext.childName, 100);
+    const childAge = sanitizeString(rawContext.childAge, 20);
+    const mainConcern = sanitizeString(rawContext.mainConcern, 500);
+    const language = rawContext.language === 'bm' ? 'bm' : 'en';
+    const creditReminderShownToday = Boolean(rawContext.creditReminderShownToday);
 
     // Log only non-sensitive context for debugging
     console.log("[INFO] Request received:", { subscription, hasCredits: credits > 0, language });
