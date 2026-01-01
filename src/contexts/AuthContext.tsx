@@ -33,7 +33,7 @@ const createUserDocument = async (user: User, additionalData?: { name?: string }
 
   if (!userSnap.exists()) {
     const { email, displayName, photoURL } = user;
-    
+
     await setDoc(userRef, {
       uid: user.uid,
       email,
@@ -65,13 +65,18 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, async (user) => {
-      if (user) {
-        // Create/update user document when user signs in
-        await createUserDocument(user);
-      }
-      setUser(user);
+    const unsubscribe = onAuthStateChanged(auth, (nextUser) => {
+      // IMPORTANT: update UI state immediately (never block login/redirect on Firestore)
+      setUser(nextUser);
       setLoading(false);
+
+      // Fire-and-forget profile initialization
+      if (nextUser) {
+        createUserDocument(nextUser).catch((err) => {
+          // Keep auth working even if Firestore is not enabled / blocked by rules / offline
+          console.warn('[Auth] Failed to sync user document:', err);
+        });
+      }
     });
 
     return () => unsubscribe();
@@ -92,12 +97,14 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       setError(null);
       const result = await createUserWithEmailAndPassword(auth, email, password);
-      
+
       // Update profile with name
       await updateProfile(result.user, { displayName: name });
-      
-      // Create user document
-      await createUserDocument(result.user, { name });
+
+      // Fire-and-forget (do not block signup/login on Firestore)
+      createUserDocument(result.user, { name }).catch((err) => {
+        console.warn('[Auth] Failed to create user document after signup:', err);
+      });
     } catch (err: any) {
       const errorMessage = getFirebaseErrorMessage(err.code);
       setError(errorMessage);
@@ -109,7 +116,11 @@ export const AuthProvider: React.FC<{ children: ReactNode }> = ({ children }) =>
     try {
       setError(null);
       const result = await signInWithPopup(auth, googleProvider);
-      await createUserDocument(result.user);
+
+      // Fire-and-forget (do not block login on Firestore)
+      createUserDocument(result.user).catch((err) => {
+        console.warn('[Auth] Failed to create user document after Google login:', err);
+      });
     } catch (err: any) {
       const errorMessage = getFirebaseErrorMessage(err.code);
       setError(errorMessage);
@@ -209,14 +220,28 @@ function getFirebaseErrorMessage(code: string): string {
       bm: 'Log masuk Google dibatalkan',
       en: 'Google sign-in was cancelled',
     },
+    'auth/popup-blocked': {
+      bm: 'Popup disekat oleh pelayar. Sila benarkan pop-up dan cuba lagi',
+      en: 'Popup was blocked by the browser. Please allow popups and try again',
+    },
+    'auth/cancelled-popup-request': {
+      bm: 'Permintaan log masuk Google dibatalkan. Sila cuba lagi',
+      en: 'Google sign-in request was cancelled. Please try again',
+    },
+    'auth/unauthorized-domain': {
+      bm: 'Domain aplikasi ini belum dibenarkan untuk Google login. Tambah domain preview/deployed dalam Firebase > Authentication > Settings > Authorized domains',
+      en: 'This app domain is not authorized for Google sign-in. Add your domain in Firebase > Authentication > Settings > Authorized domains',
+    },
+    'auth/account-exists-with-different-credential': {
+      bm: 'Akaun ini sudah wujud dengan kaedah log masuk lain. Sila guna kaedah asal (contoh: e-mel/kata laluan)',
+      en: 'An account already exists with a different sign-in method. Please use the original method (e.g., email/password)',
+    },
     'auth/network-request-failed': {
       bm: 'Ralat rangkaian. Sila semak sambungan internet',
       en: 'Network error. Please check your internet connection',
     },
   };
 
-  // Get current language from localStorage
   const lang = (localStorage.getItem('autiAlly-language') as 'bm' | 'en') || 'bm';
-  
   return errorMessages[code]?.[lang] || (lang === 'bm' ? 'Ralat berlaku' : 'An error occurred');
 }
