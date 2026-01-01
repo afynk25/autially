@@ -13,6 +13,58 @@ interface ProfileImageUploadProps {
   size?: 'sm' | 'md' | 'lg';
 }
 
+// Compress image before upload
+const compressImage = (file: File, maxWidth = 400, quality = 0.8): Promise<File> => {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.readAsDataURL(file);
+    reader.onload = (event) => {
+      const img = new Image();
+      img.src = event.target?.result as string;
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        let width = img.width;
+        let height = img.height;
+
+        // Scale down if larger than maxWidth
+        if (width > maxWidth) {
+          height = Math.round((height * maxWidth) / width);
+          width = maxWidth;
+        }
+
+        canvas.width = width;
+        canvas.height = height;
+
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          reject(new Error('Could not get canvas context'));
+          return;
+        }
+
+        ctx.drawImage(img, 0, 0, width, height);
+
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Could not compress image'));
+              return;
+            }
+            const compressedFile = new File([blob], file.name, {
+              type: 'image/jpeg',
+              lastModified: Date.now(),
+            });
+            resolve(compressedFile);
+          },
+          'image/jpeg',
+          quality
+        );
+      };
+      img.onerror = () => reject(new Error('Could not load image'));
+    };
+    reader.onerror = () => reject(new Error('Could not read file'));
+  });
+};
+
 const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
   currentImageUrl,
   userId,
@@ -68,15 +120,19 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
     try {
       setUploading(true);
 
+      // Compress image before upload
+      const compressedFile = await compressImage(file, 400, 0.8);
+      console.log(`Compressed: ${file.size} -> ${compressedFile.size} bytes`);
+
       // Create a unique filename
       const timestamp = Date.now();
       const extension = file.name.split('.').pop();
       const filename = `${userId}/${type}_${timestamp}.${extension}`;
       
-      // Upload to Supabase Storage
+      // Upload compressed image to Supabase Storage
       const { data, error } = await supabase.storage
         .from('profile-images')
-        .upload(filename, file, {
+        .upload(filename, compressedFile, {
           cacheControl: '3600',
           upsert: true
         });
