@@ -27,6 +27,8 @@ export interface FirestoreProfile {
   parent: ParentProfile;
   child: ChildProfile;
   subscription: 'free' | 'basic' | 'expert';
+  subscriptionStartDate?: Timestamp | null;
+  subscriptionEndDate?: Timestamp | null;
   dailyCredits: number;
   maxDailyCredits: number;
   lastCreditReset?: Timestamp | null;
@@ -61,9 +63,28 @@ const defaultProfile: FirestoreProfile = {
     photoURL: '',
   },
   subscription: 'free',
+  subscriptionStartDate: null,
+  subscriptionEndDate: null,
   dailyCredits: 3,
   maxDailyCredits: 3,
   lastCreditReset: null,
+};
+
+// Check if subscription has expired
+const isSubscriptionExpired = (endDate: Timestamp | null | undefined): boolean => {
+  if (!endDate) return false; // Free plan has no end date
+  const now = new Date();
+  return now > endDate.toDate();
+};
+
+// Get days until subscription expires
+const getDaysUntilExpiry = (endDate: Timestamp | null | undefined): number | null => {
+  if (!endDate) return null;
+  const now = new Date();
+  const end = endDate.toDate();
+  const diffTime = end.getTime() - now.getTime();
+  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  return diffDays;
 };
 
 // Check if credits should be reset (new day in user's timezone)
@@ -85,8 +106,9 @@ export const useFirestoreProfile = () => {
   const [profile, setProfile] = useState<FirestoreProfile>(defaultProfile);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [daysUntilExpiry, setDaysUntilExpiry] = useState<number | null>(null);
 
-  // Load profile from Firestore with credit reset check
+  // Load profile from Firestore with credit reset and subscription expiry check
   const loadProfile = useCallback(async () => {
     if (!authUser?.uid) {
       setProfile(defaultProfile);
@@ -102,13 +124,21 @@ export const useFirestoreProfile = () => {
       if (docSnap.exists()) {
         const data = docSnap.data() as FirestoreProfile;
         
-        // Check if credits need to be reset
-        const needsReset = shouldResetCredits(data.lastCreditReset);
-        const maxCredits = SUBSCRIPTION_CREDITS[data.subscription] || 3;
+        // Check if subscription has expired (for paid plans)
+        const subscriptionExpired = data.subscription !== 'free' && isSubscriptionExpired(data.subscriptionEndDate);
+        
+        // Calculate days until expiry for reminders
+        const daysLeft = getDaysUntilExpiry(data.subscriptionEndDate);
+        setDaysUntilExpiry(daysLeft);
+        
+        // Determine effective subscription (downgrade if expired)
+        const effectiveSubscription = subscriptionExpired ? 'free' : data.subscription;
+        const maxCredits = SUBSCRIPTION_CREDITS[effectiveSubscription] || 3;
         
         let updatedProfile = {
           ...defaultProfile,
           ...data,
+          subscription: effectiveSubscription,
           parent: {
             ...defaultProfile.parent,
             ...data.parent,
@@ -122,8 +152,22 @@ export const useFirestoreProfile = () => {
           maxDailyCredits: maxCredits,
         };
 
-        // Reset credits if it's a new day
-        if (needsReset) {
+        // If subscription expired, update Firestore to reflect downgrade
+        if (subscriptionExpired) {
+          await updateDoc(docRef, {
+            subscription: 'free',
+            dailyCredits: maxCredits,
+            maxDailyCredits: maxCredits,
+            updatedAt: serverTimestamp(),
+          });
+          updatedProfile.dailyCredits = maxCredits;
+          setDaysUntilExpiry(null);
+        }
+        
+        // Check if credits need to be reset (daily reset)
+        const needsReset = shouldResetCredits(data.lastCreditReset);
+        
+        if (needsReset && !subscriptionExpired) {
           updatedProfile = {
             ...updatedProfile,
             dailyCredits: maxCredits,
@@ -258,7 +302,7 @@ export const useFirestoreProfile = () => {
     }
   };
 
-  // Update subscription and reset credits
+  // Update subscription with 30-day validity period
   const updateSubscription = async (
     subscription: 'free' | 'basic' | 'expert'
   ): Promise<boolean> => {
@@ -268,13 +312,32 @@ export const useFirestoreProfile = () => {
       const maxCredits = SUBSCRIPTION_CREDITS[subscription];
       const docRef = doc(db, 'profiles', authUser.uid);
       
-      await updateDoc(docRef, {
+      // For paid plans, set 30-day validity
+      const now = new Date();
+      const endDate = subscription !== 'free' 
+        ? new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000) // 30 days from now
+        : null;
+      
+      const updateData: Record<string, unknown> = {
         subscription,
         dailyCredits: maxCredits,
         maxDailyCredits: maxCredits,
         lastCreditReset: serverTimestamp(),
         updatedAt: serverTimestamp(),
-      });
+      };
+      
+      // Only set dates for paid plans
+      if (subscription !== 'free') {
+        updateData.subscriptionStartDate = serverTimestamp();
+        updateData.subscriptionEndDate = Timestamp.fromDate(endDate!);
+        setDaysUntilExpiry(30);
+      } else {
+        updateData.subscriptionStartDate = null;
+        updateData.subscriptionEndDate = null;
+        setDaysUntilExpiry(null);
+      }
+      
+      await updateDoc(docRef, updateData);
       
       setProfile(prev => ({
         ...prev,
@@ -298,6 +361,7 @@ export const useFirestoreProfile = () => {
     loading,
     error,
     hasCredits,
+    daysUntilExpiry,
     updateParentProfile,
     updateChildProfile,
     updateSubscription,

@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import MoodSelector from '@/components/MoodSelector';
+import SubscriptionReminder from '@/components/SubscriptionReminder';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -101,6 +102,9 @@ const Home: React.FC = () => {
             {isCalmMode ? <Moon className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
           </Button>
         </div>
+
+        {/* Subscription Expiry Reminder */}
+        <SubscriptionReminder className="mb-5" />
 
         {/* Welcome Card with Child Photo */}
         <Card variant="mimi" className="mb-5 overflow-hidden">
