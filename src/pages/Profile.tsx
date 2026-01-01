@@ -8,6 +8,7 @@ import MimiAvatar from '@/components/MimiAvatar';
 import EditParentDialog from '@/components/profile/EditParentDialog';
 import EditChildDialog from '@/components/profile/EditChildDialog';
 import SettingsDialog from '@/components/profile/SettingsDialog';
+import SubscriptionReminder from '@/components/SubscriptionReminder';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -147,6 +148,9 @@ const Profile: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Subscription Expiry Reminder */}
+      <SubscriptionReminder className="mb-4" />
 
       {/* Language Toggle */}
       <Card variant="elevated" className="mb-4">
