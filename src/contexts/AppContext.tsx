@@ -68,7 +68,7 @@ const defaultUser: UserProfile = {
   email: 'sarah@example.com',
   childName: 'Adam',
   childAge: 5,
-  subscription: 'free',
+  subscription: 'expert', // Temporarily set to 'expert' for testing
   dailyCredits: 3,
   maxDailyCredits: 3,
 };
