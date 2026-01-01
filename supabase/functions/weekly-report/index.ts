@@ -49,8 +49,11 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
 
     if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY is not configured");
-      throw new Error("LOVABLE_API_KEY is not configured");
+      console.error("[ERR_CONFIG] Required configuration missing");
+      return new Response(
+        JSON.stringify({ error: "Service temporarily unavailable" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     const {
@@ -60,7 +63,7 @@ serve(async (req) => {
       language = 'en'
     } = userContext || {};
 
-    console.log("Weekly report request:", { subscription, moodLogs: moodLogs?.length, language });
+    console.log("[INFO] Weekly report request:", { subscription, logsCount: moodLogs?.length || 0, language });
 
     // Check subscription - Expert only
     if (subscription !== 'expert') {
@@ -131,7 +134,7 @@ ${moodSummary}
 
 Generate a warm, supportive, and professional weekly report that the parent can review and optionally share with their child's therapist or doctor.`;
 
-    console.log("Calling Lovable AI for weekly report generation");
+    console.log("[INFO] Calling AI for report generation");
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -149,17 +152,16 @@ Generate a warm, supportive, and professional weekly report that the parent can 
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("[ERR_GATEWAY] AI gateway returned status:", response.status);
       
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
+        return new Response(JSON.stringify({ error: "Service busy. Please try again shortly." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       
-      return new Response(JSON.stringify({ error: "AI service unavailable" }), {
+      return new Response(JSON.stringify({ error: "Service temporarily unavailable" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -168,7 +170,7 @@ Generate a warm, supportive, and professional weekly report that the parent can 
     const data = await response.json();
     const reportContent = data.choices?.[0]?.message?.content || '';
 
-    console.log("Weekly report generated successfully");
+    console.log("[INFO] Weekly report generated successfully");
 
     return new Response(JSON.stringify({ 
       report: reportContent,
@@ -179,9 +181,9 @@ Generate a warm, supportive, and professional weekly report that the parent can 
     });
 
   } catch (error) {
-    console.error("weekly-report error:", error);
+    console.error("[ERR_INTERNAL] weekly-report error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ error: "Service temporarily unavailable" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

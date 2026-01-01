@@ -16,20 +16,20 @@ serve(async (req) => {
 
     if (!billCode || !userId || !plan) {
       return new Response(
-        JSON.stringify({ success: false, error: "Missing required parameters" }),
+        JSON.stringify({ success: false, error: "Missing required information" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("Verifying payment:", { billCode, userId, plan });
+    console.log("[INFO] Verifying payment for bill");
 
     // Verify payment status with ToyyibPay API
     const secretKey = Deno.env.get("TOYYIBPAY_SECRET_KEY");
     
     if (!secretKey) {
-      console.error("TOYYIBPAY_SECRET_KEY not configured");
+      console.error("[ERR_CONFIG] Payment verification configuration missing");
       return new Response(
-        JSON.stringify({ success: false, error: "Payment verification not configured" }),
+        JSON.stringify({ success: false, error: "Verification service temporarily unavailable" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -47,7 +47,6 @@ serve(async (req) => {
     );
 
     const transactions = await verifyResponse.json();
-    console.log("ToyyibPay transactions:", transactions);
 
     // Check if there's a successful transaction
     const successfulTransaction = Array.isArray(transactions) 
@@ -55,7 +54,7 @@ serve(async (req) => {
       : null;
 
     if (!successfulTransaction) {
-      console.log("No successful transaction found for bill:", billCode);
+      console.log("[INFO] Payment verification pending");
       return new Response(
         JSON.stringify({ 
           success: false, 
@@ -66,7 +65,7 @@ serve(async (req) => {
       );
     }
 
-    console.log("Payment verified successfully:", successfulTransaction);
+    console.log("[INFO] Payment verified successfully");
 
     // Return success - Frontend will update Firebase
     return new Response(
@@ -82,9 +81,9 @@ serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error verifying payment:", error);
+    console.error("[ERR_INTERNAL] Payment verification error:", error);
     return new Response(
-      JSON.stringify({ success: false, error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ success: false, error: "Verification service temporarily unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }

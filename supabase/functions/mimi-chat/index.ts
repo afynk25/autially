@@ -171,8 +171,11 @@ serve(async (req) => {
     const LOVABLE_API_KEY = Deno.env.get("LOVABLE_API_KEY");
     
     if (!LOVABLE_API_KEY) {
-      console.error("LOVABLE_API_KEY is not configured");
-      throw new Error("LOVABLE_API_KEY is not configured");
+      console.error("[ERR_CONFIG] Required configuration missing");
+      return new Response(
+        JSON.stringify({ error: "Service temporarily unavailable" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
     // Extract user context
@@ -186,7 +189,8 @@ serve(async (req) => {
       creditReminderShownToday = false
     } = userContext || {};
 
-    console.log("User context:", { subscription, credits, childAge, mainConcern, language, creditReminderShownToday });
+    // Log only non-sensitive context for debugging
+    console.log("[INFO] Request received:", { subscription, hasCredits: credits > 0, language });
 
     // Expert users never see credit-related blocks
     if (subscription === 'expert') {
@@ -328,7 +332,7 @@ For deeper support and weekly reports, Mimi Expert is always here.")`;
 - Include professional-level guidance that can be shared with therapists/doctors`;
     }
 
-    console.log("Calling Lovable AI gateway with", messages.length, "messages");
+    console.log("[INFO] Calling AI gateway with", messages.length, "messages");
 
     const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
       method: "POST",
@@ -347,37 +351,36 @@ For deeper support and weekly reports, Mimi Expert is always here.")`;
     });
 
     if (!response.ok) {
-      const errorText = await response.text();
-      console.error("AI gateway error:", response.status, errorText);
+      console.error("[ERR_GATEWAY] AI gateway returned status:", response.status);
       
       if (response.status === 429) {
-        return new Response(JSON.stringify({ error: "Rate limits exceeded, please try again later." }), {
+        return new Response(JSON.stringify({ error: "Service busy. Please try again shortly." }), {
           status: 429,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       if (response.status === 402) {
-        return new Response(JSON.stringify({ error: "AI credits depleted. Please add more credits." }), {
+        return new Response(JSON.stringify({ error: "Service temporarily unavailable." }), {
           status: 402,
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
       
-      return new Response(JSON.stringify({ error: "AI service unavailable" }), {
+      return new Response(JSON.stringify({ error: "Service temporarily unavailable" }), {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
     }
 
-    console.log("Streaming response from AI gateway");
+    console.log("[INFO] Streaming response from AI gateway");
 
     return new Response(response.body, {
       headers: { ...corsHeaders, "Content-Type": "text/event-stream" },
     });
   } catch (error) {
-    console.error("mimi-chat error:", error);
+    console.error("[ERR_INTERNAL] mimi-chat error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ error: "Service temporarily unavailable" }),
       {
         status: 500,
         headers: { ...corsHeaders, "Content-Type": "application/json" },

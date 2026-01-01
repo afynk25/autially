@@ -1,5 +1,4 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
-import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -22,17 +21,11 @@ serve(async (req) => {
     const reason = formData.get("reason") as string;
     const orderRef = formData.get("order_id") as string || formData.get("billExternalReferenceNo") as string;
 
-    console.log("ToyyibPay callback received:", {
-      billCode,
-      refNo,
-      status,
-      reason,
-      orderRef,
-    });
+    console.log("[INFO] Payment callback received, status:", status);
 
     // Status: 1 = Success, 2 = Pending, 3 = Failed
     if (status === "1") {
-      console.log("Payment successful for bill:", billCode);
+      console.log("[INFO] Payment successful for reference:", billCode);
 
       // Parse the external reference to get userId and plan
       // Format: userId_plan_timestamp
@@ -48,42 +41,33 @@ serve(async (req) => {
       }
 
       if (userId && plan) {
-        // Note: Since we're using Firebase for user profiles, 
-        // we'll log this for now. In a full implementation,
-        // you would update the user's subscription in Firebase or Supabase.
-        console.log("Updating subscription for user:", userId, "to plan:", plan);
-
-        // For now, we'll create a record in a payments table if it exists
-        // This can be expanded later to update the user's subscription
+        console.log("[INFO] Subscription update pending for user");
         
         return new Response(
           JSON.stringify({ 
             success: true, 
-            message: "Payment processed successfully",
-            userId,
-            plan,
+            message: "Payment processed successfully"
           }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
     } else if (status === "2") {
-      console.log("Payment pending for bill:", billCode);
+      console.log("[INFO] Payment pending");
     } else {
-      console.log("Payment failed for bill:", billCode, "Reason:", reason);
+      console.log("[INFO] Payment not completed");
     }
 
     return new Response(
       JSON.stringify({ 
         success: status === "1", 
-        status,
-        billCode,
+        status
       }),
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("Error processing ToyyibPay callback:", error);
+    console.error("[ERR_INTERNAL] Payment callback error:", error);
     return new Response(
-      JSON.stringify({ error: error instanceof Error ? error.message : "Unknown error" }),
+      JSON.stringify({ error: "Service temporarily unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
