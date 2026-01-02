@@ -267,6 +267,15 @@ const PLAN_NAMES = {
   expert: 'Mimi Expert - 30 Hari',
 };
 
+// ToyyibPay API URLs - use sandbox for testing
+const TOYYIBPAY_SANDBOX = Deno.env.get("TOYYIBPAY_SANDBOX") === "true";
+const TOYYIBPAY_API_URL = TOYYIBPAY_SANDBOX 
+  ? "https://dev.toyyibpay.com/index.php/api/createBill"
+  : "https://toyyibpay.com/index.php/api/createBill";
+const TOYYIBPAY_PAYMENT_URL = TOYYIBPAY_SANDBOX 
+  ? "https://dev.toyyibpay.com"
+  : "https://toyyibpay.com";
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -374,10 +383,10 @@ serve(async (req) => {
     billData.append("billChargeToCustomer", "1"); // FPX fee charged to customer
     billData.append("billExpiryDays", "1"); // Bill expires in 1 day
 
-    console.log(`[CREATE-BILL] Creating bill: plan=${plan}, amount=${PLAN_PRICES[plan]}, ref=${externalRef}`);
+    console.log(`[CREATE-BILL] Creating bill: plan=${plan}, amount=${PLAN_PRICES[plan]}, ref=${externalRef}, sandbox=${TOYYIBPAY_SANDBOX}`);
 
     // Create bill via ToyyibPay API
-    const response = await fetch("https://toyyibpay.com/index.php/api/createBill", {
+    const response = await fetch(TOYYIBPAY_API_URL, {
       method: "POST",
       body: billData,
     });
@@ -387,7 +396,7 @@ serve(async (req) => {
 
     if (result && result[0] && result[0].BillCode) {
       const billCode = result[0].BillCode;
-      const paymentUrl = `https://toyyibpay.com/${billCode}`;
+      const paymentUrl = `${TOYYIBPAY_PAYMENT_URL}/${billCode}`;
 
       console.log(`[CREATE-BILL] SUCCESS: Bill created - billCode=${billCode}, user=${userId}`);
 
