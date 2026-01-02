@@ -1,6 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { CheckCircle, Loader2, Sparkles, Crown, Zap } from 'lucide-react';
+import { CheckCircle, Loader2, Sparkles, Crown, Zap, RefreshCw, AlertCircle } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -15,111 +15,133 @@ const PaymentSuccess: React.FC = () => {
   const [searchParams] = useSearchParams();
   const { language } = useLanguage();
   const { user: authUser } = useAuth();
-  const { updateSubscription, reloadProfile } = useFirestoreProfile();
+  const { profile, reloadProfile } = useFirestoreProfile();
   const { toast } = useToast();
-  const [activating, setActivating] = useState(false);
+  const [checking, setChecking] = useState(true);
   const [activated, setActivated] = useState(false);
   const [plan, setPlan] = useState<'basic' | 'expert' | null>(null);
+  const [retryCount, setRetryCount] = useState(0);
+  const [error, setError] = useState<string | null>(null);
 
-  // Parse plan from URL params
+  // Get plan from various sources
   useEffect(() => {
     const orderRef = searchParams.get('order_id');
-    const billCode = searchParams.get('billcode');
-    const status = searchParams.get('status_id');
+    const storedPlan = localStorage.getItem('selectedPlan') as 'basic' | 'expert' | null;
     
-    // Try to get plan from order reference
+    // Try to get plan from order reference first
     if (orderRef) {
       const parts = orderRef.split('_');
       if (parts.length >= 2) {
         const planFromOrder = parts[1] as 'basic' | 'expert';
         if (planFromOrder === 'basic' || planFromOrder === 'expert') {
           setPlan(planFromOrder);
+          return;
         }
       }
     }
 
-    // If no plan found, check localStorage or default to basic
-    if (!plan) {
-      const storedPlan = localStorage.getItem('selectedPlan') as 'basic' | 'expert' | null;
-      if (storedPlan) {
-        setPlan(storedPlan);
-      }
+    // Fallback to localStorage
+    if (storedPlan) {
+      setPlan(storedPlan);
     }
   }, [searchParams]);
 
-  const handleActivate = async () => {
-    if (!authUser || !plan) {
-      toast({
-        title: language === 'bm' ? 'Ralat' : 'Error',
-        description: language === 'bm' 
-          ? 'Sila log masuk untuk mengaktifkan akaun.' 
-          : 'Please log in to activate your account.',
-        variant: 'destructive',
-      });
+  // Check payment status and profile update
+  const checkPaymentStatus = useCallback(async () => {
+    if (!authUser) {
+      setChecking(false);
+      setError(language === 'bm' 
+        ? 'Sila log masuk untuk meneruskan.' 
+        : 'Please log in to continue.');
       return;
     }
 
-    setActivating(true);
-
     try {
-      // Verify payment first
-      const billCode = searchParams.get('billcode');
-      if (billCode) {
-        const response = await fetch(
-          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-payment`,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              billCode,
-              userId: authUser.uid,
-              plan,
-            }),
-          }
-        );
-
-        const data = await response.json();
-
-        if (!data.success || !data.verified) {
-          throw new Error(data.error || 'Payment verification failed');
-        }
-      }
-
-      // Update subscription in Firebase
-      const success = await updateSubscription(plan);
-
-      if (success) {
+      // Reload profile to check if callback has updated it
+      await reloadProfile();
+      
+      // Check if profile has been upgraded by callback
+      const currentPlan = profile.subscription;
+      
+      if (currentPlan === 'basic' || currentPlan === 'expert') {
+        // Payment was successful and callback has updated the profile
         setActivated(true);
+        setPlan(currentPlan);
+        setChecking(false);
+        
+        // Clear localStorage
         localStorage.removeItem('selectedPlan');
+        localStorage.removeItem('paymentBillCode');
+        localStorage.removeItem('paymentExternalRef');
+        
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',
           description: language === 'bm'
-            ? `Akaun ${plan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} anda telah diaktifkan.`
-            : `Your ${plan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} account has been activated.`,
+            ? `Akaun ${currentPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} anda telah diaktifkan.`
+            : `Your ${currentPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} account has been activated.`,
         });
         
-        // Reload profile to reflect changes
-        await reloadProfile();
-        
-        // Redirect to home after short delay
+        // Redirect to home after delay
         setTimeout(() => {
           navigate('/');
+        }, 3000);
+        
+        return;
+      }
+      
+      // Profile not updated yet - callback might still be processing
+      if (retryCount < 10) {
+        // Retry after 2 seconds
+        setTimeout(() => {
+          setRetryCount(prev => prev + 1);
         }, 2000);
       } else {
-        throw new Error('Failed to update subscription');
+        // After 10 retries (20 seconds), show manual check option
+        setChecking(false);
       }
-    } catch (error) {
-      console.error('Activation error:', error);
-      toast({
-        title: language === 'bm' ? 'Ralat Pengaktifan' : 'Activation Error',
-        description: language === 'bm'
-          ? 'Gagal mengaktifkan akaun. Sila hubungi sokongan.'
-          : 'Failed to activate account. Please contact support.',
-        variant: 'destructive',
-      });
-    } finally {
-      setActivating(false);
+    } catch (err) {
+      console.error('Error checking payment status:', err);
+      setChecking(false);
+      setError(language === 'bm' 
+        ? 'Ralat semasa menyemak status pembayaran.' 
+        : 'Error checking payment status.');
     }
+  }, [authUser, profile.subscription, reloadProfile, retryCount, language, toast, navigate]);
+
+  // Auto-check on mount and retry
+  useEffect(() => {
+    checkPaymentStatus();
+  }, [retryCount]); // Re-run when retryCount changes
+
+  const handleManualCheck = async () => {
+    setChecking(true);
+    setError(null);
+    setRetryCount(0);
+    await reloadProfile();
+    
+    // Check again
+    const currentPlan = profile.subscription;
+    if (currentPlan === 'basic' || currentPlan === 'expert') {
+      setActivated(true);
+      setPlan(currentPlan);
+      localStorage.removeItem('selectedPlan');
+      localStorage.removeItem('paymentBillCode');
+      localStorage.removeItem('paymentExternalRef');
+      
+      toast({
+        title: language === 'bm' ? 'Berjaya!' : 'Success!',
+        description: language === 'bm'
+          ? `Akaun ${currentPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} anda telah diaktifkan.`
+          : `Your ${currentPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} account has been activated.`,
+      });
+      
+      setTimeout(() => navigate('/'), 2000);
+    } else {
+      setError(language === 'bm' 
+        ? 'Pembayaran belum diproses. Sila tunggu beberapa minit atau hubungi sokongan.'
+        : 'Payment not yet processed. Please wait a few minutes or contact support.');
+    }
+    setChecking(false);
   };
 
   const planDetails = {
@@ -142,6 +164,83 @@ const PaymentSuccess: React.FC = () => {
   const selectedPlan = plan ? planDetails[plan] : null;
   const PlanIcon = selectedPlan?.icon || Sparkles;
 
+  // Show checking state
+  if (checking) {
+    return (
+      <div className="min-h-screen pb-8 px-4 pt-12 animate-fade-in flex flex-col items-center justify-center">
+        <div className="relative mb-6">
+          <div className="w-24 h-24 rounded-full bg-primary/10 flex items-center justify-center animate-pulse">
+            <Loader2 className="w-10 h-10 text-primary animate-spin" />
+          </div>
+          <div className="absolute -bottom-2 -right-2">
+            <MimiAvatar size="md" mood="thinking" animated />
+          </div>
+        </div>
+
+        <h1 className="text-xl font-bold text-foreground text-center mb-2">
+          {language === 'bm' ? 'Menyemak pembayaran...' : 'Checking payment...'}
+        </h1>
+        <p className="text-muted-foreground text-center text-sm mb-4">
+          {language === 'bm' 
+            ? 'Sila tunggu sementara kami mengesahkan pembayaran anda.' 
+            : 'Please wait while we verify your payment.'}
+        </p>
+        
+        {retryCount > 0 && (
+          <p className="text-xs text-muted-foreground">
+            {language === 'bm' ? 'Cuba semula' : 'Retry'}: {retryCount}/10
+          </p>
+        )}
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error && !activated) {
+    return (
+      <div className="min-h-screen pb-8 px-4 pt-12 animate-fade-in flex flex-col items-center">
+        <div className="relative mb-6">
+          <div className="w-24 h-24 rounded-full bg-amber-100 dark:bg-amber-900/30 flex items-center justify-center">
+            <AlertCircle className="w-12 h-12 text-amber-500" />
+          </div>
+          <div className="absolute -bottom-2 -right-2">
+            <MimiAvatar size="md" mood="thinking" animated />
+          </div>
+        </div>
+
+        <h1 className="text-xl font-bold text-foreground text-center mb-2">
+          {language === 'bm' ? 'Pembayaran Sedang Diproses' : 'Payment Being Processed'}
+        </h1>
+        <p className="text-muted-foreground text-center text-sm mb-6 max-w-sm">
+          {error}
+        </p>
+
+        <Button
+          onClick={handleManualCheck}
+          className="gap-2"
+        >
+          <RefreshCw className="w-4 h-4" />
+          {language === 'bm' ? 'Semak Semula' : 'Check Again'}
+        </Button>
+
+        <Button
+          variant="ghost"
+          className="mt-4"
+          onClick={() => navigate('/')}
+        >
+          {language === 'bm' ? 'Kembali ke Laman Utama' : 'Back to Home'}
+        </Button>
+
+        <p className="text-xs text-muted-foreground text-center mt-6 max-w-sm">
+          {language === 'bm' 
+            ? 'Jika masalah berterusan, sila hubungi sokongan dengan bukti pembayaran anda.'
+            : 'If the problem persists, please contact support with your payment proof.'}
+        </p>
+      </div>
+    );
+  }
+
+  // Show success state
   return (
     <div className="min-h-screen pb-8 px-4 pt-12 animate-fade-in flex flex-col items-center">
       {/* Success Icon */}
@@ -160,8 +259,8 @@ const PaymentSuccess: React.FC = () => {
       </h1>
       <p className="text-muted-foreground text-center mb-6 animate-slide-up" style={{ animationDelay: '100ms' }}>
         {language === 'bm' 
-          ? 'Pembayaran anda telah berjaya.' 
-          : 'Your payment was successful.'}
+          ? 'Pembayaran anda telah berjaya dan akaun telah diaktifkan.' 
+          : 'Your payment was successful and your account has been activated.'}
       </p>
 
       {/* Plan Card */}
@@ -186,13 +285,8 @@ const PaymentSuccess: React.FC = () => {
             <div className="space-y-2 text-sm text-muted-foreground border-t border-border pt-4">
               <div className="flex justify-between">
                 <span>{language === 'bm' ? 'Status' : 'Status'}:</span>
-                <span className={cn(
-                  "font-medium",
-                  activated ? "text-green-500" : "text-amber-500"
-                )}>
-                  {activated 
-                    ? (language === 'bm' ? 'Aktif' : 'Active')
-                    : (language === 'bm' ? 'Menunggu pengaktifan' : 'Pending activation')}
+                <span className="font-medium text-green-500">
+                  {language === 'bm' ? 'Aktif' : 'Active'}
                 </span>
               </div>
               <div className="flex justify-between">
@@ -204,46 +298,28 @@ const PaymentSuccess: React.FC = () => {
         </Card>
       )}
 
-      {/* Activate Button */}
-      {!activated ? (
+      {/* Success State */}
+      <div className="text-center animate-fade-in">
+        <p className="text-green-500 font-medium mb-2">
+          {language === 'bm' ? 'Akaun diaktifkan!' : 'Account activated!'}
+        </p>
+        <p className="text-sm text-muted-foreground mb-4">
+          {language === 'bm' ? 'Mengalihkan ke laman utama...' : 'Redirecting to home...'}
+        </p>
+        
         <Button
-          size="lg"
-          className={cn(
-            "w-full max-w-sm gap-2 animate-slide-up",
-            plan === 'expert' && "bg-amber-500 hover:bg-amber-600"
-          )}
-          style={{ animationDelay: '300ms' }}
-          onClick={handleActivate}
-          disabled={activating || !plan}
+          variant="outline"
+          onClick={() => navigate('/')}
         >
-          {activating ? (
-            <>
-              <Loader2 className="w-5 h-5 animate-spin" />
-              {language === 'bm' ? 'Mengaktifkan...' : 'Activating...'}
-            </>
-          ) : (
-            <>
-              <Sparkles className="w-5 h-5" />
-              {language === 'bm' ? 'Aktifkan Akaun Saya' : 'Activate My Account'}
-            </>
-          )}
+          {language === 'bm' ? 'Pergi ke Laman Utama' : 'Go to Home'}
         </Button>
-      ) : (
-        <div className="text-center animate-fade-in">
-          <p className="text-green-500 font-medium mb-2">
-            {language === 'bm' ? 'Akaun diaktifkan!' : 'Account activated!'}
-          </p>
-          <p className="text-sm text-muted-foreground">
-            {language === 'bm' ? 'Mengalihkan ke laman utama...' : 'Redirecting to home...'}
-          </p>
-        </div>
-      )}
+      </div>
 
       {/* Help Text */}
       <p className="text-xs text-muted-foreground text-center mt-6 max-w-sm animate-fade-in" style={{ animationDelay: '400ms' }}>
         {language === 'bm' 
-          ? 'Jika anda menghadapi sebarang masalah, sila hubungi sokongan kami.'
-          : 'If you encounter any issues, please contact our support.'}
+          ? 'Resit pembayaran akan dihantar ke email anda.'
+          : 'Payment receipt will be sent to your email.'}
       </p>
     </div>
   );

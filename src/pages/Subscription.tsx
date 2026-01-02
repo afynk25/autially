@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -11,6 +11,7 @@ import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { auth } from '@/lib/firebase';
 
 interface PlanFeature {
   key: string;
@@ -94,29 +95,83 @@ const Subscription: React.FC = () => {
   const { user: authUser } = useAuth();
   const { profile } = useFirestoreProfile();
   const { toast } = useToast();
-  
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
 
-  const handleSubscribe = (planId: 'basic' | 'expert') => {
+  const handleSubscribe = async (planId: 'basic' | 'expert') => {
     if (!authUser) {
       toast({
         title: language === 'bm' ? 'Sila log masuk' : 'Please log in',
         description: language === 'bm' ? 'Anda perlu log masuk untuk melanggan.' : 'You need to log in to subscribe.',
         variant: 'destructive',
       });
+      navigate('/auth');
       return;
     }
 
-    // Store selected plan for payment success page
-    localStorage.setItem('selectedPlan', planId);
+    if (!authUser.email) {
+      toast({
+        title: language === 'bm' ? 'Email diperlukan' : 'Email required',
+        description: language === 'bm' ? 'Akaun anda tiada email. Sila kemaskini profil.' : 'Your account has no email. Please update your profile.',
+        variant: 'destructive',
+      });
+      return;
+    }
 
-    // Direct ToyyibPay payment links
-    const paymentLinks = {
-      basic: 'https://toyyibpay.com/AutiAlly-Basic-30-Hari',
-      expert: 'https://toyyibpay.com/Mimi-Expert-30-Hari',
-    };
+    setLoadingPlan(planId);
 
-    // Redirect to ToyyibPay payment page
-    window.location.href = paymentLinks[planId];
+    try {
+      // Get fresh Firebase ID token
+      const idToken = await auth.currentUser?.getIdToken(true);
+      
+      if (!idToken) {
+        throw new Error('Failed to get authentication token');
+      }
+
+      // Create dynamic bill via edge function
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/toyyibpay-create-bill`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            plan: planId,
+            returnUrl: `${window.location.origin}/payment-success`,
+          }),
+        }
+      );
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        throw new Error(data.error || 'Gagal membuat bil pembayaran');
+      }
+
+      if (data.success && data.paymentUrl) {
+        // Store plan info for payment success page
+        localStorage.setItem('selectedPlan', planId);
+        localStorage.setItem('paymentBillCode', data.billCode);
+        localStorage.setItem('paymentExternalRef', data.externalRef);
+        
+        // Redirect to ToyyibPay payment page
+        window.location.href = data.paymentUrl;
+      } else {
+        throw new Error(data.error || 'Gagal membuat bil pembayaran');
+      }
+    } catch (error) {
+      console.error('Payment error:', error);
+      toast({
+        title: language === 'bm' ? 'Ralat Pembayaran' : 'Payment Error',
+        description: error instanceof Error ? error.message : (language === 'bm' 
+          ? 'Gagal memulakan pembayaran. Sila cuba lagi.'
+          : 'Failed to initiate payment. Please try again.'),
+        variant: 'destructive',
+      });
+    } finally {
+      setLoadingPlan(null);
+    }
   };
 
   const currentPlan = profile.subscription || 'free';
@@ -156,6 +211,7 @@ const Subscription: React.FC = () => {
         {plans.map((plan, index) => {
           const Icon = plan.icon;
           const isCurrent = currentPlan === plan.id;
+          const isLoading = loadingPlan === plan.id;
           const isHighlighted = plan.popular || plan.bestValue;
           
           return (
@@ -282,8 +338,16 @@ const Subscription: React.FC = () => {
                       plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
                     )}
                     onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
+                    disabled={isLoading || loadingPlan !== null}
                   >
-                    {t(plan.ctaKey)}
+                    {isLoading ? (
+                      <>
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        {language === 'bm' ? 'Memproses...' : 'Processing...'}
+                      </>
+                    ) : (
+                      t(plan.ctaKey)
+                    )}
                   </Button>
                 )}
               </CardContent>

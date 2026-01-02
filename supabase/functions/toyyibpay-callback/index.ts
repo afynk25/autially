@@ -5,39 +5,191 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Validation helpers
-const BILL_CODE_REGEX = /^[a-zA-Z0-9]{6,32}$/;
-const REF_NO_REGEX = /^[a-zA-Z0-9_-]{1,64}$/;
-const ORDER_REF_REGEX = /^[a-zA-Z0-9_-]+_(?:basic|expert)_\d+$/;
+// Plan configuration
+const PLAN_AMOUNTS: Record<number, 'basic' | 'expert'> = {
+  1900: 'basic',  // RM19.00
+  3900: 'expert', // RM39.00
+};
 
-function validateBillCode(billCode: unknown): billCode is string {
-  return typeof billCode === 'string' && BILL_CODE_REGEX.test(billCode);
+const PLAN_CREDITS: Record<string, number> = {
+  basic: 20,
+  expert: 999, // Unlimited
+};
+
+// Firebase REST API helper
+async function updateFirestoreProfile(
+  userId: string, 
+  plan: 'basic' | 'expert',
+  transactionId: string
+): Promise<boolean> {
+  const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+  if (!serviceAccountJson) {
+    console.error("[CALLBACK] FIREBASE_SERVICE_ACCOUNT not configured");
+    return false;
+  }
+
+  try {
+    const serviceAccount = JSON.parse(serviceAccountJson);
+    const projectId = serviceAccount.project_id;
+
+    // Calculate subscription dates
+    const now = new Date();
+    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+
+    const maxCredits = PLAN_CREDITS[plan];
+
+    // Prepare Firestore update payload
+    const updateData = {
+      fields: {
+        subscription: { stringValue: plan },
+        subscriptionStartDate: { timestampValue: now.toISOString() },
+        subscriptionEndDate: { timestampValue: endDate.toISOString() },
+        dailyCredits: { integerValue: maxCredits.toString() },
+        maxDailyCredits: { integerValue: maxCredits.toString() },
+        lastCreditReset: { timestampValue: now.toISOString() },
+        lastPaymentTransactionId: { stringValue: transactionId },
+        lastPaymentDate: { timestampValue: now.toISOString() },
+        updatedAt: { timestampValue: now.toISOString() },
+      }
+    };
+
+    // Use Firebase REST API with service account
+    // First, get an access token using the service account
+    const accessToken = await getFirebaseAccessToken(serviceAccount);
+    
+    if (!accessToken) {
+      console.error("[CALLBACK] Failed to get Firebase access token");
+      return false;
+    }
+
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[CALLBACK] Firestore update failed:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[CALLBACK] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
+    return true;
+  } catch (error) {
+    console.error("[CALLBACK] Error updating Firestore:", error);
+    return false;
+  }
 }
 
-function validateRefNo(refNo: unknown): refNo is string {
-  return typeof refNo === 'string' && REF_NO_REGEX.test(refNo);
+// Get Firebase access token using service account
+async function getFirebaseAccessToken(serviceAccount: {
+  client_email: string;
+  private_key: string;
+  token_uri?: string;
+}): Promise<string | null> {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const expiry = now + 3600; // 1 hour
+
+    // Create JWT header
+    const header = {
+      alg: "RS256",
+      typ: "JWT",
+    };
+
+    // Create JWT claims
+    const claims = {
+      iss: serviceAccount.client_email,
+      sub: serviceAccount.client_email,
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: expiry,
+      scope: "https://www.googleapis.com/auth/datastore",
+    };
+
+    // Encode header and claims
+    const encodedHeader = btoa(JSON.stringify(header))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '');
+    
+    const encodedClaims = btoa(JSON.stringify(claims))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '');
+
+    const signatureInput = `${encodedHeader}.${encodedClaims}`;
+
+    // Import the private key and sign
+    const privateKeyPem = serviceAccount.private_key;
+    const pemContents = privateKeyPem
+      .replace('-----BEGIN PRIVATE KEY-----', '')
+      .replace('-----END PRIVATE KEY-----', '')
+      .replace(/\s/g, '');
+    
+    const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+
+    const cryptoKey = await crypto.subtle.importKey(
+      'pkcs8',
+      binaryDer,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+
+    const signatureBuffer = await crypto.subtle.sign(
+      { name: 'RSASSA-PKCS1-v1_5' },
+      cryptoKey,
+      new TextEncoder().encode(signatureInput)
+    );
+
+    const signature = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
+      .replace(/\+/g, '-')
+      .replace(/\//g, '_')
+      .replace(/=/g, '');
+
+    const jwt = `${signatureInput}.${signature}`;
+
+    // Exchange JWT for access token
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
+    });
+
+    if (!tokenResponse.ok) {
+      const errorText = await tokenResponse.text();
+      console.error("[CALLBACK] Token exchange failed:", errorText);
+      return null;
+    }
+
+    const tokenData = await tokenResponse.json();
+    return tokenData.access_token;
+  } catch (error) {
+    console.error("[CALLBACK] Error getting access token:", error);
+    return null;
+  }
 }
 
-function validateStatus(status: unknown): status is string {
-  return typeof status === 'string' && ['1', '2', '3'].includes(status);
-}
-
-function validateOrderRef(orderRef: unknown): orderRef is string {
-  return typeof orderRef === 'string' && ORDER_REF_REGEX.test(orderRef);
-}
-
-function parseOrderRef(orderRef: string): { userId: string; plan: string } | null {
-  const parts = orderRef.split("_");
-  if (parts.length < 3) return null;
+// Parse external reference to get user ID and plan
+function parseExternalRef(ref: string): { userId: string; plan: string } | null {
+  if (!ref) return null;
   
-  const userId = parts[0];
-  const plan = parts[1];
+  const parts = ref.split('_');
+  if (parts.length < 2) return null;
   
-  // Validate extracted values
-  if (!userId || userId.length === 0 || userId.length > 255) return null;
-  if (!['basic', 'expert'].includes(plan)) return null;
-  
-  return { userId, plan };
+  return {
+    userId: parts[0],
+    plan: parts[1],
+  };
 }
 
 serve(async (req) => {
@@ -46,85 +198,107 @@ serve(async (req) => {
     return new Response(null, { headers: corsHeaders });
   }
 
-  // Log request metadata for security auditing (no PII)
-  const clientIP = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
   const timestamp = new Date().toISOString();
-  console.log(`[AUDIT] Callback received at ${timestamp} from IP: ${clientIP}`);
+  const clientIP = req.headers.get("x-forwarded-for") || req.headers.get("cf-connecting-ip") || "unknown";
+  
+  console.log(`[${timestamp}] [CALLBACK] Payment callback received from IP: ${clientIP}`);
 
   try {
     // ToyyibPay sends callback as form data
     const formData = await req.formData();
     
-    const billCode = formData.get("billcode");
-    const refNo = formData.get("refno");
-    const status = formData.get("status");
-    const reason = formData.get("reason");
+    const billCode = formData.get("billcode") as string;
+    const refNo = formData.get("refno") as string;
+    const status = formData.get("status") as string;
+    const reason = formData.get("reason") as string;
+    const amount = formData.get("amount") as string;
     const orderRef = formData.get("order_id") || formData.get("billExternalReferenceNo");
+    const transactionId = formData.get("transaction_id") as string || refNo;
 
-    // Validate all input fields
-    if (!validateBillCode(billCode)) {
-      console.log("[WARN] Invalid billCode format in callback");
-      return new Response(
-        JSON.stringify({ error: "Invalid request" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!validateStatus(status)) {
-      console.log("[WARN] Invalid status format in callback");
-      return new Response(
-        JSON.stringify({ error: "Invalid request" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    console.log("[INFO] Payment callback received, status:", status);
+    console.log(`[CALLBACK] Received: status=${status}, billCode=${billCode}, amount=${amount}, orderRef=${orderRef}`);
 
     // Status: 1 = Success, 2 = Pending, 3 = Failed
     if (status === "1") {
-      console.log("[INFO] Payment successful for reference:", billCode);
+      console.log(`[CALLBACK] Payment SUCCESSFUL for billCode: ${billCode}`);
 
-      // Validate and parse the external reference
-      if (orderRef && validateOrderRef(orderRef)) {
-        const parsed = parseOrderRef(orderRef);
-        
-        if (parsed) {
-          console.log("[INFO] Subscription update pending for user with plan:", parsed.plan);
-          
-          // NOTE: This callback does NOT auto-grant subscriptions.
-          // The frontend must call verify-payment to validate with ToyyibPay API
-          // before updating the user's subscription in Firebase.
-          // This is an important security design - callbacks can be forged,
-          // but verify-payment checks directly with ToyyibPay.
-          
-          return new Response(
-            JSON.stringify({ 
-              success: true, 
-              message: "Payment processed successfully"
-            }),
-            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-          );
-        }
-      }
+      // Parse external reference to get user info
+      const parsedRef = parseExternalRef(orderRef as string);
       
-      console.log("[WARN] Could not parse orderRef from callback");
-    } else if (status === "2") {
-      console.log("[INFO] Payment pending");
-    } else {
-      console.log("[INFO] Payment not completed, reason:", reason);
-    }
+      if (!parsedRef || !parsedRef.userId) {
+        console.error("[CALLBACK] ERROR: Could not parse user from orderRef:", orderRef);
+        return new Response(
+          JSON.stringify({ success: false, error: "Invalid order reference" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
 
-    return new Response(
-      JSON.stringify({ 
-        success: status === "1", 
-        status
-      }),
-      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-    );
+      const { userId, plan: planFromRef } = parsedRef;
+
+      // Determine plan from amount (more reliable) or from reference
+      const amountCents = Math.round(parseFloat(amount || "0") * 100);
+      let determinedPlan = PLAN_AMOUNTS[amountCents];
+      
+      // Fallback to plan from reference if amount doesn't match
+      if (!determinedPlan && (planFromRef === 'basic' || planFromRef === 'expert')) {
+        determinedPlan = planFromRef as 'basic' | 'expert';
+        console.log(`[CALLBACK] Using plan from reference: ${determinedPlan}`);
+      }
+
+      if (!determinedPlan) {
+        console.error(`[CALLBACK] ERROR: Unknown amount ${amount} (${amountCents} cents)`);
+        return new Response(
+          JSON.stringify({ success: false, error: "Unknown payment amount" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      console.log(`[CALLBACK] Upgrading user ${userId} to plan: ${determinedPlan}`);
+
+      // AUTO-UPGRADE: Update user profile in Firestore
+      const updateSuccess = await updateFirestoreProfile(userId, determinedPlan, transactionId || billCode);
+
+      if (updateSuccess) {
+        console.log(`[CALLBACK] SUCCESS: User ${userId} upgraded to ${determinedPlan}`);
+        return new Response(
+          JSON.stringify({ 
+            success: true, 
+            message: "Payment processed and account upgraded",
+            userId,
+            plan: determinedPlan,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      } else {
+        console.error(`[CALLBACK] ERROR: Failed to update profile for user ${userId}`);
+        // Still return success to ToyyibPay but log the error
+        // We should implement retry mechanism or manual intervention
+        return new Response(
+          JSON.stringify({ 
+            success: true, 
+            warning: "Payment received but profile update failed",
+            userId,
+            plan: determinedPlan,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+    } else if (status === "2") {
+      console.log(`[CALLBACK] Payment PENDING for billCode: ${billCode}`);
+      return new Response(
+        JSON.stringify({ success: true, status: "pending" }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    } else {
+      console.log(`[CALLBACK] Payment FAILED for billCode: ${billCode}, reason: ${reason}`);
+      return new Response(
+        JSON.stringify({ success: false, status: "failed", reason }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
   } catch (error) {
-    console.error("[ERR_INTERNAL] Payment callback error:", error);
+    console.error("[CALLBACK] ERROR:", error);
     return new Response(
-      JSON.stringify({ error: "Service temporarily unavailable" }),
+      JSON.stringify({ error: "Callback processing error" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
