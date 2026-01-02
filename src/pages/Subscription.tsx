@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2, ShieldCheck } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -94,9 +94,9 @@ const Subscription: React.FC = () => {
   const { user: authUser } = useAuth();
   const { profile } = useFirestoreProfile();
   const { toast } = useToast();
-  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  
 
-  const handleSubscribe = async (planId: 'basic' | 'expert') => {
+  const handleSubscribe = (planId: 'basic' | 'expert') => {
     if (!authUser) {
       toast({
         title: language === 'bm' ? 'Sila log masuk' : 'Please log in',
@@ -106,49 +106,17 @@ const Subscription: React.FC = () => {
       return;
     }
 
-    setLoadingPlan(planId);
+    // Store selected plan for payment success page
+    localStorage.setItem('selectedPlan', planId);
 
-    try {
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/toyyibpay-create-bill`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify({
-            plan: planId,
-            userId: authUser.uid,
-            userName: profile.parent?.name || authUser.displayName || 'User',
-            userEmail: authUser.email || '',
-            userPhone: profile.parent?.phone || '',
-            returnUrl: `${window.location.origin}/payment-success`,
-          }),
-        }
-      );
+    // Direct ToyyibPay payment links
+    const paymentLinks = {
+      basic: 'https://toyyibpay.com/AutiAlly-Basic-30-Hari',
+      expert: 'https://toyyibpay.com/Mimi-Expert-30-Hari',
+    };
 
-      const data = await response.json();
-
-      if (data.success && data.paymentUrl) {
-        // Store selected plan for payment success page
-        localStorage.setItem('selectedPlan', planId);
-        // Redirect to ToyyibPay payment page
-        window.location.href = data.paymentUrl;
-      } else {
-        throw new Error(data.error || 'Failed to create payment');
-      }
-    } catch (error) {
-      console.error('Payment error:', error);
-      toast({
-        title: language === 'bm' ? 'Ralat Pembayaran' : 'Payment Error',
-        description: language === 'bm' 
-          ? 'Gagal memulakan pembayaran. Sila cuba lagi.'
-          : 'Failed to initiate payment. Please try again.',
-        variant: 'destructive',
-      });
-    } finally {
-      setLoadingPlan(null);
-    }
+    // Redirect to ToyyibPay payment page
+    window.location.href = paymentLinks[planId];
   };
 
   const currentPlan = profile.subscription || 'free';
@@ -188,7 +156,6 @@ const Subscription: React.FC = () => {
         {plans.map((plan, index) => {
           const Icon = plan.icon;
           const isCurrent = currentPlan === plan.id;
-          const isLoading = loadingPlan === plan.id;
           const isHighlighted = plan.popular || plan.bestValue;
           
           return (
@@ -315,16 +282,8 @@ const Subscription: React.FC = () => {
                       plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
                     )}
                     onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
-                    disabled={isLoading || loadingPlan !== null}
                   >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        {language === 'bm' ? 'Memproses...' : 'Processing...'}
-                      </>
-                    ) : (
-                      t(plan.ctaKey)
-                    )}
+                    {t(plan.ctaKey)}
                   </Button>
                 )}
               </CardContent>
