@@ -9,19 +9,21 @@ import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { auth } from '@/lib/firebase';
 
 const PaymentSuccess: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const { language } = useLanguage();
   const { user: authUser } = useAuth();
-  const { profile, reloadProfile } = useFirestoreProfile();
+  const { profile, reloadProfile, updateSubscription } = useFirestoreProfile();
   const { toast } = useToast();
   const [checking, setChecking] = useState(true);
   const [activated, setActivated] = useState(false);
   const [plan, setPlan] = useState<'basic' | 'expert' | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [error, setError] = useState<string | null>(null);
+  const [verificationAttempted, setVerificationAttempted] = useState(false);
 
   // Get plan from various sources
   useEffect(() => {
@@ -46,6 +48,70 @@ const PaymentSuccess: React.FC = () => {
     }
   }, [searchParams]);
 
+  // Verify payment with ToyyibPay API and update subscription
+  const verifyAndActivate = useCallback(async () => {
+    const billCode = localStorage.getItem('paymentBillCode');
+    const storedPlan = localStorage.getItem('selectedPlan') as 'basic' | 'expert' | null;
+    
+    if (!billCode || !storedPlan || !authUser) {
+      console.log('[PaymentSuccess] Missing data for verification:', { billCode: !!billCode, storedPlan, authUser: !!authUser });
+      return false;
+    }
+
+    try {
+      console.log('[PaymentSuccess] Verifying payment with ToyyibPay API...');
+      
+      // Get fresh Firebase ID token
+      const idToken = await auth.currentUser?.getIdToken(true);
+      
+      if (!idToken) {
+        console.error('[PaymentSuccess] Failed to get auth token');
+        return false;
+      }
+
+      // Call verify-payment edge function
+      const response = await fetch(
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-payment`,
+        {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': `Bearer ${idToken}`,
+          },
+          body: JSON.stringify({
+            billCode,
+            plan: storedPlan,
+            userId: authUser.uid,
+          }),
+        }
+      );
+
+      const data = await response.json();
+      console.log('[PaymentSuccess] Verify payment response:', data);
+
+      if (data.success && data.verified) {
+        // Payment verified! Update subscription in Firestore
+        console.log('[PaymentSuccess] Payment verified, updating subscription to:', storedPlan);
+        
+        const updateSuccess = await updateSubscription(storedPlan);
+        
+        if (updateSuccess) {
+          console.log('[PaymentSuccess] Subscription updated successfully!');
+          return true;
+        } else {
+          console.error('[PaymentSuccess] Failed to update subscription');
+          return false;
+        }
+      } else {
+        console.log('[PaymentSuccess] Payment not verified yet:', data.message);
+        return false;
+      }
+    } catch (err) {
+      console.error('[PaymentSuccess] Verification error:', err);
+      return false;
+    }
+  }, [authUser, updateSubscription]);
+
   // Check payment status and profile update
   const checkPaymentStatus = useCallback(async () => {
     if (!authUser) {
@@ -64,7 +130,7 @@ const PaymentSuccess: React.FC = () => {
       const currentPlan = profile.subscription;
       
       if (currentPlan === 'basic' || currentPlan === 'expert') {
-        // Payment was successful and callback has updated the profile
+        // Payment was successful and profile is already updated
         setActivated(true);
         setPlan(currentPlan);
         setChecking(false);
@@ -89,9 +155,41 @@ const PaymentSuccess: React.FC = () => {
         return;
       }
       
-      // Profile not updated yet - callback might still be processing
+      // Profile not updated yet - try to verify payment directly
+      if (!verificationAttempted && retryCount === 3) {
+        console.log('[PaymentSuccess] Attempting direct payment verification...');
+        setVerificationAttempted(true);
+        
+        const verified = await verifyAndActivate();
+        if (verified) {
+          // Reload profile after update
+          await reloadProfile();
+          const updatedPlan = profile.subscription;
+          
+          if (updatedPlan === 'basic' || updatedPlan === 'expert') {
+            setActivated(true);
+            setPlan(updatedPlan);
+            setChecking(false);
+            
+            localStorage.removeItem('selectedPlan');
+            localStorage.removeItem('paymentBillCode');
+            localStorage.removeItem('paymentExternalRef');
+            
+            toast({
+              title: language === 'bm' ? 'Berjaya!' : 'Success!',
+              description: language === 'bm'
+                ? `Akaun ${updatedPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} anda telah diaktifkan.`
+                : `Your ${updatedPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} account has been activated.`,
+            });
+            
+            setTimeout(() => navigate('/'), 3000);
+            return;
+          }
+        }
+      }
+      
+      // Still not updated - continue retrying
       if (retryCount < 10) {
-        // Retry after 2 seconds
         setTimeout(() => {
           setRetryCount(prev => prev + 1);
         }, 2000);
@@ -106,7 +204,7 @@ const PaymentSuccess: React.FC = () => {
         ? 'Ralat semasa menyemak status pembayaran.' 
         : 'Error checking payment status.');
     }
-  }, [authUser, profile.subscription, reloadProfile, retryCount, language, toast, navigate]);
+  }, [authUser, profile.subscription, reloadProfile, retryCount, language, toast, navigate, verificationAttempted, verifyAndActivate]);
 
   // Auto-check on mount and retry
   useEffect(() => {
@@ -116,10 +214,16 @@ const PaymentSuccess: React.FC = () => {
   const handleManualCheck = async () => {
     setChecking(true);
     setError(null);
-    setRetryCount(0);
-    await reloadProfile();
     
-    // Check again
+    // Try direct verification first
+    const verified = await verifyAndActivate();
+    
+    if (verified) {
+      // Reload and check
+      await reloadProfile();
+    }
+    
+    // Check profile status
     const currentPlan = profile.subscription;
     if (currentPlan === 'basic' || currentPlan === 'expert') {
       setActivated(true);
