@@ -16,6 +16,7 @@ import Schedule from "./pages/Schedule";
 import Logs from "./pages/Logs";
 import Profile from "./pages/Profile";
 import Subscription from "./pages/Subscription";
+import PaymentSuccess from "./pages/PaymentSuccess";
 import WeeklyReport from "./pages/WeeklyReport";
 import Games from "./pages/Games";
 import BreathingBubble from "./pages/games/BreathingBubble";
@@ -93,6 +94,11 @@ const AppRoutes = () => {
         <Route path="/subscription" element={
           <ProtectedRoute>
             <Subscription />
+          </ProtectedRoute>
+        } />
+        <Route path="/payment-success" element={
+          <ProtectedRoute>
+            <PaymentSuccess />
           </ProtectedRoute>
         } />
         <Route path="/weekly-report" element={

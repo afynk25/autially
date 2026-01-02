@@ -1,5 +1,5 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { useNavigate, useSearchParams } from 'react-router-dom';
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Sparkles, Crown, Zap, Loader2, ShieldCheck } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -23,6 +23,7 @@ interface Plan {
   descKey: string;
   helperKey: string;
   price: string;
+  priceNote?: string;
   icon: React.ElementType;
   features: PlanFeature[];
   popular?: boolean;
@@ -53,6 +54,7 @@ const plans: Plan[] = [
     descKey: 'sub.basicDesc',
     helperKey: 'sub.basicHelper',
     price: 'RM19',
+    priceNote: '+ caj transaksi FPX',
     icon: Zap,
     popular: true,
     ctaKey: 'sub.upgradeBasic',
@@ -70,6 +72,7 @@ const plans: Plan[] = [
     descKey: 'sub.expertDesc',
     helperKey: 'sub.expertHelper',
     price: 'RM39',
+    priceNote: '+ caj transaksi FPX',
     icon: Crown,
     bestValue: true,
     ctaKey: 'sub.unlockExpert',
@@ -86,15 +89,12 @@ const plans: Plan[] = [
 
 const Subscription: React.FC = () => {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
   const { t, language } = useLanguage();
   const { user } = useApp();
   const { user: authUser } = useAuth();
-  const { profile, updateSubscription } = useFirestoreProfile();
+  const { profile } = useFirestoreProfile();
   const { toast } = useToast();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
-  const [verifyingPayment, setVerifyingPayment] = useState(false);
-  const hasVerified = useRef(false);
 
   const handleSubscribe = async (planId: 'basic' | 'expert') => {
     if (!authUser) {
@@ -122,7 +122,7 @@ const Subscription: React.FC = () => {
             userName: profile.parent?.name || authUser.displayName || 'User',
             userEmail: authUser.email || '',
             userPhone: profile.parent?.phone || '',
-            returnUrl: `${window.location.origin}/subscription?payment=success`,
+            returnUrl: `${window.location.origin}/payment-success`,
           }),
         }
       );
@@ -130,6 +130,8 @@ const Subscription: React.FC = () => {
       const data = await response.json();
 
       if (data.success && data.paymentUrl) {
+        // Store selected plan for payment success page
+        localStorage.setItem('selectedPlan', planId);
         // Redirect to ToyyibPay payment page
         window.location.href = data.paymentUrl;
       } else {
@@ -148,104 +150,6 @@ const Subscription: React.FC = () => {
       setLoadingPlan(null);
     }
   };
-
-  // Verify payment and update Firebase subscription
-  useEffect(() => {
-    const verifyAndUpdateSubscription = async () => {
-      const paymentStatus = searchParams.get('payment');
-      const status = searchParams.get('status_id');
-      const billCode = searchParams.get('billcode');
-      const orderRef = searchParams.get('order_id');
-
-      // Prevent double verification
-      if (hasVerified.current) return;
-
-      // Check if payment was successful
-      if ((paymentStatus === 'success' || status === '1') && billCode && authUser) {
-        hasVerified.current = true;
-        setVerifyingPayment(true);
-
-        try {
-          // Parse plan from order reference (format: userId_plan_timestamp)
-          let plan: 'basic' | 'expert' | null = null;
-          if (orderRef) {
-            const parts = orderRef.split('_');
-            if (parts.length >= 2) {
-              plan = parts[1] as 'basic' | 'expert';
-            }
-          }
-
-          // Verify payment with ToyyibPay API
-          const response = await fetch(
-            `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-payment`,
-            {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({
-                billCode,
-                userId: authUser.uid,
-                plan: plan || 'basic',
-              }),
-            }
-          );
-
-          const data = await response.json();
-
-          if (data.success && data.verified) {
-            // Update Firebase subscription
-            const subscriptionPlan = data.plan as 'basic' | 'expert';
-            const updated = await updateSubscription(subscriptionPlan);
-
-            if (updated) {
-              toast({
-                title: language === 'bm' ? 'Langganan Dikemas Kini!' : 'Subscription Updated!',
-                description: language === 'bm'
-                  ? `Anda kini menggunakan pelan ${subscriptionPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'}.`
-                  : `You are now on the ${subscriptionPlan === 'expert' ? 'Mimi Expert' : 'Mimi Basic'} plan.`,
-              });
-            } else {
-              toast({
-                title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
-                description: language === 'bm'
-                  ? 'Terima kasih! Sila muat semula halaman jika langganan tidak dikemas kini.'
-                  : 'Thank you! Please refresh if subscription is not updated.',
-              });
-            }
-          } else {
-            toast({
-              title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
-              description: language === 'bm'
-                ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
-                : 'Thank you! Your subscription will be updated shortly.',
-            });
-          }
-        } catch (error) {
-          console.error('Error verifying payment:', error);
-          toast({
-            title: language === 'bm' ? 'Pembayaran Berjaya!' : 'Payment Successful!',
-            description: language === 'bm'
-              ? 'Terima kasih! Langganan anda akan dikemas kini dalam beberapa minit.'
-              : 'Thank you! Your subscription will be updated shortly.',
-          });
-        } finally {
-          setVerifyingPayment(false);
-          // Clear the URL params
-          window.history.replaceState({}, '', '/subscription');
-        }
-      } else if (status === '3') {
-        toast({
-          title: language === 'bm' ? 'Pembayaran Gagal' : 'Payment Failed',
-          description: language === 'bm'
-            ? 'Pembayaran tidak berjaya. Sila cuba lagi.'
-            : 'Payment was not successful. Please try again.',
-          variant: 'destructive',
-        });
-        window.history.replaceState({}, '', '/subscription');
-      }
-    };
-
-    verifyAndUpdateSubscription();
-  }, [searchParams, authUser, language, toast, updateSubscription]);
 
   const currentPlan = profile.subscription || 'free';
 
@@ -337,7 +241,11 @@ const Subscription: React.FC = () => {
                     )}>
                       {plan.price}
                     </span>
-                    <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
+                    {plan.priceNote ? (
+                      <span className="text-[10px] text-muted-foreground block">{plan.priceNote}</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
+                    )}
                   </div>
                 </div>
               </CardHeader>
