@@ -379,13 +379,21 @@ const Subscription: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Footer note */}
-      <p className="text-center text-xs text-muted-foreground mt-6 px-4">
-        {language === 'bm' 
-          ? 'Pembayaran selamat melalui ToyyibPay. Boleh dibatalkan bila-bila masa.'
-          : 'Secure payment via ToyyibPay. Cancel anytime.'
-        }
-      </p>
+      {/* Footer note - FPX charge disclaimer */}
+      <div className="text-center mt-6 px-4 space-y-2">
+        <p className="text-xs text-muted-foreground">
+          {language === 'bm' 
+            ? 'Pembayaran selamat melalui ToyyibPay (FPX).'
+            : 'Secure payment via ToyyibPay (FPX).'
+          }
+        </p>
+        <p className="text-[10px] text-muted-foreground/70">
+          {language === 'bm' 
+            ? 'Caj transaksi FPX dikenakan oleh pihak bank, bukan AutiAlly.'
+            : 'FPX transaction fee is charged by the bank, not AutiAlly.'
+          }
+        </p>
+      </div>
 
       {/* ToyyibPay logo */}
       <div className="flex justify-center mt-4 mb-8">
