@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { X, Download } from "lucide-react";
+import { X, Smartphone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -11,8 +11,13 @@ export const PWAInstallPrompt = () => {
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [showPrompt, setShowPrompt] = useState(false);
   const [isIOS, setIsIOS] = useState(false);
+  const [isEnglish, setIsEnglish] = useState(false);
 
   useEffect(() => {
+    // Detect language preference
+    const lang = navigator.language || (navigator as any).userLanguage;
+    setIsEnglish(lang.startsWith('en'));
+
     // Check if already installed
     const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
     if (isStandalone) return;
@@ -36,7 +41,7 @@ export const PWAInstallPrompt = () => {
         if (!(navigator as any).standalone) {
           setShowPrompt(true);
         }
-      }, 3000);
+      }, 5000);
       return () => clearTimeout(timer);
     }
 
@@ -45,7 +50,7 @@ export const PWAInstallPrompt = () => {
       e.preventDefault();
       setDeferredPrompt(e as BeforeInstallPromptEvent);
       // Show prompt after a short delay
-      setTimeout(() => setShowPrompt(true), 3000);
+      setTimeout(() => setShowPrompt(true), 5000);
     };
 
     window.addEventListener("beforeinstallprompt", handler);
@@ -70,35 +75,47 @@ export const PWAInstallPrompt = () => {
 
   if (!showPrompt) return null;
 
+  const title = isEnglish 
+    ? "Add AutiAlly to your home screen 🤍" 
+    : "Tambah AutiAlly ke skrin utama 🤍";
+  
+  const subtitle = isEnglish
+    ? "Calm daily support, just one tap away."
+    : "Akses sokongan harian dengan lebih tenang, bila-bila masa.";
+  
+  const iosInstruction = isEnglish
+    ? "Tap the share icon ⬆ and select 'Add to Home Screen'"
+    : "Ketik ikon kongsi ⬆ dan pilih 'Add to Home Screen'";
+  
+  const installButton = isEnglish ? "Install Now" : "Pasang Sekarang";
+
   return (
     <div className="fixed bottom-20 left-4 right-4 z-50 animate-fade-in md:left-auto md:right-4 md:max-w-sm">
-      <div className="bg-card border border-border rounded-2xl p-4 shadow-lg">
+      <div className="bg-card border border-border rounded-2xl p-4 shadow-lg backdrop-blur-sm">
         <div className="flex items-start gap-3">
-          <div className="flex-shrink-0 w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center">
-            <Download className="w-5 h-5 text-primary" />
+          <div className="flex-shrink-0 w-12 h-12 bg-primary/10 rounded-xl flex items-center justify-center">
+            <Smartphone className="w-6 h-6 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground mb-1">
-              Tambah AutiAlly ke skrin utama anda 🤍
+            <p className="text-sm font-semibold text-foreground mb-1">
+              {title}
             </p>
-            <p className="text-xs text-muted-foreground mb-3">
-              {isIOS
-                ? "Ketik ikon kongsi ⬆ dan pilih 'Add to Home Screen'"
-                : "Akses pantas setiap hari untuk anak syurga anda"}
+            <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
+              {isIOS ? iosInstruction : subtitle}
             </p>
             {!isIOS && deferredPrompt && (
               <Button
                 size="sm"
                 onClick={handleInstall}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground"
+                className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
               >
-                Pasang Sekarang
+                {installButton}
               </Button>
             )}
           </div>
           <button
             onClick={handleDismiss}
-            className="flex-shrink-0 p-1 rounded-full hover:bg-muted transition-colors"
+            className="flex-shrink-0 p-1.5 rounded-full hover:bg-muted transition-colors"
             aria-label="Tutup"
           >
             <X className="w-4 h-4 text-muted-foreground" />

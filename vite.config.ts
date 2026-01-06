@@ -19,7 +19,7 @@ export default defineConfig(({ mode }) => ({
       manifest: {
         name: "AutiAlly",
         short_name: "AutiAlly",
-        description: "A calm, ethical support companion for parents raising neurodivergent children",
+        description: "Rakan Sokongan Autisme Anda",
         start_url: "/",
         display: "standalone",
         background_color: "#F3FAF8",
