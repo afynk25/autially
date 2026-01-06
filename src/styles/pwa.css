@@ -1,0 +1,94 @@
+/* PWA-specific styles for app-like experience */
+
+/* Disable pull-to-refresh on mobile */
+html, body {
+  overscroll-behavior-y: contain;
+}
+
+/* Prevent text selection on UI elements in standalone mode */
+@media (display-mode: standalone) {
+  button,
+  a,
+  .no-select {
+    -webkit-user-select: none;
+    user-select: none;
+  }
+  
+  /* Disable touch callout on iOS */
+  * {
+    -webkit-touch-callout: none;
+  }
+  
+  /* Allow text selection in content areas */
+  p, span, h1, h2, h3, h4, h5, h6,
+  .selectable,
+  input,
+  textarea {
+    -webkit-user-select: text;
+    user-select: text;
+    -webkit-touch-callout: default;
+  }
+}
+
+/* Smooth momentum scrolling for iOS */
+.scroll-container {
+  -webkit-overflow-scrolling: touch;
+}
+
+/* Safe area padding for notched devices */
+@supports (padding-top: env(safe-area-inset-top)) {
+  .safe-area-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  
+  .safe-area-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  
+  .safe-area-left {
+    padding-left: env(safe-area-inset-left);
+  }
+  
+  .safe-area-right {
+    padding-right: env(safe-area-inset-right);
+  }
+}
+
+/* Prevent browser back gesture on edges */
+@media (display-mode: standalone) {
+  .prevent-back-gesture {
+    touch-action: pan-y;
+  }
+}
+
+/* PWA splash screen animations */
+@keyframes splash-fade-in {
+  from {
+    opacity: 0;
+    transform: scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+.splash-enter {
+  animation: splash-fade-in 0.4s ease-out forwards;
+}
+
+/* Offline indicator animations */
+@keyframes slide-down {
+  from {
+    opacity: 0;
+    transform: translateY(-100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.offline-enter {
+  animation: slide-down 0.3s ease-out forwards;
+}

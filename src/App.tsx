@@ -10,6 +10,8 @@ import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import BottomNav from "@/components/BottomNav";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { SplashScreen } from "@/components/SplashScreen";
+import { OfflineIndicator } from "@/components/OfflineIndicator";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
@@ -155,8 +157,9 @@ const AppRoutes = () => {
       {/* Only show bottom nav on protected routes when user is logged in */}
       <AuthenticatedNav />
       
-      {/* PWA Install Prompt */}
+      {/* PWA Components */}
       <PWAInstallPrompt />
+      <OfflineIndicator />
     </div>
   );
 };
@@ -177,6 +180,7 @@ const App = () => (
               <TooltipProvider>
                 <Toaster />
                 <Sonner />
+                <SplashScreen />
                 <BrowserRouter>
                   <AppRoutes />
                 </BrowserRouter>
