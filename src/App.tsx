@@ -9,6 +9,7 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import BottomNav from "@/components/BottomNav";
+import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
@@ -153,6 +154,9 @@ const AppRoutes = () => {
       
       {/* Only show bottom nav on protected routes when user is logged in */}
       <AuthenticatedNav />
+      
+      {/* PWA Install Prompt */}
+      <PWAInstallPrompt />
     </div>
   );
 };
