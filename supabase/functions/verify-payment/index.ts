@@ -5,7 +5,35 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Firebase token verification types
+// Static bill codes mapped to plans
+function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
+  const basicBillCode = Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE");
+  const expertBillCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+  
+  const mapping: Record<string, 'basic' | 'expert'> = {};
+  
+  if (basicBillCode) {
+    mapping[basicBillCode.toLowerCase()] = 'basic';
+  }
+  if (expertBillCode) {
+    mapping[expertBillCode.toLowerCase()] = 'expert';
+  }
+  
+  return mapping;
+}
+
+// Expected prices in cents for each plan
+const EXPECTED_PLAN_PRICES: Record<string, number> = {
+  basic: 1900, // RM19.00
+  expert: 3900, // RM39.00
+};
+
+const PLAN_CREDITS: Record<string, number> = {
+  basic: 20,
+  expert: 999,
+};
+
+// Firebase types
 interface FirebaseServiceAccount {
   type: string;
   project_id: string;
@@ -24,16 +52,13 @@ interface FirebaseTokenPayload {
   iss: string;
 }
 
-// Base64URL decode helper
+// Base64URL helpers
 function base64UrlDecode(str: string): string {
   str = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (str.length % 4) {
-    str += '=';
-  }
+  while (str.length % 4) str += '=';
   return atob(str);
 }
 
-// Base64URL decode to Uint8Array for signature verification
 function base64UrlToUint8Array(str: string): Uint8Array {
   const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
@@ -49,7 +74,6 @@ function base64UrlToUint8Array(str: string): Uint8Array {
 let cachedPublicKeys: Record<string, CryptoKey> | null = null;
 let keyCacheExpiry = 0;
 
-// Fetch and parse Google's public keys
 async function getGooglePublicKeys(): Promise<Record<string, CryptoKey>> {
   const now = Date.now();
   if (cachedPublicKeys && now < keyCacheExpiry) {
@@ -166,7 +190,7 @@ function getLength(data: Uint8Array, offset: number): number {
   return length;
 }
 
-// Verify Firebase ID token with full RSA signature verification
+// Verify Firebase ID token
 async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayload | null> {
   try {
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
@@ -243,7 +267,7 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
       return null;
     }
     
-    console.log("[AUTH] Token cryptographically verified for user:", payload.sub);
+    console.log("[AUTH] Token verified for user:", payload.sub);
     return payload;
   } catch (error) {
     console.error("[AUTH] Token verification failed:", error);
@@ -251,11 +275,141 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
-// Expected prices in cents for each plan (used to validate payment amounts)
-const EXPECTED_PLAN_PRICES: Record<string, number> = {
-  basic: 1900, // RM19.00
-  expert: 3900, // RM39.00
-};
+// Update Firestore profile
+async function updateFirestoreProfile(
+  userId: string, 
+  plan: 'basic' | 'expert',
+  transactionId: string
+): Promise<boolean> {
+  const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+  if (!serviceAccountJson) {
+    console.error("[VERIFY] FIREBASE_SERVICE_ACCOUNT not configured");
+    return false;
+  }
+
+  try {
+    const serviceAccount = JSON.parse(serviceAccountJson);
+    const projectId = serviceAccount.project_id;
+
+    const now = new Date();
+    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const maxCredits = PLAN_CREDITS[plan];
+
+    const updateData = {
+      fields: {
+        subscription: { stringValue: plan },
+        subscriptionStartDate: { timestampValue: now.toISOString() },
+        subscriptionEndDate: { timestampValue: endDate.toISOString() },
+        dailyCredits: { integerValue: maxCredits.toString() },
+        maxDailyCredits: { integerValue: maxCredits.toString() },
+        lastCreditReset: { timestampValue: now.toISOString() },
+        lastPaymentTransactionId: { stringValue: transactionId },
+        lastPaymentDate: { timestampValue: now.toISOString() },
+        updatedAt: { timestampValue: now.toISOString() },
+      }
+    };
+
+    const accessToken = await getFirebaseAccessToken(serviceAccount);
+    if (!accessToken) {
+      console.error("[VERIFY] Failed to get Firebase access token");
+      return false;
+    }
+
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[VERIFY] Firestore update failed:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[VERIFY] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
+    return true;
+  } catch (error) {
+    console.error("[VERIFY] Error updating Firestore:", error);
+    return false;
+  }
+}
+
+async function getFirebaseAccessToken(serviceAccount: {
+  client_email: string;
+  private_key: string;
+}): Promise<string | null> {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const expiry = now + 3600;
+
+    const header = { alg: "RS256", typ: "JWT" };
+    const claims = {
+      iss: serviceAccount.client_email,
+      sub: serviceAccount.client_email,
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: expiry,
+      scope: "https://www.googleapis.com/auth/datastore",
+    };
+
+    const encodedHeader = btoa(JSON.stringify(header))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    const encodedClaims = btoa(JSON.stringify(claims))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+    const signatureInput = `${encodedHeader}.${encodedClaims}`;
+
+    const pemContents = serviceAccount.private_key
+      .replace('-----BEGIN PRIVATE KEY-----', '')
+      .replace('-----END PRIVATE KEY-----', '')
+      .replace(/\s/g, '');
+    
+    const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+
+    const cryptoKey = await crypto.subtle.importKey(
+      'pkcs8',
+      binaryDer,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+
+    const signatureBuffer = await crypto.subtle.sign(
+      { name: 'RSASSA-PKCS1-v1_5' },
+      cryptoKey,
+      new TextEncoder().encode(signatureInput)
+    );
+
+    const signature = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+    const jwt = `${signatureInput}.${signature}`;
+
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
+    });
+
+    if (!tokenResponse.ok) {
+      const errorText = await tokenResponse.text();
+      console.error("[VERIFY] Token exchange failed:", errorText);
+      return null;
+    }
+
+    const tokenData = await tokenResponse.json();
+    return tokenData.access_token;
+  } catch (error) {
+    console.error("[VERIFY] Error getting access token:", error);
+    return null;
+  }
+}
 
 // Validation helpers
 const BILL_CODE_REGEX = /^[a-zA-Z0-9]{6,32}$/;
@@ -269,7 +423,6 @@ function validatePlan(plan: string): plan is 'basic' | 'expert' {
 }
 
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
@@ -285,7 +438,7 @@ serve(async (req) => {
         const payload = await verifyFirebaseToken(token);
         if (payload) {
           verifiedUserId = payload.sub;
-          console.log("[AUTH] Authenticated user:", verifiedUserId);
+          console.log("[VERIFY] Authenticated user:", verifiedUserId);
         }
       }
     }
@@ -293,15 +446,13 @@ serve(async (req) => {
     const body = await req.json();
     const { billCode, plan } = body;
 
-    // Validate required fields exist
-    if (!billCode || !plan) {
+    if (!billCode) {
       return new Response(
-        JSON.stringify({ success: false, error: "Missing required information" }),
+        JSON.stringify({ success: false, error: "Missing bill code" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Validate billCode format
     if (!validateBillCode(billCode)) {
       console.log("[WARN] Invalid billCode format rejected");
       return new Response(
@@ -310,32 +461,31 @@ serve(async (req) => {
       );
     }
 
-    // Use verified user ID - prevents users from verifying payments for other users
     const userId = verifiedUserId || body.userId;
     if (!userId) {
-      console.log("[WARN] No user ID available for verification");
+      return new Response(
+        JSON.stringify({ success: false, error: "User authentication required" }),
+        { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
     }
 
-    // Validate plan is valid enum
-    if (!validatePlan(plan)) {
+    // Get static bill mapping to determine plan from billCode
+    const staticBillMapping = getStaticBillMapping();
+    let determinedPlan: 'basic' | 'expert' | null = staticBillMapping[billCode.toLowerCase()] || null;
+    
+    // Fallback to provided plan if valid
+    if (!determinedPlan && plan && validatePlan(plan)) {
+      determinedPlan = plan;
+    }
+
+    if (!determinedPlan) {
       return new Response(
-        JSON.stringify({ success: false, error: "Invalid plan specified" }),
+        JSON.stringify({ success: false, error: "Could not determine plan" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("[INFO] Verifying payment for bill, authenticated:", !!verifiedUserId);
-
-    // Verify payment status with ToyyibPay API
-    const secretKey = Deno.env.get("TOYYIBPAY_SECRET_KEY");
-    
-    if (!secretKey) {
-      console.error("[ERR_CONFIG] Payment verification configuration missing");
-      return new Response(
-        JSON.stringify({ success: false, error: "Verification service temporarily unavailable" }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    console.log(`[VERIFY] Verifying payment for billCode=${billCode}, plan=${determinedPlan}, user=${userId}`);
 
     // Call ToyyibPay API to get bill transactions
     const formData = new FormData();
@@ -343,21 +493,19 @@ serve(async (req) => {
 
     const verifyResponse = await fetch(
       "https://toyyibpay.com/index.php/api/getBillTransactions",
-      {
-        method: "POST",
-        body: formData,
-      }
+      { method: "POST", body: formData }
     );
 
     const transactions = await verifyResponse.json();
+    console.log("[VERIFY] ToyyibPay transactions:", JSON.stringify(transactions));
 
-    // Check if there's a successful transaction
+    // Find successful transaction
     const successfulTransaction = Array.isArray(transactions) 
       ? transactions.find((tx: { billpaymentStatus?: string }) => tx.billpaymentStatus === "1")
       : null;
 
     if (!successfulTransaction) {
-      console.log("[INFO] Payment verification pending");
+      console.log("[VERIFY] No successful payment found");
       return new Response(
         JSON.stringify({ 
           success: false, 
@@ -368,32 +516,49 @@ serve(async (req) => {
       );
     }
 
-    // Validate payment amount matches expected plan price
-    const paidAmount = parseFloat(successfulTransaction.billpaymentAmount || "0") * 100; // Convert to cents
-    const expectedAmount = EXPECTED_PLAN_PRICES[plan];
+    // Validate payment amount
+    const paidAmount = parseFloat(successfulTransaction.billpaymentAmount || "0") * 100;
+    const expectedAmount = EXPECTED_PLAN_PRICES[determinedPlan];
     
-    if (Math.abs(paidAmount - expectedAmount) > 1) { // Allow 1 cent tolerance for rounding
-      console.error("[WARN] Payment amount mismatch - expected:", expectedAmount, "got:", paidAmount);
+    if (Math.abs(paidAmount - expectedAmount) > 1) {
+      console.error("[VERIFY] Payment amount mismatch - expected:", expectedAmount, "got:", paidAmount);
       return new Response(
         JSON.stringify({ 
           success: false, 
           verified: false,
-          message: "Payment verification failed" 
+          message: "Payment amount does not match plan" 
         }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    console.log("[INFO] Payment verified successfully for user:", userId);
+    console.log("[VERIFY] Payment verified, updating profile...");
 
-    // Return success - Frontend will update Firebase
-    // Use the verified user ID to ensure the correct user gets the subscription
+    // Update Firestore profile
+    const updateSuccess = await updateFirestoreProfile(
+      userId, 
+      determinedPlan, 
+      successfulTransaction.billpaymentInvoiceNo || billCode
+    );
+
+    if (!updateSuccess) {
+      return new Response(
+        JSON.stringify({ 
+          success: false, 
+          verified: true,
+          message: "Payment verified but profile update failed" 
+        }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
         verified: true,
-        plan,
-        userId: verifiedUserId || userId, // Prefer verified ID
+        activated: true,
+        plan: determinedPlan,
+        userId,
         transactionId: successfulTransaction.billpaymentInvoiceNo,
         amount: successfulTransaction.billpaymentAmount,
         paidAt: successfulTransaction.billpaymentDate,
@@ -401,7 +566,7 @@ serve(async (req) => {
       { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   } catch (error) {
-    console.error("[ERR_INTERNAL] Payment verification error:", error);
+    console.error("[VERIFY] Error:", error);
     return new Response(
       JSON.stringify({ success: false, error: "Verification service temporarily unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }

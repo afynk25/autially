@@ -127,39 +127,36 @@ const Subscription: React.FC = () => {
         throw new Error('Failed to get authentication token');
       }
 
-      // Create dynamic bill via edge function
+      // Get payment URL from edge function (static bill)
       const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/toyyibpay-create-bill`,
+        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-payment-url`,
         {
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
             'Authorization': `Bearer ${idToken}`,
           },
-          body: JSON.stringify({
-            plan: planId,
-            returnUrl: `${window.location.origin}/payment-success`,
-          }),
+          body: JSON.stringify({ plan: planId }),
         }
       );
 
       const data = await response.json();
 
-      if (!response.ok) {
-        throw new Error(data.error || 'Gagal membuat bil pembayaran');
+      if (!response.ok || !data.success) {
+        throw new Error(data.error || (language === 'bm' 
+          ? 'Gagal mendapatkan pautan pembayaran' 
+          : 'Failed to get payment link'));
       }
 
-      if (data.success && data.paymentUrl) {
-        // Store plan info for payment success page
-        localStorage.setItem('selectedPlan', planId);
-        localStorage.setItem('paymentBillCode', data.billCode);
-        localStorage.setItem('paymentExternalRef', data.externalRef);
-        
-        // Redirect to ToyyibPay payment page
-        window.location.href = data.paymentUrl;
-      } else {
-        throw new Error(data.error || 'Gagal membuat bil pembayaran');
-      }
+      // Store plan info for payment success page
+      localStorage.setItem('selectedPlan', planId);
+      localStorage.setItem('paymentBillCode', data.billCode);
+      localStorage.setItem('paymentUserId', authUser.uid);
+      
+      console.log(`[Subscribe] Redirecting to static bill: ${data.billCode} for plan: ${planId}`);
+      
+      // Redirect to ToyyibPay payment page
+      window.location.href = data.paymentUrl;
     } catch (error) {
       console.error('Payment error:', error);
       toast({

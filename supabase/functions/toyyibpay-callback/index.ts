@@ -5,6 +5,24 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Static bill codes mapped to plans - fetched from environment
+// Format: TOYYIBPAY_BASIC_BILL_CODE = "abc123" -> bill "abc123" = basic plan
+function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
+  const basicBillCode = Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE");
+  const expertBillCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+  
+  const mapping: Record<string, 'basic' | 'expert'> = {};
+  
+  if (basicBillCode) {
+    mapping[basicBillCode.toLowerCase()] = 'basic';
+  }
+  if (expertBillCode) {
+    mapping[expertBillCode.toLowerCase()] = 'expert';
+  }
+  
+  return mapping;
+}
+
 // Plan configuration
 const PLAN_AMOUNTS: Record<number, 'basic' | 'expert'> = {
   1900: 'basic',  // RM19.00
@@ -54,7 +72,6 @@ async function updateFirestoreProfile(
     };
 
     // Use Firebase REST API with service account
-    // First, get an access token using the service account
     const accessToken = await getFirebaseAccessToken(serviceAccount);
     
     if (!accessToken) {
@@ -97,13 +114,7 @@ async function getFirebaseAccessToken(serviceAccount: {
     const now = Math.floor(Date.now() / 1000);
     const expiry = now + 3600; // 1 hour
 
-    // Create JWT header
-    const header = {
-      alg: "RS256",
-      typ: "JWT",
-    };
-
-    // Create JWT claims
+    const header = { alg: "RS256", typ: "JWT" };
     const claims = {
       iss: serviceAccount.client_email,
       sub: serviceAccount.client_email,
@@ -113,20 +124,13 @@ async function getFirebaseAccessToken(serviceAccount: {
       scope: "https://www.googleapis.com/auth/datastore",
     };
 
-    // Encode header and claims
     const encodedHeader = btoa(JSON.stringify(header))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
-    
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
     const encodedClaims = btoa(JSON.stringify(claims))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 
     const signatureInput = `${encodedHeader}.${encodedClaims}`;
 
-    // Import the private key and sign
     const privateKeyPem = serviceAccount.private_key;
     const pemContents = privateKeyPem
       .replace('-----BEGIN PRIVATE KEY-----', '')
@@ -150,18 +154,13 @@ async function getFirebaseAccessToken(serviceAccount: {
     );
 
     const signature = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
-      .replace(/\+/g, '-')
-      .replace(/\//g, '_')
-      .replace(/=/g, '');
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
 
     const jwt = `${signatureInput}.${signature}`;
 
-    // Exchange JWT for access token
     const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/x-www-form-urlencoded",
-      },
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
       body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
     });
 
@@ -177,19 +176,6 @@ async function getFirebaseAccessToken(serviceAccount: {
     console.error("[CALLBACK] Error getting access token:", error);
     return null;
   }
-}
-
-// Parse external reference to get user ID and plan
-function parseExternalRef(ref: string): { userId: string; plan: string } | null {
-  if (!ref) return null;
-  
-  const parts = ref.split('_');
-  if (parts.length < 2) return null;
-  
-  return {
-    userId: parts[0],
-    plan: parts[1],
-  };
 }
 
 serve(async (req) => {
@@ -212,43 +198,67 @@ serve(async (req) => {
     const status = formData.get("status") as string;
     const reason = formData.get("reason") as string;
     const amount = formData.get("amount") as string;
-    const orderRef = formData.get("order_id") || formData.get("billExternalReferenceNo");
+    const orderRef = formData.get("order_id") as string || formData.get("billExternalReferenceNo") as string;
     const transactionId = formData.get("transaction_id") as string || refNo;
+    const billEmail = formData.get("billEmail") as string || "";
 
-    console.log(`[CALLBACK] Received: status=${status}, billCode=${billCode}, amount=${amount}, orderRef=${orderRef}`);
+    console.log(`[CALLBACK] Received: status=${status}, billCode=${billCode}, amount=${amount}, orderRef=${orderRef}, email=${billEmail}`);
 
     // Status: 1 = Success, 2 = Pending, 3 = Failed
     if (status === "1") {
       console.log(`[CALLBACK] Payment SUCCESSFUL for billCode: ${billCode}`);
 
-      // Parse external reference to get user info
-      const parsedRef = parseExternalRef(orderRef as string);
+      // Get static bill mapping
+      const staticBillMapping = getStaticBillMapping();
       
-      if (!parsedRef || !parsedRef.userId) {
-        console.error("[CALLBACK] ERROR: Could not parse user from orderRef:", orderRef);
+      // Step 1: Determine plan from static bill code mapping
+      let determinedPlan: 'basic' | 'expert' | null = null;
+      
+      if (billCode) {
+        determinedPlan = staticBillMapping[billCode.toLowerCase()] || null;
+        if (determinedPlan) {
+          console.log(`[CALLBACK] Plan determined from static bill code: ${determinedPlan}`);
+        }
+      }
+      
+      // Step 2: Fallback - determine plan from amount
+      if (!determinedPlan) {
+        const amountCents = Math.round(parseFloat(amount || "0") * 100);
+        determinedPlan = PLAN_AMOUNTS[amountCents] || null;
+        if (determinedPlan) {
+          console.log(`[CALLBACK] Plan determined from amount ${amountCents}: ${determinedPlan}`);
+        }
+      }
+
+      if (!determinedPlan) {
+        console.error(`[CALLBACK] ERROR: Could not determine plan from billCode=${billCode} or amount=${amount}`);
         return new Response(
-          JSON.stringify({ success: false, error: "Invalid order reference" }),
+          JSON.stringify({ success: false, error: "Could not determine plan" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      const { userId, plan: planFromRef } = parsedRef;
-
-      // Determine plan from amount (more reliable) or from reference
-      const amountCents = Math.round(parseFloat(amount || "0") * 100);
-      let determinedPlan = PLAN_AMOUNTS[amountCents];
+      // Step 3: Get user ID from order reference (format: userId or userId_plan_timestamp)
+      let userId: string | null = null;
       
-      // Fallback to plan from reference if amount doesn't match
-      if (!determinedPlan && (planFromRef === 'basic' || planFromRef === 'expert')) {
-        determinedPlan = planFromRef as 'basic' | 'expert';
-        console.log(`[CALLBACK] Using plan from reference: ${determinedPlan}`);
+      if (orderRef) {
+        // Try to parse as userId_plan_timestamp or just userId
+        const parts = orderRef.split('_');
+        userId = parts[0] || null;
       }
 
-      if (!determinedPlan) {
-        console.error(`[CALLBACK] ERROR: Unknown amount ${amount} (${amountCents} cents)`);
+      if (!userId) {
+        console.error("[CALLBACK] ERROR: No user ID in order reference:", orderRef);
+        // For static bills, we can't auto-activate without user ID
+        // The verify-payment endpoint will handle this as fallback
         return new Response(
-          JSON.stringify({ success: false, error: "Unknown payment amount" }),
-          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          JSON.stringify({ 
+            success: true, 
+            warning: "Payment received but no user ID - requires manual verification",
+            billCode,
+            plan: determinedPlan,
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
@@ -270,12 +280,10 @@ serve(async (req) => {
         );
       } else {
         console.error(`[CALLBACK] ERROR: Failed to update profile for user ${userId}`);
-        // Still return success to ToyyibPay but log the error
-        // We should implement retry mechanism or manual intervention
         return new Response(
           JSON.stringify({ 
             success: true, 
-            warning: "Payment received but profile update failed",
+            warning: "Payment received but profile update failed - requires manual verification",
             userId,
             plan: determinedPlan,
           }),

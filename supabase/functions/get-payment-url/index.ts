@@ -5,36 +5,29 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
-// Firebase token verification types
+// Firebase types
 interface FirebaseServiceAccount {
-  type: string;
   project_id: string;
-  private_key_id: string;
   private_key: string;
   client_email: string;
-  client_id: string;
 }
 
 interface FirebaseTokenPayload {
   sub: string;
   email?: string;
-  name?: string;
   iat: number;
   exp: number;
   aud: string;
   iss: string;
 }
 
-// Base64URL decode helper
+// Base64URL helpers
 function base64UrlDecode(str: string): string {
   str = str.replace(/-/g, '+').replace(/_/g, '/');
-  while (str.length % 4) {
-    str += '=';
-  }
+  while (str.length % 4) str += '=';
   return atob(str);
 }
 
-// Base64URL decode to Uint8Array for signature verification
 function base64UrlToUint8Array(str: string): Uint8Array {
   const base64 = str.replace(/-/g, '+').replace(/_/g, '/');
   const padded = base64 + '='.repeat((4 - base64.length % 4) % 4);
@@ -50,7 +43,6 @@ function base64UrlToUint8Array(str: string): Uint8Array {
 let cachedPublicKeys: Record<string, CryptoKey> | null = null;
 let keyCacheExpiry = 0;
 
-// Fetch and parse Google's public keys
 async function getGooglePublicKeys(): Promise<Record<string, CryptoKey>> {
   const now = Date.now();
   if (cachedPublicKeys && now < keyCacheExpiry) {
@@ -167,7 +159,7 @@ function getLength(data: Uint8Array, offset: number): number {
   return length;
 }
 
-// Verify Firebase ID token with full RSA signature verification
+// Verify Firebase ID token
 async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayload | null> {
   try {
     const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
@@ -244,7 +236,6 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
       return null;
     }
     
-    console.log("[AUTH] Token verified for user:", payload.sub);
     return payload;
   } catch (error) {
     console.error("[AUTH] Token verification failed:", error);
@@ -252,41 +243,17 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
-interface BillRequest {
-  plan: 'basic' | 'expert';
-  returnUrl: string;
-}
-
-const PLAN_PRICES = {
-  basic: 1900, // RM19.00 in cents
-  expert: 3900, // RM39.00 in cents
-};
-
-const PLAN_NAMES = {
-  basic: 'Mimi Basic - 30 Hari',
-  expert: 'Mimi Expert - 30 Hari',
-};
-// ToyyibPay API URLs - Production
-const TOYYIBPAY_API_URL = "https://toyyibpay.com/index.php/api/createBill";
-const TOYYIBPAY_PAYMENT_URL = "https://toyyibpay.com";
-
 serve(async (req) => {
-  // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
   }
 
-  const timestamp = new Date().toISOString();
-  console.log(`[${timestamp}] [CREATE-BILL] Request received`);
-
   try {
-    // WAJIB: Extract and verify Firebase ID token
+    // Verify user is authenticated
     const authHeader = req.headers.get("authorization");
-    
     if (!authHeader?.startsWith("Bearer ")) {
-      console.log("[CREATE-BILL] ERROR: No authorization header");
       return new Response(
-        JSON.stringify({ error: "Sila log masuk untuk meneruskan pembayaran" }),
+        JSON.stringify({ success: false, error: "Authentication required" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
@@ -295,126 +262,54 @@ serve(async (req) => {
     const payload = await verifyFirebaseToken(token);
     
     if (!payload) {
-      console.log("[CREATE-BILL] ERROR: Invalid or expired token");
       return new Response(
-        JSON.stringify({ error: "Sesi tamat tempoh. Sila log masuk semula." }),
+        JSON.stringify({ success: false, error: "Invalid authentication" }),
         { status: 401, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // WAJIB: User mesti ada email
-    if (!payload.email) {
-      console.log("[CREATE-BILL] ERROR: User has no email");
-      return new Response(
-        JSON.stringify({ error: "Akaun anda tiada email. Sila kemaskini profil." }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     const userId = payload.sub;
-    const userEmail = payload.email;
-    const userName = payload.name || payload.email;
-
-    console.log(`[CREATE-BILL] Authenticated user: ${userId}, email: ${userEmail}`);
-
     const body = await req.json();
-    const { plan, returnUrl } = body as BillRequest;
+    const { plan } = body;
 
-    // Validate plan
-    if (!plan || !['basic', 'expert'].includes(plan)) {
-      console.log("[CREATE-BILL] ERROR: Invalid plan:", plan);
+    if (plan !== 'basic' && plan !== 'expert') {
       return new Response(
-        JSON.stringify({ error: "Pelan tidak sah" }),
+        JSON.stringify({ success: false, error: "Invalid plan" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // Validate return URL
-    if (!returnUrl) {
-      console.log("[CREATE-BILL] ERROR: Missing return URL");
-      return new Response(
-        JSON.stringify({ error: "URL kembali tidak sah" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
+    // Get the static bill code for this plan
+    const billCode = plan === 'basic' 
+      ? Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE")
+      : Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
 
-    const TOYYIBPAY_SECRET_KEY = Deno.env.get("TOYYIBPAY_SECRET_KEY");
-    const TOYYIBPAY_CATEGORY_CODE = Deno.env.get("TOYYIBPAY_CATEGORY_CODE");
-    const SUPABASE_URL = Deno.env.get("SUPABASE_URL");
-
-    if (!TOYYIBPAY_SECRET_KEY || !TOYYIBPAY_CATEGORY_CODE) {
-      console.error("[CREATE-BILL] ERROR: Payment gateway not configured");
+    if (!billCode) {
+      console.error(`[GET-PAYMENT-URL] Bill code not configured for plan: ${plan}`);
       return new Response(
-        JSON.stringify({ error: "Sistem pembayaran tidak tersedia buat sementara" }),
+        JSON.stringify({ success: false, error: "Payment configuration error" }),
         { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
-    // PENTING: reference_no = userId untuk callback boleh identify user
-    // billExternalReferenceNo format: userId_plan_timestamp
-    const externalRef = `${userId}_${plan}_${Date.now()}`;
+    // Generate payment URL
+    const paymentUrl = `https://toyyibpay.com/${billCode}`;
 
-    // Prepare bill data for ToyyibPay
-    const billData = new FormData();
-    billData.append("userSecretKey", TOYYIBPAY_SECRET_KEY);
-    billData.append("categoryCode", TOYYIBPAY_CATEGORY_CODE);
-    billData.append("billName", PLAN_NAMES[plan]);
-    billData.append("billDescription", `Langganan ${PLAN_NAMES[plan]} untuk AutiAlly`);
-    billData.append("billPriceSetting", "1"); // Fixed price - user cannot change
-    billData.append("billPayorInfo", "0"); // Do not ask for payer info - use user's email
-    billData.append("billAmount", String(PLAN_PRICES[plan])); // Amount in cents
-    billData.append("billReturnUrl", returnUrl);
-    billData.append("billCallbackUrl", `${SUPABASE_URL}/functions/v1/toyyibpay-callback`);
-    billData.append("billExternalReferenceNo", externalRef);
-    // WAJIB: Guna email dari auth - user tidak boleh ubah
-    billData.append("billTo", userName);
-    billData.append("billEmail", userEmail);
-    billData.append("billPhone", ""); // Optional
-    billData.append("billSplitPayment", "0");
-    billData.append("billSplitPaymentArgs", "");
-    billData.append("billPaymentChannel", "0"); // All channels (FPX)
-    billData.append("billContentEmail", `Terima kasih kerana melanggan ${PLAN_NAMES[plan]}! Akaun anda akan diaktifkan secara automatik selepas pembayaran berjaya.`);
-    billData.append("billChargeToCustomer", "1"); // FPX fee charged to customer
-    billData.append("billExpiryDays", "1"); // Bill expires in 1 day
+    console.log(`[GET-PAYMENT-URL] Generated URL for user=${userId}, plan=${plan}`);
 
-    console.log(`[CREATE-BILL] Creating bill: plan=${plan}, amount=${PLAN_PRICES[plan]}, ref=${externalRef}`);
-
-    // Create bill via ToyyibPay API
-    const response = await fetch(TOYYIBPAY_API_URL, {
-      method: "POST",
-      body: billData,
-    });
-
-    const result = await response.json();
-    console.log("[CREATE-BILL] ToyyibPay response:", JSON.stringify(result));
-
-    if (result && result[0] && result[0].BillCode) {
-      const billCode = result[0].BillCode;
-      const paymentUrl = `${TOYYIBPAY_PAYMENT_URL}/${billCode}`;
-
-      console.log(`[CREATE-BILL] SUCCESS: Bill created - billCode=${billCode}, user=${userId}`);
-
-      return new Response(
-        JSON.stringify({ 
-          success: true, 
-          billCode,
-          paymentUrl,
-          plan,
-          externalRef,
-        }),
-        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    } else {
-      console.error("[CREATE-BILL] ERROR: Failed to create bill:", JSON.stringify(result));
-      return new Response(
-        JSON.stringify({ error: "Gagal membuat bil pembayaran. Sila cuba lagi." }),
-        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-  } catch (error) {
-    console.error("[CREATE-BILL] ERROR:", error);
     return new Response(
-      JSON.stringify({ error: "Sistem pembayaran tidak tersedia buat sementara" }),
+      JSON.stringify({ 
+        success: true, 
+        paymentUrl,
+        billCode,
+        plan,
+      }),
+      { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+    );
+  } catch (error) {
+    console.error("[GET-PAYMENT-URL] Error:", error);
+    return new Response(
+      JSON.stringify({ success: false, error: "Service temporarily unavailable" }),
       { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
     );
   }
