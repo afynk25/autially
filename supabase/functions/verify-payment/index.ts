@@ -275,71 +275,6 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
-// Update Firestore profile
-async function updateFirestoreProfile(
-  userId: string, 
-  plan: 'basic' | 'expert',
-  transactionId: string
-): Promise<boolean> {
-  const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
-  if (!serviceAccountJson) {
-    console.error("[VERIFY] FIREBASE_SERVICE_ACCOUNT not configured");
-    return false;
-  }
-
-  try {
-    const serviceAccount = JSON.parse(serviceAccountJson);
-    const projectId = serviceAccount.project_id;
-
-    const now = new Date();
-    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
-    const maxCredits = PLAN_CREDITS[plan];
-
-    const updateData = {
-      fields: {
-        subscription: { stringValue: plan },
-        subscriptionStartDate: { timestampValue: now.toISOString() },
-        subscriptionEndDate: { timestampValue: endDate.toISOString() },
-        dailyCredits: { integerValue: maxCredits.toString() },
-        maxDailyCredits: { integerValue: maxCredits.toString() },
-        lastCreditReset: { timestampValue: now.toISOString() },
-        lastPaymentTransactionId: { stringValue: transactionId },
-        lastPaymentDate: { timestampValue: now.toISOString() },
-        updatedAt: { timestampValue: now.toISOString() },
-      }
-    };
-
-    const accessToken = await getFirebaseAccessToken(serviceAccount);
-    if (!accessToken) {
-      console.error("[VERIFY] Failed to get Firebase access token");
-      return false;
-    }
-
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
-
-    const response = await fetch(firestoreUrl, {
-      method: "PATCH",
-      headers: {
-        "Authorization": `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(updateData),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("[VERIFY] Firestore update failed:", response.status, errorText);
-      return false;
-    }
-
-    console.log(`[VERIFY] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
-    return true;
-  } catch (error) {
-    console.error("[VERIFY] Error updating Firestore:", error);
-    return false;
-  }
-}
-
 async function getFirebaseAccessToken(serviceAccount: {
   client_email: string;
   private_key: string;
@@ -411,6 +346,139 @@ async function getFirebaseAccessToken(serviceAccount: {
   }
 }
 
+// Get pending payment for user
+async function getPendingPayment(
+  userId: string,
+  projectId: string,
+  accessToken: string
+): Promise<{ plan: 'basic' | 'expert'; billCode: string; status: string } | null> {
+  try {
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/pending_payments/${userId}`;
+
+    const response = await fetch(firestoreUrl, {
+      method: "GET",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+    });
+
+    if (!response.ok) {
+      if (response.status === 404) {
+        console.log("[VERIFY] No pending payment found for user:", userId);
+        return null;
+      }
+      const errorText = await response.text();
+      console.error("[VERIFY] Failed to get pending payment:", response.status, errorText);
+      return null;
+    }
+
+    const doc = await response.json();
+    const fields = doc.fields;
+    
+    const plan = fields?.plan?.stringValue as 'basic' | 'expert';
+    const billCode = fields?.billCode?.stringValue;
+    const status = fields?.status?.stringValue || "pending";
+    
+    if (plan && billCode) {
+      return { plan, billCode, status };
+    }
+    
+    return null;
+  } catch (error) {
+    console.error("[VERIFY] Error getting pending payment:", error);
+    return null;
+  }
+}
+
+// Mark pending payment as completed
+async function markPaymentCompleted(
+  userId: string,
+  projectId: string,
+  accessToken: string,
+  transactionId: string
+): Promise<boolean> {
+  try {
+    const now = new Date().toISOString();
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/pending_payments/${userId}?updateMask.fieldPaths=status&updateMask.fieldPaths=completedAt&updateMask.fieldPaths=transactionId&updateMask.fieldPaths=updatedAt`;
+
+    const updateData = {
+      fields: {
+        status: { stringValue: "completed" },
+        completedAt: { timestampValue: now },
+        transactionId: { stringValue: transactionId },
+        updatedAt: { timestampValue: now },
+      }
+    };
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    return response.ok;
+  } catch (error) {
+    console.error("[VERIFY] Error marking payment completed:", error);
+    return false;
+  }
+}
+
+// Update Firestore profile
+async function updateFirestoreProfile(
+  userId: string, 
+  plan: 'basic' | 'expert',
+  transactionId: string,
+  projectId: string,
+  accessToken: string
+): Promise<boolean> {
+  try {
+    const now = new Date();
+    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000);
+    const maxCredits = PLAN_CREDITS[plan];
+
+    const updateData = {
+      fields: {
+        subscription: { stringValue: plan },
+        subscriptionStartDate: { timestampValue: now.toISOString() },
+        subscriptionEndDate: { timestampValue: endDate.toISOString() },
+        dailyCredits: { integerValue: maxCredits.toString() },
+        maxDailyCredits: { integerValue: maxCredits.toString() },
+        lastCreditReset: { timestampValue: now.toISOString() },
+        lastPaymentTransactionId: { stringValue: transactionId },
+        lastPaymentDate: { timestampValue: now.toISOString() },
+        updatedAt: { timestampValue: now.toISOString() },
+      }
+    };
+
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[VERIFY] Firestore update failed:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[VERIFY] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
+    return true;
+  } catch (error) {
+    console.error("[VERIFY] Error updating Firestore:", error);
+    return false;
+  }
+}
+
 // Validation helpers
 const BILL_CODE_REGEX = /^[a-zA-Z0-9]{6,32}$/;
 
@@ -446,21 +514,6 @@ serve(async (req) => {
     const body = await req.json();
     const { billCode, plan } = body;
 
-    if (!billCode) {
-      return new Response(
-        JSON.stringify({ success: false, error: "Missing bill code" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
-    if (!validateBillCode(billCode)) {
-      console.log("[WARN] Invalid billCode format rejected");
-      return new Response(
-        JSON.stringify({ success: false, error: "Invalid request format" }),
-        { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-      );
-    }
-
     const userId = verifiedUserId || body.userId;
     if (!userId) {
       return new Response(
@@ -469,13 +522,86 @@ serve(async (req) => {
       );
     }
 
-    // Get static bill mapping to determine plan from billCode
-    const staticBillMapping = getStaticBillMapping();
-    let determinedPlan: 'basic' | 'expert' | null = staticBillMapping[billCode.toLowerCase()] || null;
+    // Get Firebase service account
+    const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!serviceAccountJson) {
+      console.error("[VERIFY] FIREBASE_SERVICE_ACCOUNT not configured");
+      return new Response(
+        JSON.stringify({ success: false, error: "Server configuration error" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const serviceAccount = JSON.parse(serviceAccountJson);
+    const projectId = serviceAccount.project_id;
+
+    // Get access token
+    const accessToken = await getFirebaseAccessToken(serviceAccount);
+    if (!accessToken) {
+      console.error("[VERIFY] Failed to get Firebase access token");
+      return new Response(
+        JSON.stringify({ success: false, error: "Authentication error" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    // STEP 1: Check for pending payment record (created by get-payment-url)
+    const pendingPayment = await getPendingPayment(userId, projectId, accessToken);
     
-    // Fallback to provided plan if valid
-    if (!determinedPlan && plan && validatePlan(plan)) {
-      determinedPlan = plan;
+    let effectiveBillCode = billCode;
+    let determinedPlan: 'basic' | 'expert' | null = null;
+
+    if (pendingPayment) {
+      console.log(`[VERIFY] Found pending payment: plan=${pendingPayment.plan}, billCode=${pendingPayment.billCode}, status=${pendingPayment.status}`);
+      
+      // If already completed, check if it was this user's payment
+      if (pendingPayment.status === "completed") {
+        console.log("[VERIFY] Payment already completed for this user");
+        return new Response(
+          JSON.stringify({
+            success: true,
+            verified: true,
+            activated: true,
+            plan: pendingPayment.plan,
+            userId,
+            message: "Subscription already active"
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      effectiveBillCode = pendingPayment.billCode;
+      determinedPlan = pendingPayment.plan;
+    } else {
+      // No pending payment - try to use provided billCode and plan
+      if (!billCode) {
+        console.log("[VERIFY] No pending payment and no billCode provided");
+        return new Response(
+          JSON.stringify({ 
+            success: false, 
+            verified: false,
+            message: "No payment record found" 
+          }),
+          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      if (!validateBillCode(billCode)) {
+        console.log("[WARN] Invalid billCode format rejected");
+        return new Response(
+          JSON.stringify({ success: false, error: "Invalid request format" }),
+          { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // Determine plan from static bill mapping
+      const staticBillMapping = getStaticBillMapping();
+      determinedPlan = staticBillMapping[billCode.toLowerCase()] || null;
+      
+      // Fallback to provided plan if valid
+      if (!determinedPlan && plan && validatePlan(plan)) {
+        determinedPlan = plan;
+      }
     }
 
     if (!determinedPlan) {
@@ -485,11 +611,11 @@ serve(async (req) => {
       );
     }
 
-    console.log(`[VERIFY] Verifying payment for billCode=${billCode}, plan=${determinedPlan}, user=${userId}`);
+    console.log(`[VERIFY] Verifying payment for billCode=${effectiveBillCode}, plan=${determinedPlan}, user=${userId}`);
 
-    // Call ToyyibPay API to get bill transactions
+    // STEP 2: Call ToyyibPay API to verify payment
     const formData = new FormData();
-    formData.append("billCode", billCode);
+    formData.append("billCode", effectiveBillCode);
 
     const verifyResponse = await fetch(
       "https://toyyibpay.com/index.php/api/getBillTransactions",
@@ -505,12 +631,13 @@ serve(async (req) => {
       : null;
 
     if (!successfulTransaction) {
-      console.log("[VERIFY] No successful payment found");
+      console.log("[VERIFY] No successful payment found yet");
       return new Response(
         JSON.stringify({ 
           success: false, 
           verified: false,
-          message: "Payment not verified or still pending" 
+          pending: true,
+          message: "Payment not verified or still processing" 
         }),
         { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
@@ -532,13 +659,16 @@ serve(async (req) => {
       );
     }
 
+    const transactionId = successfulTransaction.billpaymentInvoiceNo || effectiveBillCode;
     console.log("[VERIFY] Payment verified, updating profile...");
 
-    // Update Firestore profile
+    // STEP 3: Update Firestore profile (IDEMPOTENT)
     const updateSuccess = await updateFirestoreProfile(
       userId, 
       determinedPlan, 
-      successfulTransaction.billpaymentInvoiceNo || billCode
+      transactionId,
+      projectId,
+      accessToken
     );
 
     if (!updateSuccess) {
@@ -552,6 +682,11 @@ serve(async (req) => {
       );
     }
 
+    // STEP 4: Mark pending payment as completed
+    if (pendingPayment) {
+      await markPaymentCompleted(userId, projectId, accessToken, transactionId);
+    }
+
     return new Response(
       JSON.stringify({
         success: true,
@@ -559,7 +694,7 @@ serve(async (req) => {
         activated: true,
         plan: determinedPlan,
         userId,
-        transactionId: successfulTransaction.billpaymentInvoiceNo,
+        transactionId,
         amount: successfulTransaction.billpaymentAmount,
         paidAt: successfulTransaction.billpaymentDate,
       }),

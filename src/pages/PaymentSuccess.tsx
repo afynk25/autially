@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { CheckCircle, AlertCircle, Loader2, Home, RefreshCw, Crown, Zap } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,54 +40,39 @@ const PaymentSuccess: React.FC = () => {
   const { profile, reloadProfile, updateSubscription } = useFirestoreProfile();
   const { toast } = useToast();
 
-  const [checking, setChecking] = useState(true);
-  const [activated, setActivated] = useState(false);
+  const [status, setStatus] = useState<'checking' | 'processing' | 'success' | 'error'>('checking');
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [manualChecking, setManualChecking] = useState(false);
   const [selectedPlan, setSelectedPlan] = useState<'basic' | 'expert' | null>(null);
+
+  // Use ref to prevent duplicate verification calls
+  const verificationAttempted = useRef(false);
 
   const maxRetries = 5;
   const retryInterval = 3000;
 
   // Get plan from URL params or localStorage
   useEffect(() => {
-    const planParam = searchParams.get('plan');
-    const orderRef = searchParams.get('order_id');
     const storedPlan = localStorage.getItem('selectedPlan');
     
-    // Try order_id first (format: userId_plan_timestamp)
-    if (orderRef) {
-      const parts = orderRef.split('_');
-      if (parts.length >= 2 && (parts[1] === 'basic' || parts[1] === 'expert')) {
-        setSelectedPlan(parts[1] as 'basic' | 'expert');
-        return;
-      }
-    }
-    
-    if (planParam === 'basic' || planParam === 'expert') {
-      setSelectedPlan(planParam);
-    } else if (storedPlan === 'basic' || storedPlan === 'expert') {
+    if (storedPlan === 'basic' || storedPlan === 'expert') {
       setSelectedPlan(storedPlan as 'basic' | 'expert');
     }
   }, [searchParams]);
 
-  // Verify payment with backend and update subscription
-  const verifyAndActivate = useCallback(async (): Promise<boolean> => {
-    if (!authUser || !selectedPlan) return false;
+  // Verify payment with backend
+  const verifyPayment = useCallback(async (): Promise<{ verified: boolean; activated: boolean }> => {
+    if (!authUser) return { verified: false, activated: false };
 
-    const billCode = searchParams.get('billcode') || localStorage.getItem('paymentBillCode');
+    const billCode = localStorage.getItem('paymentBillCode');
+    const plan = selectedPlan || localStorage.getItem('selectedPlan');
     
-    if (!billCode) {
-      console.log('[PaymentSuccess] No billCode found');
-      return false;
-    }
-
     try {
       const idToken = await auth.currentUser?.getIdToken(true);
-      if (!idToken) return false;
+      if (!idToken) return { verified: false, activated: false };
 
-      console.log('[PaymentSuccess] Verifying payment with backend...');
+      console.log('[PaymentSuccess] Verifying payment...');
       
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/verify-payment`,
@@ -99,7 +84,7 @@ const PaymentSuccess: React.FC = () => {
           },
           body: JSON.stringify({
             billCode,
-            plan: selectedPlan,
+            plan,
             userId: authUser.uid,
           }),
         }
@@ -108,93 +93,104 @@ const PaymentSuccess: React.FC = () => {
       const result = await response.json();
       console.log('[PaymentSuccess] Verification result:', result);
 
-      if (result.success && result.verified) {
-        // Payment confirmed - update subscription locally
-        const success = await updateSubscription(selectedPlan);
-        if (success) {
-          console.log('[PaymentSuccess] Subscription activated successfully');
-          return true;
-        }
+      if (result.success && result.verified && result.activated) {
+        return { verified: true, activated: true };
+      }
+      
+      if (result.pending) {
+        return { verified: false, activated: false };
       }
 
-      return false;
+      return { verified: result.verified || false, activated: result.activated || false };
     } catch (err) {
       console.error('[PaymentSuccess] Verification error:', err);
-      return false;
+      return { verified: false, activated: false };
     }
-  }, [authUser, selectedPlan, searchParams, updateSubscription]);
+  }, [authUser, selectedPlan]);
 
-  // Check if subscription is already active (callback might have processed it)
-  const checkPaymentStatus = useCallback(async () => {
-    if (!authUser) return;
-
+  // Main verification flow
+  const runVerification = useCallback(async () => {
+    if (!authUser || verificationAttempted.current) return;
+    
     try {
-      // First, reload profile to check if callback already updated subscription
+      // First reload profile to check if callback already updated subscription
       await reloadProfile();
       
-      // Give time for profile to update
-      await new Promise(resolve => setTimeout(resolve, 500));
-      
-      // Check if subscription is already active
-      if (profile.subscription === selectedPlan && selectedPlan) {
-        console.log('[PaymentSuccess] Subscription already active from callback');
-        setActivated(true);
-        setChecking(false);
+      // Check if subscription is already active (callback processed it)
+      if (profile.subscription === 'basic' || profile.subscription === 'expert') {
+        console.log('[PaymentSuccess] Subscription already active:', profile.subscription);
+        setSelectedPlan(profile.subscription);
+        setStatus('success');
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
-        localStorage.removeItem('paymentExternalRef');
+        localStorage.removeItem('paymentUserId');
         return;
       }
 
-      // If not yet updated, try direct verification
+      setStatus('processing');
+      
+      // Try verification with backend
+      const { verified, activated } = await verifyPayment();
+
+      if (activated) {
+        // Reload profile to get updated data
+        await reloadProfile();
+        setStatus('success');
+        localStorage.removeItem('selectedPlan');
+        localStorage.removeItem('paymentBillCode');
+        localStorage.removeItem('paymentUserId');
+        return;
+      }
+
+      // If not verified yet, schedule retry
       if (retryCount < maxRetries) {
-        const verified = await verifyAndActivate();
-        
-        if (verified) {
-          setActivated(true);
-          setChecking(false);
-          localStorage.removeItem('selectedPlan');
-          localStorage.removeItem('paymentBillCode');
-          localStorage.removeItem('paymentExternalRef');
-        } else {
-          // Schedule retry
-          setRetryCount(prev => prev + 1);
-        }
+        setRetryCount(prev => prev + 1);
       } else {
-        // Max retries reached
+        // Max retries reached - show manual check option
         setError(language === 'bm' 
-          ? 'Tidak dapat mengesahkan pembayaran. Sila tekan butang di bawah untuk cuba lagi.'
-          : 'Could not verify payment. Please click the button below to try again.');
-        setChecking(false);
+          ? 'Pengesahan mengambil masa lebih lama. Sila tekan butang di bawah untuk semak.'
+          : 'Verification is taking longer. Please click below to check.');
+        setStatus('error');
       }
     } catch (err) {
-      console.error('[PaymentSuccess] Check error:', err);
-      setRetryCount(prev => prev + 1);
+      console.error('[PaymentSuccess] Error:', err);
+      if (retryCount < maxRetries) {
+        setRetryCount(prev => prev + 1);
+      } else {
+        setError(language === 'bm' 
+          ? 'Ralat semasa mengesahkan. Sila cuba lagi.'
+          : 'Error during verification. Please try again.');
+        setStatus('error');
+      }
     }
-  }, [authUser, profile.subscription, selectedPlan, retryCount, reloadProfile, verifyAndActivate, language]);
+  }, [authUser, profile.subscription, retryCount, reloadProfile, verifyPayment, language]);
 
   // Initial check and retries
   useEffect(() => {
-    if (!checking || activated) return;
+    if (status !== 'checking' && status !== 'processing') return;
+    if (!authUser) return;
     
     const timer = setTimeout(() => {
-      checkPaymentStatus();
-    }, retryCount === 0 ? 1000 : retryInterval);
+      runVerification();
+    }, retryCount === 0 ? 1500 : retryInterval);
 
     return () => clearTimeout(timer);
-  }, [retryCount, checking, activated, checkPaymentStatus]);
+  }, [retryCount, status, authUser, runVerification]);
 
-  // Manual check button - FAILSAFE
+  // Manual check button
   const handleManualCheck = async () => {
     setManualChecking(true);
     setError(null);
+    verificationAttempted.current = false;
 
     try {
+      // Reload profile first
       await reloadProfile();
       
       // Check if now active
-      if (profile.subscription === selectedPlan && selectedPlan) {
-        setActivated(true);
+      if (profile.subscription === 'basic' || profile.subscription === 'expert') {
+        setSelectedPlan(profile.subscription);
+        setStatus('success');
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',
           description: language === 'bm' 
@@ -203,15 +199,16 @@ const PaymentSuccess: React.FC = () => {
         });
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
-        localStorage.removeItem('paymentExternalRef');
+        localStorage.removeItem('paymentUserId');
         return;
       }
 
       // Try direct verification
-      const verified = await verifyAndActivate();
+      const { verified, activated } = await verifyPayment();
       
-      if (verified) {
-        setActivated(true);
+      if (activated) {
+        await reloadProfile();
+        setStatus('success');
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',
           description: language === 'bm' 
@@ -220,17 +217,19 @@ const PaymentSuccess: React.FC = () => {
         });
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
-        localStorage.removeItem('paymentExternalRef');
+        localStorage.removeItem('paymentUserId');
       } else {
         setError(language === 'bm' 
-          ? 'Pembayaran belum dapat disahkan. Jika sudah membayar, sila tunggu beberapa minit dan cuba lagi.'
-          : 'Payment could not be verified yet. If you have paid, please wait a few minutes and try again.');
+          ? 'Pembayaran masih diproses. Jika sudah membayar, tunggu 1-2 minit dan cuba lagi.'
+          : 'Payment still processing. If paid, wait 1-2 minutes and try again.');
+        setStatus('error');
       }
     } catch (err) {
       console.error('[PaymentSuccess] Manual check error:', err);
       setError(language === 'bm' 
         ? 'Ralat semasa menyemak. Sila cuba lagi.'
         : 'Error while checking. Please try again.');
+      setStatus('error');
     } finally {
       setManualChecking(false);
     }
@@ -239,20 +238,22 @@ const PaymentSuccess: React.FC = () => {
   const planInfo = selectedPlan ? PLAN_DETAILS[selectedPlan] : null;
   const PlanIcon = planInfo?.icon || Zap;
 
-  // Auto-redirect to home after 5 seconds if activated
+  // Auto-redirect to home after 5 seconds if success
   useEffect(() => {
-    if (activated) {
+    if (status === 'success') {
       const timer = setTimeout(() => {
         navigate('/');
       }, 5000);
       return () => clearTimeout(timer);
     }
-  }, [activated, navigate]);
+  }, [status, navigate]);
+
+  const isLoading = status === 'checking' || status === 'processing';
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12 bg-background animate-fade-in">
       {/* Loading State */}
-      {checking && !activated && !error && (
+      {isLoading && (
         <div className="text-center space-y-6">
           <div className="relative">
             <MimiAvatar size="xl" mood="thinking" animated />
@@ -263,12 +264,15 @@ const PaymentSuccess: React.FC = () => {
           
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-foreground">
-              {language === 'bm' ? 'Mengesahkan Pembayaran...' : 'Verifying Payment...'}
+              {status === 'checking' 
+                ? (language === 'bm' ? 'Menyemak Pembayaran...' : 'Checking Payment...')
+                : (language === 'bm' ? 'Mengaktifkan Langganan...' : 'Activating Subscription...')
+              }
             </h1>
             <p className="text-sm text-muted-foreground">
               {language === 'bm' 
-                ? `Sila tunggu sebentar (Percubaan ${retryCount + 1}/${maxRetries + 1})`
-                : `Please wait a moment (Attempt ${retryCount + 1}/${maxRetries + 1})`}
+                ? `Sila tunggu sebentar (${retryCount + 1}/${maxRetries + 1})`
+                : `Please wait a moment (${retryCount + 1}/${maxRetries + 1})`}
             </p>
           </div>
 
@@ -278,11 +282,17 @@ const PaymentSuccess: React.FC = () => {
               style={{ width: `${((retryCount + 1) / (maxRetries + 1)) * 100}%` }}
             />
           </div>
+
+          <p className="text-xs text-muted-foreground max-w-xs mx-auto">
+            {language === 'bm' 
+              ? 'Pembayaran sedang diproses. Ini mungkin mengambil sedikit masa.'
+              : 'Payment is being processed. This may take a moment.'}
+          </p>
         </div>
       )}
 
-      {/* Error State - FAILSAFE UI */}
-      {error && !activated && (
+      {/* Error State */}
+      {status === 'error' && (
         <div className="text-center space-y-6 max-w-sm">
           <div className="relative">
             <MimiAvatar size="xl" mood="thinking" />
@@ -293,7 +303,7 @@ const PaymentSuccess: React.FC = () => {
 
           <div className="space-y-2">
             <h1 className="text-xl font-bold text-foreground">
-              {language === 'bm' ? 'Perlu Pengesahan' : 'Verification Needed'}
+              {language === 'bm' ? 'Sedang Diproses' : 'Still Processing'}
             </h1>
             <p className="text-sm text-muted-foreground">
               {error}
@@ -301,7 +311,6 @@ const PaymentSuccess: React.FC = () => {
           </div>
 
           <div className="space-y-3">
-            {/* SEMAK STATUS PEMBAYARAN - Manual check button */}
             <Button 
               onClick={handleManualCheck} 
               disabled={manualChecking}
@@ -332,14 +341,14 @@ const PaymentSuccess: React.FC = () => {
 
           <p className="text-xs text-muted-foreground">
             {language === 'bm' 
-              ? 'Jika masalah berterusan, sila hubungi sokongan.'
-              : 'If the problem persists, please contact support.'}
+              ? 'Langganan akan diaktifkan secara automatik selepas pembayaran berjaya.'
+              : 'Subscription will activate automatically after successful payment.'}
           </p>
         </div>
       )}
 
       {/* Success State */}
-      {activated && (
+      {status === 'success' && (
         <div className="text-center space-y-6 max-w-sm animate-fade-in">
           <div className="relative">
             <MimiAvatar size="xl" mood="happy" animated />
