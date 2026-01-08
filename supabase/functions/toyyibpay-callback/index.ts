@@ -6,7 +6,6 @@ const corsHeaders = {
 };
 
 // Static bill codes mapped to plans - fetched from environment
-// Format: TOYYIBPAY_BASIC_BILL_CODE = "abc123" -> bill "abc123" = basic plan
 function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
   const basicBillCode = Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE");
   const expertBillCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
@@ -24,91 +23,15 @@ function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
 }
 
 // Plan configuration
-const PLAN_AMOUNTS: Record<number, 'basic' | 'expert'> = {
-  1900: 'basic',  // RM19.00
-  3900: 'expert', // RM39.00
-};
-
 const PLAN_CREDITS: Record<string, number> = {
   basic: 20,
   expert: 999, // Unlimited
 };
 
-// Firebase REST API helper
-async function updateFirestoreProfile(
-  userId: string, 
-  plan: 'basic' | 'expert',
-  transactionId: string
-): Promise<boolean> {
-  const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
-  if (!serviceAccountJson) {
-    console.error("[CALLBACK] FIREBASE_SERVICE_ACCOUNT not configured");
-    return false;
-  }
-
-  try {
-    const serviceAccount = JSON.parse(serviceAccountJson);
-    const projectId = serviceAccount.project_id;
-
-    // Calculate subscription dates
-    const now = new Date();
-    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
-
-    const maxCredits = PLAN_CREDITS[plan];
-
-    // Prepare Firestore update payload
-    const updateData = {
-      fields: {
-        subscription: { stringValue: plan },
-        subscriptionStartDate: { timestampValue: now.toISOString() },
-        subscriptionEndDate: { timestampValue: endDate.toISOString() },
-        dailyCredits: { integerValue: maxCredits.toString() },
-        maxDailyCredits: { integerValue: maxCredits.toString() },
-        lastCreditReset: { timestampValue: now.toISOString() },
-        lastPaymentTransactionId: { stringValue: transactionId },
-        lastPaymentDate: { timestampValue: now.toISOString() },
-        updatedAt: { timestampValue: now.toISOString() },
-      }
-    };
-
-    // Use Firebase REST API with service account
-    const accessToken = await getFirebaseAccessToken(serviceAccount);
-    
-    if (!accessToken) {
-      console.error("[CALLBACK] Failed to get Firebase access token");
-      return false;
-    }
-
-    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
-
-    const response = await fetch(firestoreUrl, {
-      method: "PATCH",
-      headers: {
-        "Authorization": `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify(updateData),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text();
-      console.error("[CALLBACK] Firestore update failed:", response.status, errorText);
-      return false;
-    }
-
-    console.log(`[CALLBACK] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
-    return true;
-  } catch (error) {
-    console.error("[CALLBACK] Error updating Firestore:", error);
-    return false;
-  }
-}
-
 // Get Firebase access token using service account
 async function getFirebaseAccessToken(serviceAccount: {
   client_email: string;
   private_key: string;
-  token_uri?: string;
 }): Promise<string | null> {
   try {
     const now = Math.floor(Date.now() / 1000);
@@ -178,6 +101,168 @@ async function getFirebaseAccessToken(serviceAccount: {
   }
 }
 
+// Find pending payment by billCode from Firestore
+async function findPendingPaymentByBillCode(
+  billCode: string,
+  projectId: string,
+  accessToken: string
+): Promise<{ userId: string; plan: 'basic' | 'expert' } | null> {
+  try {
+    // Query pending_payments collection for matching billCode
+    const queryUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`;
+    
+    const queryBody = {
+      structuredQuery: {
+        from: [{ collectionId: "pending_payments" }],
+        where: {
+          fieldFilter: {
+            field: { fieldPath: "billCode" },
+            op: "EQUAL",
+            value: { stringValue: billCode }
+          }
+        },
+        limit: 10
+      }
+    };
+
+    const response = await fetch(queryUrl, {
+      method: "POST",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(queryBody),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[CALLBACK] Query failed:", response.status, errorText);
+      return null;
+    }
+
+    const results = await response.json();
+    
+    // Find a pending payment (status = "pending")
+    for (const result of results) {
+      if (result.document) {
+        const fields = result.document.fields;
+        const status = fields.status?.stringValue;
+        
+        if (status === "pending") {
+          const userId = fields.userId?.stringValue;
+          const plan = fields.plan?.stringValue as 'basic' | 'expert';
+          
+          if (userId && (plan === 'basic' || plan === 'expert')) {
+            console.log(`[CALLBACK] Found pending payment: userId=${userId}, plan=${plan}`);
+            return { userId, plan };
+          }
+        }
+      }
+    }
+
+    console.log("[CALLBACK] No pending payment found for billCode:", billCode);
+    return null;
+  } catch (error) {
+    console.error("[CALLBACK] Error finding pending payment:", error);
+    return null;
+  }
+}
+
+// Update pending payment status to completed
+async function markPaymentCompleted(
+  userId: string,
+  projectId: string,
+  accessToken: string,
+  transactionId: string
+): Promise<boolean> {
+  try {
+    const now = new Date().toISOString();
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/pending_payments/${userId}?updateMask.fieldPaths=status&updateMask.fieldPaths=completedAt&updateMask.fieldPaths=transactionId&updateMask.fieldPaths=updatedAt`;
+
+    const updateData = {
+      fields: {
+        status: { stringValue: "completed" },
+        completedAt: { timestampValue: now },
+        transactionId: { stringValue: transactionId },
+        updatedAt: { timestampValue: now },
+      }
+    };
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[CALLBACK] Failed to mark payment completed:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[CALLBACK] Marked payment completed for userId=${userId}`);
+    return true;
+  } catch (error) {
+    console.error("[CALLBACK] Error marking payment completed:", error);
+    return false;
+  }
+}
+
+// Update Firestore profile with subscription
+async function updateFirestoreProfile(
+  userId: string, 
+  plan: 'basic' | 'expert',
+  transactionId: string,
+  projectId: string,
+  accessToken: string
+): Promise<boolean> {
+  try {
+    const now = new Date();
+    const endDate = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000); // 30 days
+    const maxCredits = PLAN_CREDITS[plan];
+
+    const updateData = {
+      fields: {
+        subscription: { stringValue: plan },
+        subscriptionStartDate: { timestampValue: now.toISOString() },
+        subscriptionEndDate: { timestampValue: endDate.toISOString() },
+        dailyCredits: { integerValue: maxCredits.toString() },
+        maxDailyCredits: { integerValue: maxCredits.toString() },
+        lastCreditReset: { timestampValue: now.toISOString() },
+        lastPaymentTransactionId: { stringValue: transactionId },
+        lastPaymentDate: { timestampValue: now.toISOString() },
+        updatedAt: { timestampValue: now.toISOString() },
+      }
+    };
+
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=subscriptionStartDate&updateMask.fieldPaths=subscriptionEndDate&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=lastCreditReset&updateMask.fieldPaths=lastPaymentTransactionId&updateMask.fieldPaths=lastPaymentDate&updateMask.fieldPaths=updatedAt`;
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(updateData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[CALLBACK] Firestore profile update failed:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[CALLBACK] SUCCESS: Profile updated for user ${userId} to plan ${plan}`);
+    return true;
+  } catch (error) {
+    console.error("[CALLBACK] Error updating Firestore profile:", error);
+    return false;
+  }
+}
+
 serve(async (req) => {
   // Handle CORS preflight requests
   if (req.method === "OPTIONS") {
@@ -198,98 +283,100 @@ serve(async (req) => {
     const status = formData.get("status") as string;
     const reason = formData.get("reason") as string;
     const amount = formData.get("amount") as string;
-    const orderRef = formData.get("order_id") as string || formData.get("billExternalReferenceNo") as string;
     const transactionId = formData.get("transaction_id") as string || refNo;
-    const billEmail = formData.get("billEmail") as string || "";
 
-    console.log(`[CALLBACK] Received: status=${status}, billCode=${billCode}, amount=${amount}, orderRef=${orderRef}, email=${billEmail}`);
+    console.log(`[CALLBACK] Received: status=${status}, billCode=${billCode}, amount=${amount}, refNo=${refNo}`);
 
     // Status: 1 = Success, 2 = Pending, 3 = Failed
     if (status === "1") {
       console.log(`[CALLBACK] Payment SUCCESSFUL for billCode: ${billCode}`);
 
-      // Get static bill mapping
-      const staticBillMapping = getStaticBillMapping();
-      
-      // Step 1: Determine plan from static bill code mapping
-      let determinedPlan: 'basic' | 'expert' | null = null;
-      
-      if (billCode) {
-        determinedPlan = staticBillMapping[billCode.toLowerCase()] || null;
-        if (determinedPlan) {
-          console.log(`[CALLBACK] Plan determined from static bill code: ${determinedPlan}`);
-        }
-      }
-      
-      // Step 2: Fallback - determine plan from amount
-      if (!determinedPlan) {
-        const amountCents = Math.round(parseFloat(amount || "0") * 100);
-        determinedPlan = PLAN_AMOUNTS[amountCents] || null;
-        if (determinedPlan) {
-          console.log(`[CALLBACK] Plan determined from amount ${amountCents}: ${determinedPlan}`);
-        }
+      // Get Firebase service account
+      const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+      if (!serviceAccountJson) {
+        console.error("[CALLBACK] FIREBASE_SERVICE_ACCOUNT not configured");
+        return new Response(
+          JSON.stringify({ success: false, error: "Server configuration error" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
       }
 
-      if (!determinedPlan) {
-        console.error(`[CALLBACK] ERROR: Could not determine plan from billCode=${billCode} or amount=${amount}`);
+      const serviceAccount = JSON.parse(serviceAccountJson);
+      const projectId = serviceAccount.project_id;
+
+      // Get access token for Firestore operations
+      const accessToken = await getFirebaseAccessToken(serviceAccount);
+      if (!accessToken) {
+        console.error("[CALLBACK] Failed to get Firebase access token");
         return new Response(
-          JSON.stringify({ success: false, error: "Could not determine plan" }),
+          JSON.stringify({ success: false, error: "Authentication error" }),
+          { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+        );
+      }
+
+      // STEP 1: Find pending payment by billCode to get userId and plan
+      const pendingPayment = await findPendingPaymentByBillCode(billCode, projectId, accessToken);
+
+      if (!pendingPayment) {
+        // Fallback: Try to determine plan from static bill mapping
+        const staticBillMapping = getStaticBillMapping();
+        const determinedPlan = staticBillMapping[billCode.toLowerCase()];
+        
+        if (determinedPlan) {
+          console.log(`[CALLBACK] No pending payment found, but bill matches plan: ${determinedPlan}`);
+          // Can't auto-activate without userId - verify-payment will handle it
+          return new Response(
+            JSON.stringify({ 
+              success: true, 
+              warning: "Payment received but no pending record - requires user verification",
+              billCode,
+              plan: determinedPlan,
+            }),
+            { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+          );
+        }
+
+        console.error("[CALLBACK] ERROR: Could not find pending payment or determine plan");
+        return new Response(
+          JSON.stringify({ success: false, error: "Could not identify payment" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Step 3: Get user ID from order reference (format: userId or userId_plan_timestamp)
-      let userId: string | null = null;
-      
-      if (orderRef) {
-        // Try to parse as userId_plan_timestamp or just userId
-        const parts = orderRef.split('_');
-        userId = parts[0] || null;
-      }
+      const { userId, plan } = pendingPayment;
 
-      if (!userId) {
-        console.error("[CALLBACK] ERROR: No user ID in order reference:", orderRef);
-        // For static bills, we can't auto-activate without user ID
-        // The verify-payment endpoint will handle this as fallback
-        return new Response(
-          JSON.stringify({ 
-            success: true, 
-            warning: "Payment received but no user ID - requires manual verification",
-            billCode,
-            plan: determinedPlan,
-          }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      }
+      console.log(`[CALLBACK] Activating subscription for userId=${userId}, plan=${plan}`);
 
-      console.log(`[CALLBACK] Upgrading user ${userId} to plan: ${determinedPlan}`);
+      // STEP 2: Update user profile with subscription (IDEMPOTENT - safe if called multiple times)
+      const profileUpdated = await updateFirestoreProfile(userId, plan, transactionId, projectId, accessToken);
 
-      // AUTO-UPGRADE: Update user profile in Firestore
-      const updateSuccess = await updateFirestoreProfile(userId, determinedPlan, transactionId || billCode);
-
-      if (updateSuccess) {
-        console.log(`[CALLBACK] SUCCESS: User ${userId} upgraded to ${determinedPlan}`);
-        return new Response(
-          JSON.stringify({ 
-            success: true, 
-            message: "Payment processed and account upgraded",
-            userId,
-            plan: determinedPlan,
-          }),
-          { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
-        );
-      } else {
+      if (!profileUpdated) {
         console.error(`[CALLBACK] ERROR: Failed to update profile for user ${userId}`);
         return new Response(
           JSON.stringify({ 
             success: true, 
-            warning: "Payment received but profile update failed - requires manual verification",
+            warning: "Payment received but profile update failed - requires retry",
             userId,
-            plan: determinedPlan,
+            plan,
           }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
+
+      // STEP 3: Mark pending payment as completed (prevents duplicate activation)
+      await markPaymentCompleted(userId, projectId, accessToken, transactionId);
+
+      console.log(`[CALLBACK] SUCCESS: User ${userId} upgraded to ${plan}`);
+      return new Response(
+        JSON.stringify({ 
+          success: true, 
+          message: "Payment processed and account upgraded",
+          userId,
+          plan,
+        }),
+        { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+
     } else if (status === "2") {
       console.log(`[CALLBACK] Payment PENDING for billCode: ${billCode}`);
       return new Response(

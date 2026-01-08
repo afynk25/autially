@@ -243,6 +243,131 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
+// Get Firebase access token for Firestore operations
+async function getFirebaseAccessToken(serviceAccount: {
+  client_email: string;
+  private_key: string;
+}): Promise<string | null> {
+  try {
+    const now = Math.floor(Date.now() / 1000);
+    const expiry = now + 3600;
+
+    const header = { alg: "RS256", typ: "JWT" };
+    const claims = {
+      iss: serviceAccount.client_email,
+      sub: serviceAccount.client_email,
+      aud: "https://oauth2.googleapis.com/token",
+      iat: now,
+      exp: expiry,
+      scope: "https://www.googleapis.com/auth/datastore",
+    };
+
+    const encodedHeader = btoa(JSON.stringify(header))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+    const encodedClaims = btoa(JSON.stringify(claims))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+    const signatureInput = `${encodedHeader}.${encodedClaims}`;
+
+    const pemContents = serviceAccount.private_key
+      .replace('-----BEGIN PRIVATE KEY-----', '')
+      .replace('-----END PRIVATE KEY-----', '')
+      .replace(/\s/g, '');
+    
+    const binaryDer = Uint8Array.from(atob(pemContents), c => c.charCodeAt(0));
+
+    const cryptoKey = await crypto.subtle.importKey(
+      'pkcs8',
+      binaryDer,
+      { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' },
+      false,
+      ['sign']
+    );
+
+    const signatureBuffer = await crypto.subtle.sign(
+      { name: 'RSASSA-PKCS1-v1_5' },
+      cryptoKey,
+      new TextEncoder().encode(signatureInput)
+    );
+
+    const signature = btoa(String.fromCharCode(...new Uint8Array(signatureBuffer)))
+      .replace(/\+/g, '-').replace(/\//g, '_').replace(/=/g, '');
+
+    const jwt = `${signatureInput}.${signature}`;
+
+    const tokenResponse = await fetch("https://oauth2.googleapis.com/token", {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded" },
+      body: `grant_type=urn:ietf:params:oauth:grant-type:jwt-bearer&assertion=${jwt}`,
+    });
+
+    if (!tokenResponse.ok) {
+      const errorText = await tokenResponse.text();
+      console.error("[GET-PAYMENT-URL] Token exchange failed:", errorText);
+      return null;
+    }
+
+    const tokenData = await tokenResponse.json();
+    return tokenData.access_token;
+  } catch (error) {
+    console.error("[GET-PAYMENT-URL] Error getting access token:", error);
+    return null;
+  }
+}
+
+// Create pending payment record in Firestore
+async function createPendingPayment(
+  userId: string,
+  plan: 'basic' | 'expert',
+  billCode: string,
+  serviceAccount: FirebaseServiceAccount
+): Promise<boolean> {
+  try {
+    const accessToken = await getFirebaseAccessToken(serviceAccount);
+    if (!accessToken) {
+      console.error("[GET-PAYMENT-URL] Failed to get Firebase access token");
+      return false;
+    }
+
+    const now = new Date().toISOString();
+    
+    // Create/update pending payment document using userId as document ID
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${serviceAccount.project_id}/databases/(default)/documents/pending_payments/${userId}`;
+
+    const documentData = {
+      fields: {
+        userId: { stringValue: userId },
+        plan: { stringValue: plan },
+        billCode: { stringValue: billCode },
+        status: { stringValue: "pending" },
+        createdAt: { timestampValue: now },
+        updatedAt: { timestampValue: now },
+      }
+    };
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(documentData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[GET-PAYMENT-URL] Failed to create pending payment:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[GET-PAYMENT-URL] Created pending payment for user=${userId}, plan=${plan}, billCode=${billCode}`);
+    return true;
+  } catch (error) {
+    console.error("[GET-PAYMENT-URL] Error creating pending payment:", error);
+    return false;
+  }
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") {
     return new Response(null, { headers: corsHeaders });
@@ -292,10 +417,33 @@ serve(async (req) => {
       );
     }
 
+    // Get service account for Firestore operations
+    const serviceAccountJson = Deno.env.get("FIREBASE_SERVICE_ACCOUNT");
+    if (!serviceAccountJson) {
+      console.error("[GET-PAYMENT-URL] FIREBASE_SERVICE_ACCOUNT not configured");
+      return new Response(
+        JSON.stringify({ success: false, error: "Server configuration error" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
+    const serviceAccount: FirebaseServiceAccount = JSON.parse(serviceAccountJson);
+
+    // CRITICAL: Create pending payment record BEFORE redirecting to ToyyibPay
+    const pendingCreated = await createPendingPayment(userId, plan, billCode, serviceAccount);
+    
+    if (!pendingCreated) {
+      console.error("[GET-PAYMENT-URL] Failed to create pending payment record");
+      return new Response(
+        JSON.stringify({ success: false, error: "Failed to initialize payment" }),
+        { status: 500, headers: { ...corsHeaders, "Content-Type": "application/json" } }
+      );
+    }
+
     // Generate payment URL
     const paymentUrl = `https://toyyibpay.com/${billCode}`;
 
-    console.log(`[GET-PAYMENT-URL] Generated URL for user=${userId}, plan=${plan}`);
+    console.log(`[GET-PAYMENT-URL] Generated URL for user=${userId}, plan=${plan}, billCode=${billCode}`);
 
     return new Response(
       JSON.stringify({ 
