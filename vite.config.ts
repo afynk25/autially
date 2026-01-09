@@ -14,7 +14,7 @@ export default defineConfig(({ mode }) => ({
     react(),
     mode === "development" && componentTagger(),
     VitePWA({
-      registerType: "autoUpdate",
+      registerType: "prompt",
       includeAssets: ["icon-192x192.png", "icon-512x512.png", "icon-maskable.png"],
       manifest: {
         name: "AutiAlly",
