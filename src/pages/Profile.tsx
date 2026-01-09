@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2 } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -14,6 +14,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
+import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
 const Profile: React.FC = () => {
   const navigate = useNavigate();
@@ -76,6 +77,12 @@ const Profile: React.FC = () => {
       labelKey: 'profile.settings',
       description: '',
       action: () => setShowSettingsDialog(true),
+    },
+    {
+      icon: HelpCircle,
+      labelKey: 'profile.help',
+      description: language === 'bm' ? 'Hubungi sokongan' : 'Contact support',
+      action: () => window.location.href = `mailto:${SUPPORT_EMAIL}`,
     },
   ];
 
@@ -238,8 +245,23 @@ const Profile: React.FC = () => {
         {t('profile.logout')}
       </Button>
 
+      {/* Support Section */}
+      <Card variant="elevated" className="mt-6 border-primary/20 bg-primary/5">
+        <CardContent className="p-4 text-center">
+          <div className="flex items-center justify-center gap-2 mb-2">
+            <Mail className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-foreground">
+              {getSupportCopy(language).needHelp}
+            </span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            {getSupportCopy(language).reachUs}
+          </p>
+        </CardContent>
+      </Card>
+
       {/* Version */}
-      <p className="text-center text-xs text-muted-foreground mt-8">
+      <p className="text-center text-xs text-muted-foreground mt-4">
         AutiAlly v1.0.0
       </p>
 

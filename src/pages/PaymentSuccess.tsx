@@ -10,6 +10,7 @@ import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import MimiAvatar from '@/components/MimiAvatar';
 import { cn } from '@/lib/utils';
+import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
 const PLAN_DETAILS = {
   basic: {
@@ -343,6 +344,9 @@ const PaymentSuccess: React.FC = () => {
             {language === 'bm' 
               ? 'Langganan akan diaktifkan secara automatik selepas pembayaran berjaya.'
               : 'Subscription will activate automatically after successful payment.'}
+          </p>
+          <p className="text-xs text-muted-foreground/80 mt-2">
+            {getSupportCopy(language).persistentIssue}
           </p>
         </div>
       )}
