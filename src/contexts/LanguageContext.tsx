@@ -1,4 +1,7 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
+import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
+import { useAuth } from '@/contexts/AuthContext';
 
 type Language = 'bm' | 'en';
 
@@ -178,19 +181,83 @@ interface LanguageContextType {
   language: Language;
   setLanguage: (lang: Language) => void;
   t: (key: string) => string;
+  isSyncing: boolean;
 }
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const [language, setLanguage] = useState<Language>(() => {
+  const { user: authUser } = useAuth();
+  const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('autiAlly-language');
     return (saved as Language) || 'bm';
   });
+  const [isSyncing, setIsSyncing] = useState(false);
+  const [hasLoadedFromFirestore, setHasLoadedFromFirestore] = useState(false);
 
+  // Load language preference from Firestore when user logs in
   useEffect(() => {
-    localStorage.setItem('autiAlly-language', language);
-  }, [language]);
+    const loadLanguageFromFirestore = async () => {
+      if (!authUser?.uid || hasLoadedFromFirestore) return;
+
+      try {
+        const docRef = doc(db, 'profiles', authUser.uid);
+        const docSnap = await getDoc(docRef);
+        
+        if (docSnap.exists()) {
+          const data = docSnap.data();
+          const firestoreLanguage = data.language as Language | undefined;
+          
+          if (firestoreLanguage && (firestoreLanguage === 'bm' || firestoreLanguage === 'en')) {
+            setLanguageState(firestoreLanguage);
+            localStorage.setItem('autiAlly-language', firestoreLanguage);
+          }
+        }
+        setHasLoadedFromFirestore(true);
+      } catch (err) {
+        console.error('Error loading language from Firestore:', err);
+        setHasLoadedFromFirestore(true);
+      }
+    };
+
+    loadLanguageFromFirestore();
+  }, [authUser?.uid, hasLoadedFromFirestore]);
+
+  // Reset load state when user logs out
+  useEffect(() => {
+    if (!authUser) {
+      setHasLoadedFromFirestore(false);
+    }
+  }, [authUser]);
+
+  // Sync language to Firestore
+  const syncLanguageToFirestore = useCallback(async (lang: Language) => {
+    if (!authUser?.uid) return;
+
+    try {
+      setIsSyncing(true);
+      const docRef = doc(db, 'profiles', authUser.uid);
+      await updateDoc(docRef, {
+        language: lang,
+        updatedAt: serverTimestamp(),
+      });
+    } catch (err) {
+      console.error('Error syncing language to Firestore:', err);
+    } finally {
+      setIsSyncing(false);
+    }
+  }, [authUser?.uid]);
+
+  // Set language both locally and in Firestore
+  const setLanguage = useCallback((lang: Language) => {
+    setLanguageState(lang);
+    localStorage.setItem('autiAlly-language', lang);
+    
+    // Sync to Firestore if logged in
+    if (authUser?.uid) {
+      syncLanguageToFirestore(lang);
+    }
+  }, [authUser?.uid, syncLanguageToFirestore]);
 
   const t = (key: string): string => {
     const translation = translations[key];
@@ -202,7 +269,7 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   };
 
   return (
-    <LanguageContext.Provider value={{ language, setLanguage, t }}>
+    <LanguageContext.Provider value={{ language, setLanguage, t, isSyncing }}>
       {children}
     </LanguageContext.Provider>
   );
