@@ -71,18 +71,18 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined);
 
 const defaultUser: UserProfile = {
-  name: 'Ibu Sarah',
-  email: 'sarah@example.com',
+  name: '',
+  email: '',
   phone: '',
   address: '',
-  childName: 'Adam',
-  childAge: 5,
+  childName: '',
+  childAge: 0,
   childDateOfBirth: '',
   childNotes: '',
   sensoryPreferences: '',
   triggers: '',
   calmingStrategies: '',
-  subscription: 'expert', // Temporarily set to 'expert' for testing
+  subscription: 'free',
   dailyCredits: 3,
   maxDailyCredits: 3,
 };
