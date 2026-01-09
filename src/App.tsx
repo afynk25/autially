@@ -10,6 +10,7 @@ import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import BottomNav from "@/components/BottomNav";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
+import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import ProtectedRoute from "@/components/ProtectedRoute";
@@ -165,6 +166,7 @@ const AppRoutes = () => {
       
       {/* PWA Components */}
       <PWAInstallPrompt />
+      <PWAUpdatePrompt />
       <OfflineIndicator />
     </div>
   );
