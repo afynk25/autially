@@ -11,6 +11,7 @@ import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import jsPDF from 'jspdf';
+import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
 const WeeklyReport: React.FC = () => {
   const navigate = useNavigate();
@@ -199,9 +200,12 @@ const WeeklyReport: React.FC = () => {
         ? 'Laporan ini menyediakan pandangan sokongan, bukan diagnosis perubatan.'
         : 'This report provides supportive insights, not medical diagnosis.';
       
-      doc.text(footerText1, pageWidth / 2, footerY + 6, { align: 'center' });
-      doc.text(footerText2, pageWidth / 2, footerY + 11, { align: 'center' });
-      doc.text(`${pageNum} / ${totalPages}`, pageWidth - margin, footerY + 11, { align: 'right' });
+      const footerText3 = getSupportCopy(language).reportQuestions;
+      
+      doc.text(footerText1, pageWidth / 2, footerY + 5, { align: 'center' });
+      doc.text(footerText2, pageWidth / 2, footerY + 9, { align: 'center' });
+      doc.text(footerText3, pageWidth / 2, footerY + 13, { align: 'center' });
+      doc.text(`${pageNum} / ${totalPages}`, pageWidth - margin, footerY + 13, { align: 'right' });
       
       doc.setTextColor(0, 0, 0);
     };
@@ -358,10 +362,13 @@ const WeeklyReport: React.FC = () => {
           ? 'AutiAlly — Teman sokongan tenang untuk ibu bapa kanak-kanak neurodivergent'
           : 'AutiAlly — A calm support companion for parents of neurodivergent children'}
       </p>
-      <p className="text-xs text-center text-muted-foreground/70 italic">
+      <p className="text-xs text-center text-muted-foreground/70 italic mb-2">
         {language === 'bm'
           ? 'Laporan ini menyediakan pandangan sokongan, bukan diagnosis perubatan.'
           : 'This report provides supportive insights, not medical diagnosis.'}
+      </p>
+      <p className="text-xs text-center text-muted-foreground/60">
+        {getSupportCopy(language).reportQuestions}
       </p>
     </div>
   );

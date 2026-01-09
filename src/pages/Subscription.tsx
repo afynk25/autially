@@ -12,6 +12,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/firebase';
+import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
 interface PlanFeature {
   key: string;
@@ -161,9 +162,11 @@ const Subscription: React.FC = () => {
       console.error('Payment error:', error);
       toast({
         title: language === 'bm' ? 'Ralat Pembayaran' : 'Payment Error',
-        description: error instanceof Error ? error.message : (language === 'bm' 
-          ? 'Gagal memulakan pembayaran. Sila cuba lagi.'
-          : 'Failed to initiate payment. Please try again.'),
+        description: error instanceof Error 
+          ? error.message 
+          : (language === 'bm' 
+            ? `Gagal memulakan pembayaran. ${getSupportCopy('bm').persistentIssue}`
+            : `Failed to initiate payment. ${getSupportCopy('en').persistentIssue}`),
         variant: 'destructive',
       });
     } finally {

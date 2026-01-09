@@ -86,6 +86,7 @@ export const translations: Translations = {
   'profile.language': { bm: 'Bahasa', en: 'Language' },
   'profile.subscription': { bm: 'Langganan', en: 'Subscription' },
   'profile.settings': { bm: 'Tetapan', en: 'Settings' },
+  'profile.help': { bm: 'Bantuan & Sokongan', en: 'Help & Support' },
   'profile.logout': { bm: 'Log Keluar', en: 'Log Out' },
   'profile.credits': { bm: 'Kredit Mimi', en: 'Mimi Credits' },
 
