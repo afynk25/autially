@@ -1,23 +1,31 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, FileText, Lock, AlertCircle, RefreshCw, Download, Copy } from 'lucide-react';
+import { ArrowLeft, FileText, Lock, AlertCircle, RefreshCw, Download, Copy, Baby } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import jsPDF from 'jspdf';
+
 const WeeklyReport: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { user, moodLogs } = useApp();
+  const { moodLogs } = useApp();
+  const { profile, loading: profileLoading } = useFirestoreProfile();
   const { toast } = useToast();
   
   const [isLoading, setIsLoading] = useState(false);
   const [report, setReport] = useState<string | null>(null);
   const [error, setError] = useState<{ type: string; message: string } | null>(null);
+
+  // Get child info from Firestore profile (source of truth)
+  const childName = profile.child.name;
+  const childAge = profile.child.age;
+  const hasChildProfile = Boolean(childName && childName.trim());
 
   // Get logs from last 7 days
   const getLast7DaysLogs = () => {
@@ -31,7 +39,7 @@ const WeeklyReport: React.FC = () => {
 
   const recentLogs = getLast7DaysLogs();
   const logsNeeded = Math.max(0, 5 - recentLogs.length);
-  const isExpert = user.subscription === 'expert';
+  const isExpert = profile.subscription === 'expert';
   const hasEnoughLogs = recentLogs.length >= 5;
 
   const generateReport = async () => {
@@ -41,6 +49,18 @@ const WeeklyReport: React.FC = () => {
         description: language === 'bm' 
           ? 'Laporan Mingguan hanya untuk pengguna Mimi Expert.' 
           : 'Weekly Report is only for Mimi Expert users.',
+        variant: 'destructive',
+      });
+      return;
+    }
+
+    // Block if no child profile exists
+    if (!hasChildProfile) {
+      toast({
+        title: language === 'bm' ? 'Profil Anak Diperlukan' : 'Child Profile Required',
+        description: language === 'bm' 
+          ? 'Sila tambah profil anak sebelum menjana laporan.' 
+          : 'Please add a child profile before generating a report.',
         variant: 'destructive',
       });
       return;
@@ -65,9 +85,9 @@ const WeeklyReport: React.FC = () => {
         body: {
           moodLogs: recentLogs,
           userContext: {
-            subscription: user.subscription,
-            childName: user.childName,
-            childAge: user.childAge,
+            subscription: profile.subscription,
+            childName: childName,
+            childAge: childAge,
             language,
           },
         },
@@ -188,7 +208,7 @@ const WeeklyReport: React.FC = () => {
       </div>
 
       {/* Expert Lock Card - Show if not expert */}
-      {!isExpert && (
+      {!isExpert && !profileLoading && (
         <Card variant="elevated" className="mb-6 border-amber-500/30 bg-amber-500/5">
           <CardContent className="p-6 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/20 flex items-center justify-center">
@@ -209,8 +229,30 @@ const WeeklyReport: React.FC = () => {
         </Card>
       )}
 
-      {/* Insufficient Data Card - Show if expert but not enough logs */}
-      {isExpert && !hasEnoughLogs && (
+      {/* No Child Profile Card - Show if expert but no child profile */}
+      {isExpert && !hasChildProfile && !profileLoading && (
+        <Card variant="elevated" className="mb-6 border-primary/30">
+          <CardContent className="p-6 text-center">
+            <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
+              <Baby className="w-8 h-8 text-primary" />
+            </div>
+            <h3 className="text-lg font-semibold text-foreground mb-2">
+              {language === 'bm' ? 'Profil Anak Diperlukan' : 'Child Profile Required'}
+            </h3>
+            <p className="text-sm text-muted-foreground mb-4">
+              {language === 'bm' 
+                ? 'Sila tambah profil anak anda terlebih dahulu untuk menjana laporan mingguan yang tepat.'
+                : 'Please add your child\'s profile first to generate an accurate weekly report.'}
+            </p>
+            <Button variant="mimi" onClick={() => navigate('/profile')}>
+              {language === 'bm' ? 'Tambah Profil Anak' : 'Add Child Profile'}
+            </Button>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Insufficient Data Card - Show if expert with child profile but not enough logs */}
+      {isExpert && hasChildProfile && !hasEnoughLogs && !profileLoading && (
         <Card variant="elevated" className="mb-6 border-primary/30">
           <CardContent className="p-6 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
@@ -221,8 +263,8 @@ const WeeklyReport: React.FC = () => {
             </h3>
             <p className="text-sm text-muted-foreground mb-4">
               {language === 'bm' 
-                ? `Anda mempunyai ${recentLogs.length} log mood dalam 7 hari lepas. Sila log ${logsNeeded} hari lagi untuk menjana laporan mingguan.`
-                : `You have ${recentLogs.length} mood log(s) in the last 7 days. Please log ${logsNeeded} more day(s) to generate a weekly report.`}
+                ? `Anda mempunyai ${recentLogs.length} log mood untuk ${childName} dalam 7 hari lepas. Sila log ${logsNeeded} hari lagi untuk menjana laporan mingguan.`
+                : `You have ${recentLogs.length} mood log(s) for ${childName} in the last 7 days. Please log ${logsNeeded} more day(s) to generate a weekly report.`}
             </p>
             <div className="flex gap-2 justify-center">
               <Button variant="outline" onClick={() => navigate('/logs')}>
@@ -234,17 +276,19 @@ const WeeklyReport: React.FC = () => {
       )}
 
       {/* Ready to Generate Card */}
-      {isExpert && hasEnoughLogs && !report && (
+      {isExpert && hasChildProfile && hasEnoughLogs && !report && !profileLoading && (
         <Card variant="mimi" className="mb-6">
           <CardContent className="p-6 text-center">
             <MimiAvatar size="lg" className="mx-auto mb-4" />
             <h3 className="text-lg font-semibold text-foreground mb-2">
-              {language === 'bm' ? 'Sedia untuk Menjana Laporan' : 'Ready to Generate Report'}
+              {language === 'bm' 
+                ? `Sedia untuk Menjana Laporan ${childName}` 
+                : `Ready to Generate ${childName}'s Report`}
             </h3>
             <p className="text-sm text-muted-foreground mb-4">
               {language === 'bm' 
-                ? `Anda mempunyai ${recentLogs.length} log mood dalam 7 hari lepas. Mimi akan menganalisis data dan menjana laporan kemajuan mingguan.`
-                : `You have ${recentLogs.length} mood logs in the last 7 days. Mimi will analyze the data and generate a weekly progress report.`}
+                ? `Anda mempunyai ${recentLogs.length} log mood untuk ${childName} dalam 7 hari lepas. Mimi akan menganalisis data dan menjana laporan kemajuan mingguan.`
+                : `You have ${recentLogs.length} mood logs for ${childName} in the last 7 days. Mimi will analyze the data and generate a weekly progress report.`}
             </p>
             <Button 
               variant="mimi" 
@@ -284,7 +328,9 @@ const WeeklyReport: React.FC = () => {
             <div className="flex items-center justify-between">
               <div>
                 <CardTitle className="text-lg">
-                  {language === 'bm' ? 'Laporan Mingguan' : 'Weekly Report'}
+                  {language === 'bm' 
+                    ? `Laporan Mingguan - ${childName}` 
+                    : `Weekly Report - ${childName}`}
                 </CardTitle>
                 <CardDescription>
                   {new Date().toLocaleDateString(language === 'bm' ? 'ms-MY' : 'en-US', {
