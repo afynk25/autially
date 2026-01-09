@@ -6,6 +6,7 @@ import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { LanguageProvider } from "@/contexts/LanguageContext";
 import { AppProvider } from "@/contexts/AppContext";
 import { AuthProvider, useAuth } from "@/contexts/AuthContext";
+import { ActiveChildProvider } from "@/contexts/ActiveChildContext";
 import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import BottomNav from "@/components/BottomNav";
@@ -14,6 +15,7 @@ import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import RequireChildGuard from "@/components/RequireChildGuard";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
 import Schedule from "./pages/Schedule";
@@ -78,17 +80,23 @@ const AppRoutes = () => {
         } />
         <Route path="/mimi" element={
           <ProtectedRoute>
-            <Mimi />
+            <RequireChildGuard featureName="Mimi">
+              <Mimi />
+            </RequireChildGuard>
           </ProtectedRoute>
         } />
         <Route path="/schedule" element={
           <ProtectedRoute>
-            <Schedule />
+            <RequireChildGuard featureName="Schedule">
+              <Schedule />
+            </RequireChildGuard>
           </ProtectedRoute>
         } />
         <Route path="/logs" element={
           <ProtectedRoute>
-            <Logs />
+            <RequireChildGuard featureName="Daily Logs">
+              <Logs />
+            </RequireChildGuard>
           </ProtectedRoute>
         } />
         <Route path="/profile" element={
@@ -108,7 +116,9 @@ const AppRoutes = () => {
         } />
         <Route path="/weekly-report" element={
           <ProtectedRoute>
-            <WeeklyReport />
+            <RequireChildGuard featureName="Weekly Report">
+              <WeeklyReport />
+            </RequireChildGuard>
           </ProtectedRoute>
         } />
         <Route path="/games" element={
@@ -118,7 +128,9 @@ const AppRoutes = () => {
         } />
         <Route path="/modules" element={
           <ProtectedRoute>
-            <Modules />
+            <RequireChildGuard featureName="Development Modules">
+              <Modules />
+            </RequireChildGuard>
           </ProtectedRoute>
         } />
         <Route path="/games/breathing-bubble" element={
@@ -180,24 +192,26 @@ const AuthenticatedNav = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <LanguageProvider>
-      <CalmModeProvider>
-        <SoundProvider>
-          <AuthProvider>
-            <AppProvider>
-              <TooltipProvider>
-                <Toaster />
-                <Sonner />
-                <SplashScreen />
-                <BrowserRouter>
-                  <AppRoutes />
-                </BrowserRouter>
-              </TooltipProvider>
-            </AppProvider>
-          </AuthProvider>
-        </SoundProvider>
-      </CalmModeProvider>
-    </LanguageProvider>
+    <CalmModeProvider>
+      <SoundProvider>
+        <AuthProvider>
+          <LanguageProvider>
+            <ActiveChildProvider>
+              <AppProvider>
+                <TooltipProvider>
+                  <Toaster />
+                  <Sonner />
+                  <SplashScreen />
+                  <BrowserRouter>
+                    <AppRoutes />
+                  </BrowserRouter>
+                </TooltipProvider>
+              </AppProvider>
+            </ActiveChildProvider>
+          </LanguageProvider>
+        </AuthProvider>
+      </SoundProvider>
+    </CalmModeProvider>
   </QueryClientProvider>
 );
 

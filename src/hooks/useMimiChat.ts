@@ -1,9 +1,11 @@
 import { useState, useCallback } from 'react';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { toast } from 'sonner';
+
 interface Message {
   id: string;
   role: 'user' | 'assistant';
@@ -14,6 +16,7 @@ const CHAT_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/mimi-chat`;
 
 export const useMimiChat = () => {
   const { profile, hasCredits, useCredit } = useFirestoreProfile();
+  const { activeChild, hasActiveChild } = useActiveChild();
   const { addMessage } = useApp();
   const { language } = useLanguage();
   const { user: authUser } = useAuth();
@@ -76,18 +79,19 @@ export const useMimiChat = () => {
     // Add the new user message
     apiMessages.push({ role: 'user', content: userInput.trim() });
 
-    // Build user context from Firestore data
+    // Build user context from ActiveChild context (single source of truth)
     const userContext = {
       subscription: profile.subscription,
       credits: profile.dailyCredits,
-      childName: profile.child.name,
-      childAge: profile.child.age,
-      sensoryPreferences: profile.child.sensoryPreferences,
-      triggers: profile.child.triggers,
-      calmingStrategies: profile.child.calmingStrategies,
+      childName: activeChild?.name || '',
+      childAge: activeChild?.age || 0,
+      sensoryPreferences: activeChild?.sensoryPreferences || '',
+      triggers: activeChild?.triggers || '',
+      calmingStrategies: activeChild?.calmingStrategies || '',
       mainConcern: undefined, // Can be added to user profile later
       language: language,
-      creditReminderShownToday: creditReminderShownToday
+      creditReminderShownToday: creditReminderShownToday,
+      hasActiveChild: hasActiveChild,
     };
 
     let assistantResponse = '';
@@ -214,7 +218,7 @@ export const useMimiChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [hasCredits, useCredit, profile, language, addMessage]);
+  }, [hasCredits, useCredit, profile, language, addMessage, activeChild, hasActiveChild, authUser]);
 
   return { sendMessage, isLoading, profile, hasCredits };
 };
