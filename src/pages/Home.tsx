@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -6,6 +6,9 @@ import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import MoodSelector from '@/components/MoodSelector';
 import SubscriptionReminder from '@/components/SubscriptionReminder';
+import ExpertModulesHub from '@/components/modules/ExpertModulesHub';
+import WelcomeOnboarding from '@/components/WelcomeOnboarding';
+import GentleProgress from '@/components/GentleProgress';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -40,6 +43,30 @@ const Home: React.FC = () => {
   const { profile } = useFirestoreProfile();
   const { isCalmMode, toggleCalmMode } = useCalmMode();
   const [selectedMood, setSelectedMood] = React.useState<number | null>(getTodayMood()?.mood || null);
+  const [showOnboarding, setShowOnboarding] = useState(false);
+  const [primaryChallenge, setPrimaryChallenge] = useState<string | null>(null);
+
+  // Check for first visit
+  useEffect(() => {
+    const hasSeenOnboarding = localStorage.getItem('autiAlly-onboarding-complete');
+    if (!hasSeenOnboarding) {
+      setShowOnboarding(true);
+    }
+    const savedChallenge = localStorage.getItem('autiAlly-primary-challenge');
+    if (savedChallenge) {
+      setPrimaryChallenge(savedChallenge);
+    }
+  }, []);
+
+  const handleOnboardingComplete = () => {
+    localStorage.setItem('autiAlly-onboarding-complete', 'true');
+    setShowOnboarding(false);
+  };
+
+  const handleChallengeSelect = (challenge: string) => {
+    localStorage.setItem('autiAlly-primary-challenge', challenge);
+    setPrimaryChallenge(challenge);
+  };
 
   const randomTip = React.useMemo(() => {
     const tips = dailyTips[language];
@@ -65,11 +92,21 @@ const Home: React.FC = () => {
   const filledStars = Math.round((completedTasks / totalTasks) * totalStars);
 
   return (
-    <div className={cn(
-      "min-h-screen pb-24 pt-6 animate-fade-in",
-      "bg-gradient-sky-mint"
-    )}>
-      <div className="px-5">
+    <>
+      {/* Day 1 Onboarding */}
+      {showOnboarding && (
+        <WelcomeOnboarding 
+          isFirstVisit={true}
+          onComplete={handleOnboardingComplete}
+          onChallengeSelect={handleChallengeSelect}
+        />
+      )}
+      
+      <div className={cn(
+        "min-h-screen pb-24 pt-6 animate-fade-in",
+        "bg-gradient-sky-mint"
+      )}>
+        <div className="px-5">
         {/* Header with Mimi and Date */}
         <div className="flex items-center justify-between mb-6">
           <div className="flex items-center gap-4">
@@ -252,6 +289,23 @@ const Home: React.FC = () => {
           </div>
         </div>
 
+        {/* Gentle Progress Signal */}
+        {primaryChallenge && (
+          <GentleProgress 
+            type={primaryChallenge === 'speech' ? 'speech' : 
+                  primaryChallenge === 'sensory' ? 'calm' : 
+                  primaryChallenge === 'focus' ? 'focus' : 'general'} 
+            className="mb-5"
+          />
+        )}
+
+        {/* Expert Modules Hub */}
+        {profile.subscription === 'expert' && (
+          <div className="mb-5">
+            <ExpertModulesHub isExpert={true} />
+          </div>
+        )}
+
         {/* Weekly Report Button - Expert Only */}
         {user.subscription === 'expert' && (
           <Card variant="mimi" className="mb-5">
@@ -299,6 +353,7 @@ const Home: React.FC = () => {
         )}
       </div>
     </div>
+    </>
   );
 };
 

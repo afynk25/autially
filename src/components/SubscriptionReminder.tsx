@@ -86,22 +86,23 @@ const SubscriptionReminder: React.FC<SubscriptionReminderProps> = ({ className }
               <AlertTriangle className="w-5 h-5 text-red-500" />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-sm text-red-700 dark:text-red-400">
+              <h3 className="font-semibold text-sm text-foreground">
                 {language === 'bm' 
-                  ? '⚠️ Langganan Tamat Esok!' 
-                  : '⚠️ Subscription Expires Tomorrow!'}
+                  ? '🤍 Hari terakhir akses Mimi Expert' 
+                  : '🤍 Last day of Mimi Expert access'}
               </h3>
-              <p className="text-xs text-red-600/80 dark:text-red-400/80 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {language === 'bm' 
-                  ? `Langganan ${getPlanName()} anda akan tamat esok. Sambung sekarang untuk terus nikmati semua ciri.`
-                  : `Your ${getPlanName()} subscription expires tomorrow. Renew now to keep enjoying all features.`}
+                  ? 'Apa pun keputusan anda, AutiAlly akan sentiasa di sini untuk anda.'
+                  : 'No matter what you decide next, AutiAlly will always be here for you.'}
               </p>
               <Button
                 size="sm"
+                variant="outline"
                 onClick={() => navigate('/subscription')}
-                className="mt-3 bg-red-500 hover:bg-red-600 text-white gap-1"
+                className="mt-3 gap-1"
               >
-                {language === 'bm' ? 'Sambung Sekarang' : 'Renew Now'}
+                {language === 'bm' ? 'Lihat Pelan' : 'View Plans'}
                 <ArrowRight className="w-3 h-3" />
               </Button>
             </div>
@@ -124,15 +125,15 @@ const SubscriptionReminder: React.FC<SubscriptionReminderProps> = ({ className }
               <AlertTriangle className="w-5 h-5 text-amber-500" />
             </div>
             <div className="flex-1 min-w-0">
-              <h3 className="font-bold text-sm text-amber-700 dark:text-amber-400">
+              <h3 className="font-semibold text-sm text-foreground">
                 {language === 'bm' 
-                  ? `⏰ ${daysUntilExpiry} Hari Lagi!` 
-                  : `⏰ ${daysUntilExpiry} Days Left!`}
+                  ? `🌱 Peringatan lembut` 
+                  : `🌱 Just a gentle reminder`}
               </h3>
-              <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-1">
+              <p className="text-xs text-muted-foreground mt-1">
                 {language === 'bm' 
-                  ? `Langganan ${getPlanName()} anda akan tamat dalam ${daysUntilExpiry} hari. Tiada caj automatik.`
-                  : `Your ${getPlanName()} subscription expires in ${daysUntilExpiry} days. No automatic charges.`}
+                  ? `Sokongan Mimi Expert anda akan tamat dalam ${daysUntilExpiry} hari. Terima kasih kerana berjalan bersama kami.`
+                  : `Your Mimi Expert support will end in ${daysUntilExpiry} days. Thank you for walking this journey with us.`}
               </p>
               <Button
                 size="sm"
