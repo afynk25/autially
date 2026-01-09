@@ -32,6 +32,7 @@ export interface FirestoreProfile {
   dailyCredits: number;
   maxDailyCredits: number;
   lastCreditReset?: Timestamp | null;
+  language?: 'bm' | 'en';
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -68,6 +69,7 @@ const defaultProfile: FirestoreProfile = {
   dailyCredits: 3,
   maxDailyCredits: 3,
   lastCreditReset: null,
+  language: 'bm',
 };
 
 // Check if subscription has expired
@@ -353,6 +355,29 @@ export const useFirestoreProfile = () => {
     }
   };
 
+  // Update language preference
+  const updateLanguage = async (language: 'bm' | 'en'): Promise<boolean> => {
+    if (!authUser?.uid) return false;
+
+    try {
+      const docRef = doc(db, 'profiles', authUser.uid);
+      await updateDoc(docRef, {
+        language,
+        updatedAt: serverTimestamp(),
+      });
+      
+      setProfile(prev => ({
+        ...prev,
+        language,
+      }));
+      
+      return true;
+    } catch (err) {
+      console.error('Error updating language:', err);
+      return false;
+    }
+  };
+
   // Check if user has credits available
   const hasCredits = profile.subscription === 'expert' || profile.dailyCredits > 0;
 
@@ -365,6 +390,7 @@ export const useFirestoreProfile = () => {
     updateParentProfile,
     updateChildProfile,
     updateSubscription,
+    updateLanguage,
     useCredit,
     reloadProfile: loadProfile,
   };
