@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
@@ -15,17 +16,18 @@ const WeeklyReport: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { moodLogs } = useApp();
-  const { profile, loading: profileLoading } = useFirestoreProfile();
+  const { activeChild, hasActiveChild, isLoading: childLoading } = useActiveChild();
+  const { profile } = useFirestoreProfile();
   const { toast } = useToast();
   
   const [isLoading, setIsLoading] = useState(false);
   const [report, setReport] = useState<string | null>(null);
   const [error, setError] = useState<{ type: string; message: string } | null>(null);
 
-  // Get child info from Firestore profile (source of truth)
-  const childName = profile.child.name;
-  const childAge = profile.child.age;
-  const hasChildProfile = Boolean(childName && childName.trim());
+  // Get child info from ActiveChild context (single source of truth)
+  const childName = activeChild?.name || '';
+  const childAge = activeChild?.age || 0;
+  const hasChildProfile = hasActiveChild;
 
   // Get logs from last 7 days
   const getLast7DaysLogs = () => {
@@ -208,7 +210,7 @@ const WeeklyReport: React.FC = () => {
       </div>
 
       {/* Expert Lock Card - Show if not expert */}
-      {!isExpert && !profileLoading && (
+      {!isExpert && !childLoading && (
         <Card variant="elevated" className="mb-6 border-amber-500/30 bg-amber-500/5">
           <CardContent className="p-6 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-amber-500/20 flex items-center justify-center">
@@ -230,7 +232,7 @@ const WeeklyReport: React.FC = () => {
       )}
 
       {/* No Child Profile Card - Show if expert but no child profile */}
-      {isExpert && !hasChildProfile && !profileLoading && (
+      {isExpert && !hasChildProfile && !childLoading && (
         <Card variant="elevated" className="mb-6 border-primary/30">
           <CardContent className="p-6 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
@@ -252,7 +254,7 @@ const WeeklyReport: React.FC = () => {
       )}
 
       {/* Insufficient Data Card - Show if expert with child profile but not enough logs */}
-      {isExpert && hasChildProfile && !hasEnoughLogs && !profileLoading && (
+      {isExpert && hasChildProfile && !hasEnoughLogs && !childLoading && (
         <Card variant="elevated" className="mb-6 border-primary/30">
           <CardContent className="p-6 text-center">
             <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
@@ -276,7 +278,7 @@ const WeeklyReport: React.FC = () => {
       )}
 
       {/* Ready to Generate Card */}
-      {isExpert && hasChildProfile && hasEnoughLogs && !report && !profileLoading && (
+      {isExpert && hasChildProfile && hasEnoughLogs && !report && !childLoading && (
         <Card variant="mimi" className="mb-6">
           <CardContent className="p-6 text-center">
             <MimiAvatar size="lg" className="mx-auto mb-4" />
