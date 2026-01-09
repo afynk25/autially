@@ -1,9 +1,10 @@
-import React, { useState } from 'react';
-import { Volume2, VolumeX, Play, Pause, ChevronRight, Info, Heart } from 'lucide-react';
+import React, { useState, useRef, useCallback, useEffect } from 'react';
+import { Volume2, VolumeX, Play, Pause, ChevronRight, Info, Heart, AlertCircle } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 interface WordItem {
   word: {
@@ -66,37 +67,170 @@ const SpeechDelayModule: React.FC = () => {
   const [selectedCategory, setSelectedCategory] = useState<'all' | 'basic' | 'needs' | 'social'>('all');
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [currentWord, setCurrentWord] = useState<string | null>(null);
+  const [audioError, setAudioError] = useState<string | null>(null);
+  const [isAudioReady, setIsAudioReady] = useState(false);
+  
+  // Use refs for persistent speech synthesis management
+  const utteranceRef = useRef<SpeechSynthesisUtterance | null>(null);
+  const isMountedRef = useRef(true);
+  const retryCountRef = useRef(0);
 
   const filteredWords = selectedCategory === 'all' 
     ? singleWords 
     : singleWords.filter(w => w.category === selectedCategory);
 
-  const speakWord = (text: string) => {
+  // Initialize speech synthesis on mount (required for mobile)
+  useEffect(() => {
+    isMountedRef.current = true;
+    
+    // Warm up speech synthesis - this helps on mobile browsers
     if ('speechSynthesis' in window) {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(text);
-      utterance.rate = 0.7; // Slow and clear
-      utterance.pitch = 1;
-      utterance.lang = language === 'bm' ? 'ms-MY' : 'en-US';
-      
-      utterance.onstart = () => {
-        setIsSpeaking(true);
-        setCurrentWord(text);
+      // Load voices (some browsers need this)
+      const loadVoices = () => {
+        const voices = window.speechSynthesis.getVoices();
+        if (voices.length > 0) {
+          setIsAudioReady(true);
+        }
       };
-      utterance.onend = () => {
+      
+      loadVoices();
+      window.speechSynthesis.onvoiceschanged = loadVoices;
+      
+      // Some browsers need a silent utterance to unlock audio
+      const silentUtterance = new SpeechSynthesisUtterance('');
+      silentUtterance.volume = 0;
+      window.speechSynthesis.speak(silentUtterance);
+      window.speechSynthesis.cancel();
+    }
+    
+    return () => {
+      isMountedRef.current = false;
+      if ('speechSynthesis' in window) {
+        window.speechSynthesis.cancel();
+      }
+    };
+  }, []);
+
+  // Speak word function with proper mobile handling
+  const speakWord = useCallback((text: string) => {
+    if (!('speechSynthesis' in window)) {
+      setAudioError(language === 'bm' ? 'Audio tidak disokong' : 'Audio not supported');
+      toast.error(language === 'bm' ? 'Audio tidak disokong pada peranti ini' : 'Audio not supported on this device');
+      return;
+    }
+
+    setAudioError(null);
+
+    // Cancel any ongoing speech first - SYNCHRONOUSLY
+    window.speechSynthesis.cancel();
+    
+    // Small delay to ensure cancel completes (helps on Android)
+    setTimeout(() => {
+      if (!isMountedRef.current) return;
+      
+      try {
+        const utterance = new SpeechSynthesisUtterance(text);
+        utterance.rate = 0.7; // Slow and clear
+        utterance.pitch = 1;
+        utterance.volume = 0.8;
+        utterance.lang = language === 'bm' ? 'ms-MY' : 'en-US';
+        
+        // Try to find appropriate voice
+        const voices = window.speechSynthesis.getVoices();
+        const targetLang = language === 'bm' ? 'ms' : 'en';
+        const matchingVoice = voices.find(v => v.lang.startsWith(targetLang)) 
+          || voices.find(v => v.lang.startsWith('en'));
+        if (matchingVoice) {
+          utterance.voice = matchingVoice;
+        }
+        
+        utterance.onstart = () => {
+          if (isMountedRef.current) {
+            setIsSpeaking(true);
+            setCurrentWord(text);
+            retryCountRef.current = 0;
+          }
+        };
+        
+        utterance.onend = () => {
+          if (isMountedRef.current) {
+            setIsSpeaking(false);
+            setCurrentWord(null);
+          }
+        };
+        
+        utterance.onerror = (event) => {
+          console.warn('Speech synthesis error:', event.error);
+          if (isMountedRef.current) {
+            setIsSpeaking(false);
+            setCurrentWord(null);
+            
+            // Retry once on certain errors
+            if (event.error === 'interrupted' && retryCountRef.current < 1) {
+              retryCountRef.current++;
+              setTimeout(() => speakWord(text), 100);
+              return;
+            }
+            
+            if (event.error !== 'canceled') {
+              setAudioError(language === 'bm' ? 'Ketuk sekali lagi' : 'Tap again');
+            }
+          }
+        };
+        
+        utteranceRef.current = utterance;
+        
+        // Speak SYNCHRONOUSLY in the user interaction context
+        window.speechSynthesis.speak(utterance);
+        
+        // Workaround for Chrome Android bug where speech stops after 15 seconds
+        // Resume speech if it gets paused
+        const resumeCheck = setInterval(() => {
+          if (!isMountedRef.current || !window.speechSynthesis.speaking) {
+            clearInterval(resumeCheck);
+            return;
+          }
+          if (window.speechSynthesis.paused) {
+            window.speechSynthesis.resume();
+          }
+        }, 300);
+        
+        // Clear interval after max expected duration
+        setTimeout(() => clearInterval(resumeCheck), 10000);
+        
+      } catch (error) {
+        console.error('Speech synthesis error:', error);
+        setAudioError(language === 'bm' ? 'Ketuk sekali lagi' : 'Tap again');
         setIsSpeaking(false);
         setCurrentWord(null);
-      };
-      
-      window.speechSynthesis.speak(utterance);
-    }
-  };
+      }
+    }, 10); // Very short delay, but helps with Android
+  }, [language]);
 
-  const stopSpeaking = () => {
-    window.speechSynthesis.cancel();
+  const stopSpeaking = useCallback(() => {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+    }
     setIsSpeaking(false);
     setCurrentWord(null);
-  };
+    setAudioError(null);
+  }, []);
+
+  // Handle button click - must be synchronous for mobile audio policy
+  const handleAudioClick = useCallback((e: React.MouseEvent, text: string) => {
+    e.stopPropagation();
+    e.preventDefault();
+    
+    if (isSpeaking && currentWord === text) {
+      stopSpeaking();
+    } else {
+      speakWord(text);
+    }
+  }, [isSpeaking, currentWord, stopSpeaking, speakWord]);
+
+  const handleCardClick = useCallback((text: string) => {
+    speakWord(text);
+  }, [speakWord]);
 
   const categoryLabels = {
     all: { bm: 'Semua', en: 'All' },
@@ -162,92 +296,106 @@ const SpeechDelayModule: React.FC = () => {
 
           {/* Words Grid */}
           <div className="grid grid-cols-2 gap-3">
-            {filteredWords.map((item, index) => (
-              <Card 
-                key={index}
-                className={cn(
-                  "cursor-pointer transition-all duration-300 hover:scale-102",
-                  currentWord === item.word[language] && "ring-2 ring-primary"
-                )}
-                onClick={() => speakWord(item.word[language])}
-              >
-                <CardContent className="p-4 text-center">
-                  <div className="text-2xl font-bold text-foreground mb-1">
-                    {item.word[language]}
-                  </div>
-                  <div className="text-xs text-muted-foreground italic mb-2">
-                    [{item.phonetic}]
-                  </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="w-10 h-10 rounded-full bg-pastel-mint/30"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (isSpeaking && currentWord === item.word[language]) {
-                        stopSpeaking();
-                      } else {
-                        speakWord(item.word[language]);
-                      }
-                    }}
-                  >
-                    {isSpeaking && currentWord === item.word[language] ? (
-                      <Pause className="w-5 h-5 text-primary" />
-                    ) : (
-                      <Volume2 className="w-5 h-5 text-primary" />
+            {filteredWords.map((item, index) => {
+              const isCurrentlyPlaying = isSpeaking && currentWord === item.word[language];
+              const hasError = audioError && currentWord === item.word[language];
+              
+              return (
+                <Card 
+                  key={index}
+                  className={cn(
+                    "cursor-pointer transition-all duration-300 hover:scale-102 active:scale-95",
+                    isCurrentlyPlaying && "ring-2 ring-primary",
+                    hasError && "animate-shake"
+                  )}
+                  onClick={() => handleCardClick(item.word[language])}
+                >
+                  <CardContent className="p-4 text-center">
+                    <div className="text-2xl font-bold text-foreground mb-1">
+                      {item.word[language]}
+                    </div>
+                    <div className="text-xs text-muted-foreground italic mb-2">
+                      [{item.phonetic}]
+                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "w-10 h-10 rounded-full bg-pastel-mint/30 touch-manipulation",
+                        hasError && "bg-destructive/20"
+                      )}
+                      onClick={(e) => handleAudioClick(e, item.word[language])}
+                    >
+                      {hasError ? (
+                        <AlertCircle className="w-5 h-5 text-destructive" />
+                      ) : isCurrentlyPlaying ? (
+                        <Pause className="w-5 h-5 text-primary" />
+                      ) : (
+                        <Volume2 className="w-5 h-5 text-primary" />
+                      )}
+                    </Button>
+                    {hasError && (
+                      <p className="text-xs text-destructive mt-1">{audioError}</p>
                     )}
-                  </Button>
-                </CardContent>
-              </Card>
-            ))}
+                  </CardContent>
+                </Card>
+              );
+            })}
           </div>
         </>
       )}
 
       {activeTab === 'phrases' && (
         <div className="space-y-3">
-          {shortPhrases.map((item, index) => (
-            <Card 
-              key={index}
-              className={cn(
-                "cursor-pointer transition-all duration-300",
-                currentWord === item.phrase[language] && "ring-2 ring-primary"
-              )}
-              onClick={() => speakWord(item.phrase[language])}
-            >
-              <CardContent className="p-4">
-                <div className="flex items-center justify-between">
-                  <div className="flex-1">
-                    <div className="text-lg font-semibold text-foreground">
-                      {item.phrase[language]}
+          {shortPhrases.map((item, index) => {
+            const isCurrentlyPlaying = isSpeaking && currentWord === item.phrase[language];
+            const hasError = audioError && currentWord === item.phrase[language];
+            
+            return (
+              <Card 
+                key={index}
+                className={cn(
+                  "cursor-pointer transition-all duration-300 active:scale-98",
+                  isCurrentlyPlaying && "ring-2 ring-primary",
+                  hasError && "animate-shake"
+                )}
+                onClick={() => handleCardClick(item.phrase[language])}
+              >
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between">
+                    <div className="flex-1">
+                      <div className="text-lg font-semibold text-foreground">
+                        {item.phrase[language]}
+                      </div>
+                      <div className="text-sm text-muted-foreground">
+                        {item.context[language]}
+                      </div>
+                      {hasError && (
+                        <p className="text-xs text-destructive mt-1">{audioError}</p>
+                      )}
                     </div>
-                    <div className="text-sm text-muted-foreground">
-                      {item.context[language]}
-                    </div>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className={cn(
+                        "w-12 h-12 rounded-full bg-pastel-mint/30 flex-shrink-0 touch-manipulation",
+                        hasError && "bg-destructive/20"
+                      )}
+                      onClick={(e) => handleAudioClick(e, item.phrase[language])}
+                    >
+                      {hasError ? (
+                        <AlertCircle className="w-5 h-5 text-destructive" />
+                      ) : isCurrentlyPlaying ? (
+                        <Pause className="w-5 h-5 text-primary" />
+                      ) : (
+                        <Play className="w-5 h-5 text-primary" />
+                      )}
+                    </Button>
                   </div>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    className="w-12 h-12 rounded-full bg-pastel-mint/30 flex-shrink-0"
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      if (isSpeaking && currentWord === item.phrase[language]) {
-                        stopSpeaking();
-                      } else {
-                        speakWord(item.phrase[language]);
-                      }
-                    }}
-                  >
-                    {isSpeaking && currentWord === item.phrase[language] ? (
-                      <Pause className="w-5 h-5 text-primary" />
-                    ) : (
-                      <Play className="w-5 h-5 text-primary" />
-                    )}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
 
