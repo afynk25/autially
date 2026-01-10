@@ -1,10 +1,11 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, ChevronDown, ChevronUp, Search, Mail, ThumbsUp, ThumbsDown, Sparkles, MessageCircle, Puzzle, CreditCard, Shield, Wrench, HelpCircle } from 'lucide-react';
+import { ArrowLeft, ChevronDown, ChevronUp, Search, Mail, ThumbsUp, ThumbsDown, Sparkles, MessageCircle, Puzzle, CreditCard, Shield, Wrench, HelpCircle, BookOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useGuidedTour } from '@/contexts/GuidedTourContext';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 import { cn } from '@/lib/utils';
 
@@ -23,6 +24,7 @@ interface FAQCategory {
 const Help: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
+  const { startTour } = useGuidedTour();
   const [expandedCategory, setExpandedCategory] = useState<string | null>('getting-started');
   const [expandedQuestion, setExpandedQuestion] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
@@ -156,6 +158,33 @@ const Help: React.FC = () => {
           className="pl-10 bg-muted/50 border-0"
         />
       </div>
+
+      {/* How to Use AutiAlly - Quick Guide Card */}
+      <Card 
+        variant="elevated" 
+        className="mb-6 border-primary/20 bg-gradient-to-br from-amber-50/50 via-orange-50/50 to-rose-50/50 dark:from-amber-950/30 dark:via-orange-950/30 dark:to-rose-950/30"
+      >
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 rounded-xl bg-primary/20 flex items-center justify-center">
+                <BookOpen className="w-5 h-5 text-primary" />
+              </div>
+              <div>
+                <p className="text-sm font-medium text-foreground">{t('help.howToUse')}</p>
+                <p className="text-xs text-muted-foreground">{t('help.guideDesc')}</p>
+              </div>
+            </div>
+            <Button
+              variant="mimi"
+              size="sm"
+              onClick={startTour}
+            >
+              {t('help.startGuide')}
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* FAQ Categories */}
       <div className="space-y-3">
