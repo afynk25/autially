@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import ExpertModulesHub from '@/components/modules/ExpertModulesHub';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { isUnlimitedPlan } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 
 const Modules: React.FC = () => {
@@ -13,7 +14,7 @@ const Modules: React.FC = () => {
   const { language } = useLanguage();
   const { profile, loading } = useFirestoreProfile();
 
-  const isExpert = profile.subscription === 'expert';
+  const isExpert = isUnlimitedPlan(profile.subscription);
 
   if (loading) {
     return (

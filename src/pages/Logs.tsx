@@ -8,6 +8,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import MoodSelector from '@/components/MoodSelector';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { isUnlimitedPlan } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 
@@ -19,8 +21,12 @@ const behaviorOptions = {
 const Logs: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { addMoodLog, moodLogs, getTodayMood, user } = useApp();
+  const { addMoodLog, moodLogs, getTodayMood } = useApp();
+  const { profile } = useFirestoreProfile();
   const { toast } = useToast();
+  
+  // Use Firestore profile as single source of truth for subscription
+  const isExpertUser = isUnlimitedPlan(profile.subscription);
 
   const todayMood = getTodayMood();
   const [selectedMood, setSelectedMood] = useState<number | null>(todayMood?.mood || null);
@@ -219,19 +225,19 @@ const Logs: React.FC = () => {
 
           {/* Weekly AI Report CTA */}
           <Card 
-            variant={user.subscription === 'expert' ? 'mimi' : 'elevated'} 
+            variant={isExpertUser ? 'mimi' : 'elevated'} 
             className={cn(
               "cursor-pointer transition-all hover:scale-[1.01]",
-              user.subscription !== 'expert' && "border-amber-500/30"
+              !isExpertUser && "border-amber-500/30"
             )}
             onClick={() => navigate('/weekly-report')}
           >
             <CardContent className="p-4 flex items-center gap-4">
               <div className={cn(
                 "w-12 h-12 rounded-xl flex items-center justify-center",
-                user.subscription === 'expert' ? "bg-primary/20" : "bg-amber-500/20"
+                isExpertUser ? "bg-primary/20" : "bg-amber-500/20"
               )}>
-                {user.subscription === 'expert' ? (
+                {isExpertUser ? (
                   <FileText className="w-6 h-6 text-primary" />
                 ) : (
                   <Crown className="w-6 h-6 text-amber-600" />
@@ -242,17 +248,17 @@ const Logs: React.FC = () => {
                   {language === 'bm' ? 'Laporan Mingguan AI' : 'Weekly AI Report'}
                 </h4>
                 <p className="text-xs text-muted-foreground">
-                  {user.subscription === 'expert' 
+                  {isExpertUser 
                     ? (language === 'bm' ? 'Jana laporan kemajuan mingguan' : 'Generate weekly progress report')
                     : (language === 'bm' ? 'Eksklusif untuk Mimi Expert' : 'Exclusive for Mimi Expert')
                   }
                 </p>
               </div>
               <Button 
-                variant={user.subscription === 'expert' ? 'mimi' : 'outline'} 
+                variant={isExpertUser ? 'mimi' : 'outline'} 
                 size="sm"
               >
-                {user.subscription === 'expert' 
+                {isExpertUser 
                   ? (language === 'bm' ? 'Jana' : 'Generate')
                   : (language === 'bm' ? 'Naik Taraf' : 'Upgrade')
                 }

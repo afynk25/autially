@@ -1,4 +1,5 @@
-import React, { createContext, useContext, useState, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import { isUnlimitedPlan } from '@/lib/subscription';
 
 interface MoodEntry {
   id: string;
@@ -148,16 +149,19 @@ export const AppProvider: React.FC<{ children: ReactNode }> = ({ children }) => 
   };
 
   const useCredit = (): boolean => {
-    if (user.subscription !== 'free' || user.dailyCredits > 0) {
-      if (user.subscription === 'free') {
-        setUser(prev => ({ ...prev, dailyCredits: prev.dailyCredits - 1 }));
-      }
+    // Unlimited plan users never consume credits
+    if (isUnlimitedPlan(user.subscription)) {
+      return true;
+    }
+    if (user.dailyCredits > 0) {
+      setUser(prev => ({ ...prev, dailyCredits: prev.dailyCredits - 1 }));
       return true;
     }
     return false;
   };
 
-  const hasCredits = user.subscription !== 'free' || user.dailyCredits > 0;
+  // Unlimited plan users always have credits
+  const hasCredits = isUnlimitedPlan(user.subscription) || user.dailyCredits > 0;
 
   return (
     <AppContext.Provider

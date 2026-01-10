@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { doc, getDoc, setDoc, updateDoc, serverTimestamp, Timestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
+import { isUnlimitedPlan } from '@/lib/subscription';
 
 export interface ParentProfile {
   uid: string;
@@ -273,8 +274,8 @@ export const useFirestoreProfile = () => {
   const useCredit = async (): Promise<boolean> => {
     if (!authUser?.uid) return false;
     
-    // Expert users have unlimited credits
-    if (profile.subscription === 'expert') {
+    // Unlimited plan users have unlimited credits - no tracking needed
+    if (isUnlimitedPlan(profile.subscription)) {
       return true;
     }
 
@@ -378,8 +379,8 @@ export const useFirestoreProfile = () => {
     }
   };
 
-  // Check if user has credits available
-  const hasCredits = profile.subscription === 'expert' || profile.dailyCredits > 0;
+  // Check if user has credits available - unlimited plans always have credits
+  const hasCredits = isUnlimitedPlan(profile.subscription) || profile.dailyCredits > 0;
 
   return {
     profile,

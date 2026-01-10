@@ -5,6 +5,19 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Plans that have unlimited access (no credit limits)
+// Add any future unlimited plans here - must match frontend logic in src/lib/subscription.ts
+const UNLIMITED_PLANS = ['expert', 'unlimited', 'pro'];
+
+/**
+ * Check if a subscription plan has unlimited access
+ */
+function isUnlimitedPlan(plan: string | undefined | null): boolean {
+  if (!plan) return false;
+  const normalizedPlan = plan.toLowerCase();
+  return UNLIMITED_PLANS.some(p => normalizedPlan.includes(p));
+}
+
 // Firebase token verification types
 interface FirebaseServiceAccount {
   type: string;
@@ -402,8 +415,8 @@ serve(async (req) => {
       language 
     });
 
-    // Check subscription - Expert only (use server-verified subscription)
-    if (subscription !== 'expert') {
+    // Check subscription - Unlimited plans only (Expert, Pro, Unlimited)
+    if (!isUnlimitedPlan(subscription)) {
       const message = language === 'bm'
         ? "Laporan Mingguan AI hanya tersedia untuk pengguna Mimi Expert. Sila naik taraf untuk mengakses ciri ini."
         : "Weekly AI Report is only available for Mimi Expert users. Please upgrade to access this feature.";

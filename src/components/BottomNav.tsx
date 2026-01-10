@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import { Home, MessageCircleHeart, Gamepad2, Calendar, User, BookOpen } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { isUnlimitedPlan } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 
 interface NavItem {
@@ -19,7 +20,7 @@ const BottomNav: React.FC = () => {
   const { t, language } = useLanguage();
   const { profile } = useFirestoreProfile();
 
-  const isExpert = profile.subscription === 'expert';
+  const isExpert = isUnlimitedPlan(profile.subscription);
 
   // Build nav items dynamically based on subscription
   const navItems: NavItem[] = [

@@ -8,6 +8,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { isUnlimitedPlan } from '@/lib/subscription';
 import { useToast } from '@/hooks/use-toast';
 import { supabase } from '@/integrations/supabase/client';
 import jsPDF from 'jspdf';
@@ -67,7 +68,7 @@ const WeeklyReport: React.FC = () => {
 
   const recentLogs = getLast7DaysLogs();
   const logsNeeded = Math.max(0, 5 - recentLogs.length);
-  const isExpert = profile.subscription === 'expert';
+  const isExpert = isUnlimitedPlan(profile.subscription);
   const hasEnoughLogs = recentLogs.length >= 5;
 
   const generateReport = async () => {

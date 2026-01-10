@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2 } from 'lucide-react';
+import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2, Crown } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -13,6 +13,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useCalmMode } from '@/contexts/CalmModeContext';
+import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 
 const dailyTips = {
@@ -39,8 +40,8 @@ const dailyTips = {
 const Home: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
-  const { user, getTodayMood, addMoodLog, schedule } = useApp();
-  const { profile } = useFirestoreProfile();
+  const { getTodayMood, addMoodLog, schedule } = useApp();
+  const { profile, loading: profileLoading } = useFirestoreProfile();
   const { isCalmMode, toggleCalmMode } = useCalmMode();
   const [selectedMood, setSelectedMood] = React.useState<number | null>(getTodayMood()?.mood || null);
   const [showOnboarding, setShowOnboarding] = useState(false);
@@ -300,14 +301,14 @@ const Home: React.FC = () => {
         )}
 
         {/* Expert Modules Hub */}
-        {profile.subscription === 'expert' && (
+        {isUnlimitedPlan(profile.subscription) && (
           <div className="mb-5">
             <ExpertModulesHub isExpert={true} />
           </div>
         )}
 
         {/* Weekly Report Button - Expert Only */}
-        {user.subscription === 'expert' && (
+        {isUnlimitedPlan(profile.subscription) && (
           <Card variant="mimi" className="mb-5">
             <CardContent className="p-5 flex items-center justify-between">
               <div className="flex items-center gap-4">
@@ -330,26 +331,50 @@ const Home: React.FC = () => {
           </Card>
         )}
 
-        {/* Credits Indicator - Free users */}
-        {user.subscription === 'free' && (
-          <Card variant="outline" className="border-primary/20">
-            <CardContent className="p-5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <MimiAvatar size="sm" mood="calm" />
-                <div>
-                  <p className="text-sm font-medium text-foreground">
-                    {user.dailyCredits} / {user.maxDailyCredits} {t('mimi.credits')}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {language === 'bm' ? 'Kredit harian' : 'Daily credits'}
-                  </p>
-                </div>
-              </div>
-              <Button variant="mimi" size="default" onClick={() => navigate('/subscription')}>
-                {t('sub.upgrade')}
-              </Button>
-            </CardContent>
-          </Card>
+        {/* Subscription Status Indicator */}
+        {!profileLoading && (
+          <>
+            {/* Expert users - Show unlimited access badge */}
+            {isUnlimitedPlan(profile.subscription) ? (
+              <Card variant="mimi" className="border-primary/30">
+                <CardContent className="p-5 flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Crown className="w-6 h-6 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-base font-semibold text-foreground">
+                      {getUnlimitedLabel(language).primary}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {getUnlimitedLabel(language).secondary}
+                    </p>
+                  </div>
+                </CardContent>
+              </Card>
+            ) : (
+              /* Free/Basic users - Show credits */
+              shouldShowCredits(profile.subscription) && (
+                <Card variant="outline" className="border-primary/20">
+                  <CardContent className="p-5 flex items-center justify-between">
+                    <div className="flex items-center gap-4">
+                      <MimiAvatar size="sm" mood="calm" />
+                      <div>
+                        <p className="text-sm font-medium text-foreground">
+                          {profile.dailyCredits} / {profile.maxDailyCredits} {t('mimi.credits')}
+                        </p>
+                        <p className="text-xs text-muted-foreground">
+                          {language === 'bm' ? 'Kredit harian' : 'Daily credits'}
+                        </p>
+                      </div>
+                    </div>
+                    <Button variant="mimi" size="default" onClick={() => navigate('/subscription')}>
+                      {t('sub.upgrade')}
+                    </Button>
+                  </CardContent>
+                </Card>
+              )
+            )}
+          </>
         )}
       </div>
     </div>
