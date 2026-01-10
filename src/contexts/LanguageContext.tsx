@@ -238,6 +238,13 @@ export const translations: Translations = {
   // FAQ - Contact Support
   'help.faq.howToContact.q': { bm: 'Bagaimana saya boleh menghubungi sokongan?', en: 'How can I contact support?' },
   'help.faq.howToContact.a': { bm: 'Anda boleh menghubungi kami melalui emel di spport.autially@gmail.com. Kami akan cuba membalas secepat mungkin dengan penuh hormat dan empati.', en: 'You can reach us via email at spport.autially@gmail.com. We will try to respond as soon as possible with respect and empathy.' },
+
+  // Guided Tour
+  'profile.guidedTour': { bm: 'Panduan Ringkas AutiAlly', en: 'AutiAlly Quick Guide' },
+  'profile.guidedTour.desc': { bm: 'Pelajari cara menggunakan AutiAlly', en: 'Learn how to use AutiAlly' },
+  'help.howToUse': { bm: 'Cara Menggunakan AutiAlly', en: 'How to Use AutiAlly' },
+  'help.startGuide': { bm: 'Mula Panduan', en: 'Start Guide' },
+  'help.guideDesc': { bm: 'Panduan langkah demi langkah untuk memahami AutiAlly', en: 'Step-by-step guide to understanding AutiAlly' },
 };
 
 interface LanguageContextType {

@@ -9,11 +9,13 @@ import { AuthProvider, useAuth } from "@/contexts/AuthContext";
 import { ActiveChildProvider } from "@/contexts/ActiveChildContext";
 import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
+import { GuidedTourProvider } from "@/contexts/GuidedTourContext";
 import BottomNav from "@/components/BottomNav";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
 import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
+import GuidedTourOverlay from "@/components/GuidedTourOverlay";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RequireChildGuard from "@/components/RequireChildGuard";
 import Home from "./pages/Home";
@@ -182,6 +184,9 @@ const AppRoutes = () => {
       {/* Only show bottom nav on protected routes when user is logged in */}
       <AuthenticatedNav />
       
+      {/* Guided Tour Overlay */}
+      <GuidedTourOverlay />
+      
       {/* PWA Components */}
       <PWAInstallPrompt />
       <PWAUpdatePrompt />
@@ -209,7 +214,9 @@ const App = () => (
                   <Sonner />
                   <SplashScreen />
                   <BrowserRouter>
-                    <AppRoutes />
+                    <GuidedTourProvider>
+                      <AppRoutes />
+                    </GuidedTourProvider>
                   </BrowserRouter>
                 </TooltipProvider>
               </AppProvider>

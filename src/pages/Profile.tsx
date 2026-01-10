@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -13,6 +13,7 @@ import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { useGuidedTour } from '@/contexts/GuidedTourContext';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
@@ -22,6 +23,7 @@ const Profile: React.FC = () => {
   const { t, language, setLanguage } = useLanguage();
   const { user: authUser, logout } = useAuth();
   const { profile, loading, updateParentProfile, updateChildProfile } = useFirestoreProfile();
+  const { startTour } = useGuidedTour();
   const { toast } = useToast();
 
   const [showParentDialog, setShowParentDialog] = useState(false);
@@ -84,6 +86,12 @@ const Profile: React.FC = () => {
       labelKey: 'profile.help',
       description: language === 'bm' ? 'FAQ & sokongan' : 'FAQ & support',
       action: () => navigate('/help'),
+    },
+    {
+      icon: BookOpen,
+      labelKey: 'profile.guidedTour',
+      description: language === 'bm' ? 'Pelajari cara menggunakan AutiAlly' : 'Learn how to use AutiAlly',
+      action: startTour,
     },
   ];
 
