@@ -26,6 +26,7 @@ import PaymentSuccess from "./pages/PaymentSuccess";
 import WeeklyReport from "./pages/WeeklyReport";
 import Games from "./pages/Games";
 import Modules from "./pages/Modules";
+import Help from "./pages/Help";
 import BreathingBubble from "./pages/games/BreathingBubble";
 import CalmWaves from "./pages/games/CalmWaves";
 import ColorMatch from "./pages/games/ColorMatch";
@@ -131,6 +132,11 @@ const AppRoutes = () => {
             <RequireChildGuard featureName="Development Modules">
               <Modules />
             </RequireChildGuard>
+          </ProtectedRoute>
+        } />
+        <Route path="/help" element={
+          <ProtectedRoute>
+            <Help />
           </ProtectedRoute>
         } />
         <Route path="/games/breathing-bubble" element={
