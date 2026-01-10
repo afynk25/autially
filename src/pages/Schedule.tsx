@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import { GraduationCap, Heart, Utensils, Bath, Moon, Sun, Gamepad2, Plus, Check, Clock, User } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -58,6 +59,9 @@ const Schedule: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
+      {/* Onboarding Tooltip */}
+      <OnboardingTooltip screen="schedule" position="top" />
+      
       {/* Header */}
       <div className="flex items-center justify-between mb-6">
         <div>
