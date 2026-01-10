@@ -93,26 +93,6 @@ export const GuidedTourProvider: React.FC<GuidedTourProviderProps> = ({ children
     navigate('/');
   }, [navigate]);
 
-  const nextStep = useCallback(() => {
-    const nextStepIndex = currentStep + 1;
-    
-    if (nextStepIndex >= TOUR_STEPS.length) {
-      completeTour();
-      return;
-    }
-
-    setCurrentStep(nextStepIndex);
-    navigate(STEP_ROUTES[TOUR_STEPS[nextStepIndex]]);
-  }, [currentStep, navigate]);
-
-  const previousStep = useCallback(() => {
-    if (currentStep <= 0) return;
-
-    const prevStepIndex = currentStep - 1;
-    setCurrentStep(prevStepIndex);
-    navigate(STEP_ROUTES[TOUR_STEPS[prevStepIndex]]);
-  }, [currentStep, navigate]);
-
   const completeTour = useCallback(async () => {
     if (!user?.uid) {
       setIsActive(false);
@@ -136,6 +116,27 @@ export const GuidedTourProvider: React.FC<GuidedTourProviderProps> = ({ children
       setCurrentStep(0);
     }
   }, [user?.uid]);
+
+  const nextStep = useCallback(() => {
+    const nextStepIndex = currentStep + 1;
+    
+    if (nextStepIndex >= TOUR_STEPS.length) {
+      completeTour();
+      return;
+    }
+
+    setCurrentStep(nextStepIndex);
+    navigate(STEP_ROUTES[TOUR_STEPS[nextStepIndex]]);
+  }, [currentStep, navigate, completeTour]);
+
+  const previousStep = useCallback(() => {
+    if (currentStep <= 0) return;
+
+    const prevStepIndex = currentStep - 1;
+    setCurrentStep(prevStepIndex);
+    navigate(STEP_ROUTES[TOUR_STEPS[prevStepIndex]]);
+  }, [currentStep, navigate]);
+
 
   const skipTour = useCallback(() => {
     setIsActive(false);
