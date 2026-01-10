@@ -176,6 +176,67 @@ export const translations: Translations = {
   'common.back': { bm: 'Kembali', en: 'Back' },
   'common.next': { bm: 'Seterusnya', en: 'Next' },
   'common.done': { bm: 'Selesai', en: 'Done' },
+
+  // Help & FAQ
+  'help.title': { bm: 'Pusat Bantuan AutiAlly', en: 'AutiAlly Help Center' },
+  'help.subtitle': { bm: 'Kami di sini untuk menyokong anda, satu langkah pada satu masa.', en: "We're here to support you, one step at a time." },
+  'help.searchPlaceholder': { bm: 'Cari soalan...', en: 'Search questions...' },
+  'help.wasHelpful': { bm: 'Adakah ini membantu?', en: 'Was this helpful?' },
+  'help.noResults': { bm: 'Tiada hasil dijumpai. Cuba cari dengan kata kunci lain.', en: 'No results found. Try searching with different keywords.' },
+  'help.needMoreHelp': { bm: 'Perlukan bantuan lanjut?', en: 'Need more help?' },
+  'help.emailUs': { bm: 'Emel Kami', en: 'Email Us' },
+  'help.notBothering': { bm: 'Kami akan cuba membantu secepat mungkin. Anda tidak menyusahkan kami.', en: "We'll try to help as soon as possible. You're not bothering us." },
+
+  // Help Categories
+  'help.category.gettingStarted': { bm: 'Bermula', en: 'Getting Started' },
+  'help.category.usingMimi': { bm: 'Menggunakan Mimi', en: 'Using Mimi' },
+  'help.category.modulesFeatures': { bm: 'Modul & Ciri', en: 'Modules & Features' },
+  'help.category.subscriptionBilling': { bm: 'Langganan & Bil', en: 'Subscription & Billing' },
+  'help.category.privacySafety': { bm: 'Privasi & Keselamatan', en: 'Privacy & Safety' },
+  'help.category.technicalIssues': { bm: 'Isu Teknikal', en: 'Technical Issues' },
+  'help.category.contactSupport': { bm: 'Hubungi Sokongan', en: 'Contact Support' },
+
+  // FAQ - Getting Started
+  'help.faq.whatIsAutiAlly.q': { bm: 'Apakah AutiAlly ini?', en: 'What is AutiAlly?' },
+  'help.faq.whatIsAutiAlly.a': { bm: 'AutiAlly ialah teman sokongan harian untuk ibu bapa yang membesarkan anak dengan autisme, kelewatan pertuturan, cabaran sensori, atau ADHD. Ia membantu rutin harian di rumah dengan pendekatan yang tenang dan empati.', en: 'AutiAlly is a daily support companion for parents raising children with autism, speech delays, sensory challenges, or ADHD. It helps with home routines using a calm and empathetic approach.' },
+  'help.faq.replaceDoctor.q': { bm: 'Adakah AutiAlly menggantikan doktor atau terapi?', en: 'Does AutiAlly replace doctors or therapy?' },
+  'help.faq.replaceDoctor.a': { bm: 'Tidak. AutiAlly bukan alat perubatan dan tidak membuat diagnosis. Ia direka untuk menyokong ibu bapa di rumah, bukan menggantikan nasihat profesional.', en: 'No. AutiAlly is not a medical tool and does not make diagnoses. It is designed to support parents at home, not replace professional advice.' },
+
+  // FAQ - Using Mimi
+  'help.faq.whoIsMimi.q': { bm: 'Siapakah Mimi?', en: 'Who is Mimi?' },
+  'help.faq.whoIsMimi.a': { bm: 'Mimi ialah pembantu sokongan dalam AutiAlly. Mimi memberi panduan lembut, idea rutin, dan sokongan emosi untuk ibu bapa — bukan untuk menilai atau menghakimi.', en: 'Mimi is the support assistant in AutiAlly. Mimi provides gentle guidance, routine ideas, and emotional support for parents — without judging or evaluating.' },
+  'help.faq.mimiTalkChild.q': { bm: 'Adakah Mimi bercakap dengan anak saya?', en: 'Does Mimi talk to my child?' },
+  'help.faq.mimiTalkChild.a': { bm: 'Tidak. Mimi direka untuk menyokong ibu bapa. Semua aktiviti bersama anak perlu dipantau dan dibimbing oleh ibu bapa.', en: 'No. Mimi is designed to support parents. All activities with children should be supervised and guided by parents.' },
+
+  // FAQ - Modules & Features
+  'help.faq.availableModules.q': { bm: 'Apakah modul yang tersedia?', en: 'What modules are available?' },
+  'help.faq.availableModules.a': { bm: 'AutiAlly menawarkan modul seperti:\n• Pertuturan\n• Sensori\n• Fokus & ADHD\n\nSetiap modul direka dalam sesi pendek dan mudah diikuti.', en: 'AutiAlly offers modules such as:\n• Speech\n• Sensory\n• Focus & ADHD\n\nEach module is designed in short, easy-to-follow sessions.' },
+  'help.faq.audioRequired.q': { bm: 'Adakah audio wajib dimainkan?', en: 'Is audio required?' },
+  'help.faq.audioRequired.a': { bm: 'Tidak. Semua audio adalah pilihan. Anda boleh main, henti, atau senyapkan audio pada bila-bila masa.', en: 'No. All audio is optional. You can play, pause, or mute audio at any time.' },
+
+  // FAQ - Subscription & Billing
+  'help.faq.freeVsExpert.q': { bm: 'Apakah perbezaan akaun Free dan Mimi Expert?', en: 'What is the difference between Free and Mimi Expert accounts?' },
+  'help.faq.freeVsExpert.a': { bm: 'Akaun Free menggunakan kredit harian.\nMimi Expert memberi Akses Tanpa Had kepada semua modul dan sokongan.', en: 'Free accounts use daily credits.\nMimi Expert provides Unlimited Access to all modules and support.' },
+  'help.faq.autoRenew.q': { bm: 'Adakah langganan diperbaharui secara automatik?', en: 'Does the subscription auto-renew?' },
+  'help.faq.autoRenew.a': { bm: 'Ya, melainkan anda membatalkannya. Anda akan menerima peringatan sebelum tamat tempoh.', en: 'Yes, unless you cancel it. You will receive a reminder before the expiry date.' },
+  'help.faq.dataLost.q': { bm: 'Jika langganan tamat, adakah data saya hilang?', en: 'If my subscription expires, will I lose my data?' },
+  'help.faq.dataLost.a': { bm: 'Tidak. Semua data anda disimpan dengan selamat walaupun akaun kembali ke versi Free.', en: 'No. All your data is safely stored even when your account reverts to the Free version.' },
+
+  // FAQ - Privacy & Safety
+  'help.faq.dataSecure.q': { bm: 'Adakah data anak saya selamat?', en: "Is my child's data secure?" },
+  'help.faq.dataSecure.a': { bm: 'Ya. AutiAlly menghormati privasi keluarga dan tidak berkongsi data peribadi dengan pihak ketiga.', en: 'Yes. AutiAlly respects family privacy and does not share personal data with third parties.' },
+  'help.faq.ethicsCompliant.q': { bm: 'Adakah AutiAlly patuh etika?', en: 'Is AutiAlly ethics compliant?' },
+  'help.faq.ethicsCompliant.a': { bm: 'Ya. AutiAlly menghormati neurodiversiti, tidak menghakimi, dan mengutamakan keselamatan emosi keluarga.', en: 'Yes. AutiAlly respects neurodiversity, is non-judgmental, and prioritizes the emotional safety of families.' },
+
+  // FAQ - Technical Issues
+  'help.faq.audioNotWorking.q': { bm: 'Audio tidak berbunyi. Apa perlu saya buat?', en: "Audio isn't working. What should I do?" },
+  'help.faq.audioNotWorking.a': { bm: 'Cuba:\n• Pastikan telefon tidak dalam mod senyap\n• Tingkatkan volume media\n• Tekan sekali lagi jika audio tidak bermula\n\nJika masalah berterusan, hubungi sokongan kami.', en: "Try:\n• Make sure your phone isn't on silent mode\n• Increase media volume\n• Tap again if audio doesn't start\n\nIf the problem persists, contact our support." },
+  'help.faq.appNotUpdated.q': { bm: 'Aplikasi tidak dikemas kini.', en: 'The app is not updated.' },
+  'help.faq.appNotUpdated.a': { bm: 'Log keluar dan masuk semula, atau pastikan anda menggunakan versi aplikasi terkini.', en: 'Log out and log back in, or make sure you are using the latest version of the app.' },
+
+  // FAQ - Contact Support
+  'help.faq.howToContact.q': { bm: 'Bagaimana saya boleh menghubungi sokongan?', en: 'How can I contact support?' },
+  'help.faq.howToContact.a': { bm: 'Anda boleh menghubungi kami melalui emel di spport.autially@gmail.com. Kami akan cuba membalas secepat mungkin dengan penuh hormat dan empati.', en: 'You can reach us via email at spport.autially@gmail.com. We will try to respond as soon as possible with respect and empathy.' },
 };
 
 interface LanguageContextType {

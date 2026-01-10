@@ -81,8 +81,8 @@ const Profile: React.FC = () => {
     {
       icon: HelpCircle,
       labelKey: 'profile.help',
-      description: language === 'bm' ? 'Hubungi sokongan' : 'Contact support',
-      action: () => window.location.href = `mailto:${SUPPORT_EMAIL}`,
+      description: language === 'bm' ? 'FAQ & sokongan' : 'FAQ & support',
+      action: () => navigate('/help'),
     },
   ];
 
