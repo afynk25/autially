@@ -5,6 +5,7 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import MimiAvatar from '@/components/MimiAvatar';
+import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
@@ -163,6 +164,8 @@ const Mimi: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col pb-20 animate-fade-in bg-gradient-to-b from-pastel-mint/20 via-background to-background">
+      {/* Onboarding Tooltip */}
+      <OnboardingTooltip screen="mimi" position="top" />
       {/* Trust Banner */}
       <div className="bg-pastel-mint/30 border-b border-pastel-mint/40 px-4 py-2">
         <div className="flex items-center justify-center gap-2 text-xs text-sage-dark">

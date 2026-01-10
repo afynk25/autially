@@ -4,6 +4,7 @@ import { ChevronLeft, Lock, Sparkles } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import ExpertModulesHub from '@/components/modules/ExpertModulesHub';
+import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { isUnlimitedPlan } from '@/lib/subscription';
@@ -31,6 +32,9 @@ const Modules: React.FC = () => {
       "min-h-screen pb-24 pt-6 animate-fade-in",
       "bg-gradient-sky-mint"
     )}>
+      {/* Onboarding Tooltip */}
+      <OnboardingTooltip screen="modules" position="top" />
+      
       <div className="px-5">
         {/* Header */}
         <div className="flex items-center gap-3 mb-6">

@@ -9,6 +9,7 @@ import EditParentDialog from '@/components/profile/EditParentDialog';
 import EditChildDialog from '@/components/profile/EditChildDialog';
 import SettingsDialog from '@/components/profile/SettingsDialog';
 import SubscriptionReminder from '@/components/SubscriptionReminder';
+import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -96,6 +97,9 @@ const Profile: React.FC = () => {
 
   return (
     <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
+      {/* Onboarding Tooltip */}
+      <OnboardingTooltip screen="profile" position="top" />
+      
       {/* Header */}
       <div className="mb-6">
         <h1 className="text-2xl font-bold text-foreground">{t('profile.title')}</h1>

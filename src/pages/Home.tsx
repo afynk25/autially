@@ -9,6 +9,7 @@ import SubscriptionReminder from '@/components/SubscriptionReminder';
 import ExpertModulesHub from '@/components/modules/ExpertModulesHub';
 import WelcomeOnboarding from '@/components/WelcomeOnboarding';
 import GentleProgress from '@/components/GentleProgress';
+import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -107,6 +108,9 @@ const Home: React.FC = () => {
         "min-h-screen pb-24 pt-6 animate-fade-in",
         "bg-gradient-sky-mint"
       )}>
+        {/* Onboarding Tooltip */}
+        <OnboardingTooltip screen="home" position="top" />
+        
         <div className="px-5">
         {/* Header with Mimi and Date */}
         <div className="flex items-center justify-between mb-6">
