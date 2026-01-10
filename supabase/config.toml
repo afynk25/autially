@@ -29,3 +29,12 @@ verify_jwt = false
 
 [functions.get-payment-url]
 verify_jwt = false
+
+[functions.detect-country]
+verify_jwt = false
+
+[functions.create-stripe-checkout]
+verify_jwt = false
+
+[functions.stripe-webhook]
+verify_jwt = false

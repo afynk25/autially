@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2 } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2, Globe } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -9,10 +9,19 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useAuth } from '@/contexts/AuthContext';
+import { useGeolocation, COUNTRY_CONFIGS } from '@/contexts/GeolocationContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import { auth } from '@/lib/firebase';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
+import { getAllPlanPrices, PlanPrices, LocalizedPrice } from '@/lib/pricing';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface PlanFeature {
   key: string;
@@ -33,13 +42,13 @@ interface Plan {
   ctaKey: string;
 }
 
-const plans: Plan[] = [
+const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
   {
     id: 'free',
     nameKey: 'sub.freeName',
     descKey: 'sub.freeDesc',
     helperKey: 'sub.freeHelper',
-    price: 'RM0',
+    price: prices?.basic.currencySymbol === 'RM' ? 'RM0' : '$0',
     icon: Sparkles,
     ctaKey: 'sub.tryFree',
     features: [
@@ -55,8 +64,8 @@ const plans: Plan[] = [
     nameKey: 'sub.basicName',
     descKey: 'sub.basicDesc',
     helperKey: 'sub.basicHelper',
-    price: 'RM19',
-    priceNote: '+ caj transaksi',
+    price: prices?.basic.formatted || 'RM19',
+    priceNote: language === 'bm' ? '+ caj transaksi' : '+ transaction fee',
     icon: Zap,
     popular: true,
     ctaKey: 'sub.upgradeBasic',
@@ -73,8 +82,8 @@ const plans: Plan[] = [
     nameKey: 'sub.expertName',
     descKey: 'sub.expertDesc',
     helperKey: 'sub.expertHelper',
-    price: 'RM39',
-    priceNote: '+ caj transaksi',
+    price: prices?.expert.formatted || 'RM39',
+    priceNote: language === 'bm' ? '+ caj transaksi' : '+ transaction fee',
     icon: Crown,
     bestValue: true,
     ctaKey: 'sub.unlockExpert',
@@ -95,8 +104,42 @@ const Subscription: React.FC = () => {
   const { user } = useApp();
   const { user: authUser } = useAuth();
   const { profile } = useFirestoreProfile();
+  const { country, countryConfig, loading: geoLoading, updateCountry } = useGeolocation();
   const { toast } = useToast();
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [prices, setPrices] = useState<PlanPrices | null>(null);
+  const [loadingPrices, setLoadingPrices] = useState(true);
+
+  // Load prices based on country
+  useEffect(() => {
+    const loadPrices = async () => {
+      if (!country) return;
+      
+      setLoadingPrices(true);
+      try {
+        const fetchedPrices = await getAllPlanPrices(country);
+        setPrices(fetchedPrices);
+      } catch (error) {
+        console.error('Failed to load prices:', error);
+      } finally {
+        setLoadingPrices(false);
+      }
+    };
+
+    loadPrices();
+  }, [country]);
+
+  const plans = getPlans(prices, language);
+
+  const handleCountryChange = async (newCountry: string) => {
+    const success = await updateCountry(newCountry);
+    if (success) {
+      toast({
+        title: language === 'bm' ? 'Negara dikemaskini' : 'Country updated',
+        description: language === 'bm' ? 'Harga telah dikemaskini.' : 'Prices have been updated.',
+      });
+    }
+  };
 
   const handleSubscribe = async (planId: 'basic' | 'expert') => {
     if (!authUser) {
@@ -128,36 +171,80 @@ const Subscription: React.FC = () => {
         throw new Error('Failed to get authentication token');
       }
 
-      // Get payment URL from edge function (static bill)
-      const response = await fetch(
-        `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-payment-url`,
-        {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${idToken}`,
-          },
-          body: JSON.stringify({ plan: planId }),
+      // Determine payment provider based on country
+      const paymentProvider = countryConfig.paymentProvider;
+
+      if (paymentProvider === 'toyyibpay') {
+        // Malaysia - use ToyyibPay
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/get-payment-url`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({ plan: planId }),
+          }
+        );
+
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || (language === 'bm' 
+            ? 'Gagal mendapatkan pautan pembayaran' 
+            : 'Failed to get payment link'));
         }
-      );
 
-      const data = await response.json();
+        // Store plan info for payment success page
+        localStorage.setItem('selectedPlan', planId);
+        localStorage.setItem('paymentBillCode', data.billCode);
+        localStorage.setItem('paymentUserId', authUser.uid);
+        localStorage.setItem('paymentProvider', 'toyyibpay');
+        
+        console.log(`[Subscribe] Redirecting to ToyyibPay: ${data.billCode} for plan: ${planId}`);
+        
+        // Redirect to ToyyibPay payment page
+        window.location.href = data.paymentUrl;
+      } else {
+        // International - use Stripe
+        const response = await fetch(
+          `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/create-stripe-checkout`,
+          {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              'Authorization': `Bearer ${idToken}`,
+            },
+            body: JSON.stringify({
+              plan: planId,
+              currency: countryConfig.currency,
+              country: country,
+              successUrl: `${window.location.origin}/payment-success?provider=stripe`,
+              cancelUrl: `${window.location.origin}/subscription`,
+            }),
+          }
+        );
 
-      if (!response.ok || !data.success) {
-        throw new Error(data.error || (language === 'bm' 
-          ? 'Gagal mendapatkan pautan pembayaran' 
-          : 'Failed to get payment link'));
+        const data = await response.json();
+
+        if (!response.ok || !data.success) {
+          throw new Error(data.error || (language === 'bm' 
+            ? 'Gagal memulakan pembayaran' 
+            : 'Failed to initiate payment'));
+        }
+
+        // Store plan info for payment success page
+        localStorage.setItem('selectedPlan', planId);
+        localStorage.setItem('paymentSessionId', data.sessionId);
+        localStorage.setItem('paymentUserId', authUser.uid);
+        localStorage.setItem('paymentProvider', 'stripe');
+        
+        console.log(`[Subscribe] Redirecting to Stripe checkout: ${data.sessionId} for plan: ${planId}`);
+        
+        // Redirect to Stripe Checkout
+        window.location.href = data.checkoutUrl;
       }
-
-      // Store plan info for payment success page
-      localStorage.setItem('selectedPlan', planId);
-      localStorage.setItem('paymentBillCode', data.billCode);
-      localStorage.setItem('paymentUserId', authUser.uid);
-      
-      console.log(`[Subscribe] Redirecting to static bill: ${data.billCode} for plan: ${planId}`);
-      
-      // Redirect to ToyyibPay payment page
-      window.location.href = data.paymentUrl;
     } catch (error) {
       console.error('Payment error:', error);
       toast({
@@ -175,6 +262,7 @@ const Subscription: React.FC = () => {
   };
 
   const currentPlan = profile.subscription || 'free';
+  const isLoading = geoLoading || loadingPrices;
 
   return (
     <div className="min-h-screen pb-8 px-4 pt-6 animate-fade-in">
@@ -188,10 +276,25 @@ const Subscription: React.FC = () => {
         >
           <ArrowLeft className="w-5 h-5" />
         </Button>
-        <div>
+        <div className="flex-1">
           <h1 className="text-xl font-bold text-foreground">{t('sub.title')}</h1>
           <p className="text-sm text-muted-foreground">{t('sub.subtitle')}</p>
         </div>
+        
+        {/* Country Selector */}
+        <Select value={country || 'MY'} onValueChange={handleCountryChange}>
+          <SelectTrigger className="w-auto gap-2">
+            <Globe className="w-4 h-4" />
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {Object.entries(COUNTRY_CONFIGS).map(([code, config]) => (
+              <SelectItem key={code} value={code}>
+                {config.name} ({config.currencySymbol})
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </div>
 
       {/* Mimi Illustration - Animated & Waving */}
@@ -206,155 +309,164 @@ const Subscription: React.FC = () => {
         </div>
       </div>
 
-      {/* Plans */}
-      <div className="space-y-4">
-        {plans.map((plan, index) => {
-          const Icon = plan.icon;
-          const isCurrent = currentPlan === plan.id;
-          const isLoading = loadingPlan === plan.id;
-          const isHighlighted = plan.popular || plan.bestValue;
-          
-          return (
-            <Card
-              key={plan.id}
-              variant={isHighlighted ? 'mimi' : 'elevated'}
-              className={cn(
-                "relative overflow-hidden animate-slide-up card-hover cursor-pointer",
-                "transition-all duration-500 ease-out",
-                "hover:shadow-elevated hover:-translate-y-1",
-                isCurrent && "ring-2 ring-primary",
-                isHighlighted && "scale-[1.02] hover:scale-[1.03]",
-                plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30",
-                plan.id === 'expert' && "bg-gradient-to-br from-amber-50/50 to-background dark:from-amber-900/10"
-              )}
-              style={{ animationDelay: `${index * 150}ms` }}
-            >
-              {/* Badge with pulse animation */}
-              {plan.popular && (
-                <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
-                  {t('sub.popular')}
-                </div>
-              )}
-              {plan.bestValue && (
-                <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
-                  {t('sub.bestValue')}
-                </div>
-              )}
-              
-              <CardHeader className="pb-3">
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    "w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-300",
-                    "group-hover:scale-110",
-                    plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
-                  )}>
-                    <Icon className={cn(
-                      "w-6 h-6 transition-transform duration-500",
-                      plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
-                    )} />
-                  </div>
-                  <div className="flex-1">
-                    <CardTitle className="text-lg transition-colors duration-300">{t(plan.nameKey)}</CardTitle>
-                    <CardDescription>{t(plan.descKey)}</CardDescription>
-                  </div>
-                  <div className="text-right">
-                    <span className={cn(
-                      "text-2xl font-bold transition-all duration-300",
-                      plan.bestValue ? "text-amber-600 dark:text-amber-400" : "text-foreground"
-                    )}>
-                      {plan.price}
-                    </span>
-                    {plan.priceNote ? (
-                      <span className="text-[10px] text-muted-foreground block">{plan.priceNote}</span>
-                    ) : (
-                      <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
-                    )}
-                  </div>
-                </div>
-              </CardHeader>
-              
-              <CardContent className="pt-0">
-                {/* Features with staggered animation */}
-                <div className="space-y-2 mb-4">
-                  {plan.features.map(({ key, included }, featureIndex) => (
-                    <div 
-                      key={key} 
-                      className="flex items-center gap-2 animate-fade-in"
-                      style={{ animationDelay: `${(index * 150) + (featureIndex * 50)}ms` }}
-                    >
-                      <div className={cn(
-                        "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
-                        "transition-all duration-300",
-                        included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
-                      )}>
-                        {included ? (
-                          <Check className={cn(
-                            "w-3 h-3 transition-transform duration-300",
-                            plan.bestValue ? "text-amber-500" : "text-primary"
-                          )} />
-                        ) : (
-                          <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
-                        )}
-                      </div>
-                      <span className={cn(
-                        "text-sm transition-colors duration-300",
-                        included ? "text-foreground" : "text-muted-foreground line-through"
-                      )}>
-                        {t(key)}
-                      </span>
-                    </div>
-                  ))}
-                </div>
+      {/* Loading State */}
+      {isLoading && (
+        <div className="flex justify-center py-8">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        </div>
+      )}
 
-                {/* Helper text */}
-                <p className="text-xs text-muted-foreground mb-4 italic animate-fade-in" 
-                   style={{ animationDelay: `${(index * 150) + 300}ms` }}>
-                  {t(plan.helperKey)}
-                </p>
-                
-                {/* Action Button with hover effect */}
-                {isCurrent ? (
-                  <Button
-                    variant="outline"
-                    className="w-full transition-all duration-300"
-                    disabled
-                  >
-                    {t('sub.current')}
-                  </Button>
-                ) : plan.id === 'free' ? (
-                  <Button
-                    variant="secondary"
-                    className="w-full transition-all duration-300"
-                    disabled
-                  >
-                    {t('sub.tryFree')}
-                  </Button>
-                ) : (
-                  <Button
-                    variant={plan.popular ? 'mimi' : 'default'}
-                    className={cn(
-                      "w-full gap-2 transition-all duration-300",
-                      "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
-                      plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
-                    )}
-                    onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
-                    disabled={isLoading || loadingPlan !== null}
-                  >
-                    {isLoading ? (
-                      <>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        {language === 'bm' ? 'Memproses...' : 'Processing...'}
-                      </>
-                    ) : (
-                      t(plan.ctaKey)
-                    )}
-                  </Button>
+      {/* Plans */}
+      {!isLoading && (
+        <div className="space-y-4">
+          {plans.map((plan, index) => {
+            const Icon = plan.icon;
+            const isCurrent = currentPlan === plan.id;
+            const isLoading = loadingPlan === plan.id;
+            const isHighlighted = plan.popular || plan.bestValue;
+            
+            return (
+              <Card
+                key={plan.id}
+                variant={isHighlighted ? 'mimi' : 'elevated'}
+                className={cn(
+                  "relative overflow-hidden animate-slide-up card-hover cursor-pointer",
+                  "transition-all duration-500 ease-out",
+                  "hover:shadow-elevated hover:-translate-y-1",
+                  isCurrent && "ring-2 ring-primary",
+                  isHighlighted && "scale-[1.02] hover:scale-[1.03]",
+                  plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30",
+                  plan.id === 'expert' && "bg-gradient-to-br from-amber-50/50 to-background dark:from-amber-900/10"
                 )}
-              </CardContent>
-            </Card>
-          );
-        })}
-      </div>
+                style={{ animationDelay: `${index * 150}ms` }}
+              >
+                {/* Badge with pulse animation */}
+                {plan.popular && (
+                  <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
+                    {t('sub.popular')}
+                  </div>
+                )}
+                {plan.bestValue && (
+                  <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
+                    {t('sub.bestValue')}
+                  </div>
+                )}
+                
+                <CardHeader className="pb-3">
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-300",
+                      "group-hover:scale-110",
+                      plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
+                    )}>
+                      <Icon className={cn(
+                        "w-6 h-6 transition-transform duration-500",
+                        plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
+                      )} />
+                    </div>
+                    <div className="flex-1">
+                      <CardTitle className="text-lg transition-colors duration-300">{t(plan.nameKey)}</CardTitle>
+                      <CardDescription>{t(plan.descKey)}</CardDescription>
+                    </div>
+                    <div className="text-right">
+                      <span className={cn(
+                        "text-2xl font-bold transition-all duration-300",
+                        plan.bestValue ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+                      )}>
+                        {plan.price}
+                      </span>
+                      {plan.priceNote ? (
+                        <span className="text-[10px] text-muted-foreground block">{plan.priceNote}</span>
+                      ) : (
+                        <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
+                      )}
+                    </div>
+                  </div>
+                </CardHeader>
+                
+                <CardContent className="pt-0">
+                  {/* Features with staggered animation */}
+                  <div className="space-y-2 mb-4">
+                    {plan.features.map(({ key, included }, featureIndex) => (
+                      <div 
+                        key={key} 
+                        className="flex items-center gap-2 animate-fade-in"
+                        style={{ animationDelay: `${(index * 150) + (featureIndex * 50)}ms` }}
+                      >
+                        <div className={cn(
+                          "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
+                          "transition-all duration-300",
+                          included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
+                        )}>
+                          {included ? (
+                            <Check className={cn(
+                              "w-3 h-3 transition-transform duration-300",
+                              plan.bestValue ? "text-amber-500" : "text-primary"
+                            )} />
+                          ) : (
+                            <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
+                          )}
+                        </div>
+                        <span className={cn(
+                          "text-sm transition-colors duration-300",
+                          included ? "text-foreground" : "text-muted-foreground line-through"
+                        )}>
+                          {t(key)}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Helper text */}
+                  <p className="text-xs text-muted-foreground mb-4 italic animate-fade-in" 
+                     style={{ animationDelay: `${(index * 150) + 300}ms` }}>
+                    {t(plan.helperKey)}
+                  </p>
+                  
+                  {/* Action Button with hover effect */}
+                  {isCurrent ? (
+                    <Button
+                      variant="outline"
+                      className="w-full transition-all duration-300"
+                      disabled
+                    >
+                      {t('sub.current')}
+                    </Button>
+                  ) : plan.id === 'free' ? (
+                    <Button
+                      variant="secondary"
+                      className="w-full transition-all duration-300"
+                      disabled
+                    >
+                      {t('sub.tryFree')}
+                    </Button>
+                  ) : (
+                    <Button
+                      variant={plan.popular ? 'mimi' : 'default'}
+                      className={cn(
+                        "w-full gap-2 transition-all duration-300",
+                        "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
+                        plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
+                      )}
+                      onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
+                      disabled={isLoading || loadingPlan !== null}
+                    >
+                      {isLoading ? (
+                        <>
+                          <Loader2 className="w-4 h-4 animate-spin" />
+                          {language === 'bm' ? 'Memproses...' : 'Processing...'}
+                        </>
+                      ) : (
+                        t(plan.ctaKey)
+                      )}
+                    </Button>
+                  )}
+                </CardContent>
+              </Card>
+            );
+          })}
+        </div>
+      )}
 
       {/* Testimonial Section - Investor Ready */}
       <TestimonialSection />
@@ -379,27 +491,36 @@ const Subscription: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Footer note - FPX charge disclaimer */}
+      {/* Footer note - Payment provider info */}
       <div className="text-center mt-6 px-4 space-y-2">
         <p className="text-xs text-muted-foreground">
-          {language === 'bm' 
-            ? 'Pembayaran selamat melalui ToyyibPay (FPX).'
-            : 'Secure payment via ToyyibPay (FPX).'
-          }
+          {countryConfig.paymentProvider === 'toyyibpay' ? (
+            language === 'bm' 
+              ? 'Pembayaran selamat melalui ToyyibPay (FPX).'
+              : 'Secure payment via ToyyibPay (FPX).'
+          ) : (
+            language === 'bm' 
+              ? 'Pembayaran selamat melalui Stripe.'
+              : 'Secure payment via Stripe.'
+          )}
         </p>
-        <p className="text-[10px] text-muted-foreground/70">
-          {language === 'bm' 
-            ? 'Caj transaksi FPX dikenakan oleh pihak bank, bukan AutiAlly.'
-            : 'FPX transaction fee is charged by the bank, not AutiAlly.'
-          }
-        </p>
+        {countryConfig.paymentProvider === 'toyyibpay' && (
+          <p className="text-[10px] text-muted-foreground/70">
+            {language === 'bm' 
+              ? 'Caj transaksi FPX dikenakan oleh pihak bank, bukan AutiAlly.'
+              : 'FPX transaction fee is charged by the bank, not AutiAlly.'
+            }
+          </p>
+        )}
       </div>
 
-      {/* ToyyibPay logo */}
+      {/* Payment provider logo */}
       <div className="flex justify-center mt-4 mb-8">
         <div className="flex items-center gap-2 text-muted-foreground">
           <span className="text-xs">Powered by</span>
-          <span className="font-semibold text-sm">ToyyibPay</span>
+          <span className="font-semibold text-sm">
+            {countryConfig.paymentProvider === 'toyyibpay' ? 'ToyyibPay' : 'Stripe'}
+          </span>
         </div>
       </div>
     </div>
