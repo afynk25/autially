@@ -5,6 +5,20 @@ const corsHeaders = {
   "Access-Control-Allow-Headers": "authorization, x-client-info, apikey, content-type",
 };
 
+// Plans that have unlimited access (no credit limits)
+// Add any future unlimited plans here - must match frontend logic in src/lib/subscription.ts
+const UNLIMITED_PLANS = ['expert', 'unlimited', 'pro'];
+
+/**
+ * Check if a subscription plan has unlimited access
+ * This bypasses all credit logic
+ */
+function isUnlimitedPlan(plan: string | undefined | null): boolean {
+  if (!plan) return false;
+  const normalizedPlan = plan.toLowerCase();
+  return UNLIMITED_PLANS.some(p => normalizedPlan.includes(p));
+}
+
 // Firebase Admin SDK initialization for token verification
 interface FirebaseServiceAccount {
   type: string;
@@ -539,11 +553,11 @@ serve(async (req) => {
       language 
     });
 
-    // Expert users never see credit-related blocks
-    if (subscription === 'expert') {
-      // No credit checks for Expert - proceed directly
-    } else if ((subscription === 'free' || subscription === 'basic') && credits <= 0) {
-      // Block only when credits are fully exhausted
+    // Unlimited plan users never see credit-related blocks
+    if (isUnlimitedPlan(subscription)) {
+      // No credit checks for unlimited plans - proceed directly
+    } else if (!isUnlimitedPlan(subscription) && credits <= 0) {
+      // Block only when credits are fully exhausted for limited plans
       let noCreditsMessage: string;
       
       if (subscription === 'basic') {
@@ -670,13 +684,14 @@ Untuk sokongan yang lebih mendalam dan laporan mingguan, Mimi Expert sentiasa ad
 If you need more support today, we can continue calmly tomorrow 🌱
 For deeper support and weekly reports, Mimi Expert is always here.")`;
       }
-    } else if (subscription === 'expert') {
-      systemPrompt += `\n\nSubscription awareness: User is on EXPERT plan (RM39/month).
+    } else if (isUnlimitedPlan(subscription)) {
+      systemPrompt += `\n\nSubscription awareness: User is on EXPERT/UNLIMITED plan.
 - Full access to all features including Weekly AI Report and PDF export
 - Give deeper, more detailed explanations
 - Provide comprehensive examples and optional routines
 - Offer personalized strategies and behavioral insights
-- Include professional-level guidance that can be shared with therapists/doctors`;
+- Include professional-level guidance that can be shared with therapists/doctors
+- NEVER mention credits, limits, or upgrade prompts`;
     }
 
     console.log("[INFO] Calling AI gateway with", messages.length, "messages");

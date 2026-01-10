@@ -8,6 +8,7 @@ import MimiAvatar from '@/components/MimiAvatar';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
+import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 
 // Emergency keywords that trigger safety banner
@@ -182,25 +183,18 @@ const Mimi: React.FC = () => {
               {language === 'bm' ? 'Rakan sokongan anda yang memahami' : 'Your supportive companion'}
             </p>
           </div>
-          {profile.subscription === 'free' && (
-            <div className="ml-auto flex items-center gap-1 bg-pastel-mint/40 px-2.5 py-1 rounded-full">
-              <span className="text-xs font-medium text-sage-dark">
-                {profile.dailyCredits}/{profile.maxDailyCredits}
-              </span>
-            </div>
-          )}
-          {profile.subscription === 'basic' && (
-            <div className="ml-auto flex items-center gap-1 bg-pastel-lavender/50 px-2.5 py-1 rounded-full">
-              <span className="text-xs font-medium text-secondary-foreground">
-                {profile.dailyCredits}/{profile.maxDailyCredits}
-              </span>
-            </div>
-          )}
-          {profile.subscription === 'expert' && (
+          {/* Subscription status indicator - Credits for limited plans, badge for unlimited */}
+          {isUnlimitedPlan(profile.subscription) ? (
             <div className="ml-auto flex items-center gap-1 bg-pastel-mint/50 px-2.5 py-1 rounded-full">
               <Sparkles className="w-3 h-3 text-sage-dark" />
               <span className="text-xs font-medium text-sage-dark">
-                {language === 'bm' ? 'Tanpa Had' : 'Unlimited'}
+                {getUnlimitedLabel(language).primary}
+              </span>
+            </div>
+          ) : shouldShowCredits(profile.subscription) && (
+            <div className="ml-auto flex items-center gap-1 bg-pastel-mint/40 px-2.5 py-1 rounded-full">
+              <span className="text-xs font-medium text-sage-dark">
+                {profile.dailyCredits}/{profile.maxDailyCredits}
               </span>
             </div>
           )}
