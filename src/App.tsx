@@ -10,6 +10,7 @@ import { ActiveChildProvider } from "@/contexts/ActiveChildContext";
 import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import { GuidedTourProvider } from "@/contexts/GuidedTourContext";
+import { GeolocationProvider } from "@/contexts/GeolocationContext";
 import BottomNav from "@/components/BottomNav";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
@@ -206,22 +207,24 @@ const App = () => (
     <CalmModeProvider>
       <SoundProvider>
         <AuthProvider>
-          <LanguageProvider>
-            <ActiveChildProvider>
-              <AppProvider>
-                <TooltipProvider>
-                  <Toaster />
-                  <Sonner />
-                  <SplashScreen />
-                  <BrowserRouter>
-                    <GuidedTourProvider>
-                      <AppRoutes />
-                    </GuidedTourProvider>
-                  </BrowserRouter>
-                </TooltipProvider>
-              </AppProvider>
-            </ActiveChildProvider>
-          </LanguageProvider>
+          <GeolocationProvider>
+            <LanguageProvider>
+              <ActiveChildProvider>
+                <AppProvider>
+                  <TooltipProvider>
+                    <Toaster />
+                    <Sonner />
+                    <SplashScreen />
+                    <BrowserRouter>
+                      <GuidedTourProvider>
+                        <AppRoutes />
+                      </GuidedTourProvider>
+                    </BrowserRouter>
+                  </TooltipProvider>
+                </AppProvider>
+              </ActiveChildProvider>
+            </LanguageProvider>
+          </GeolocationProvider>
         </AuthProvider>
       </SoundProvider>
     </CalmModeProvider>
