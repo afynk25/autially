@@ -385,41 +385,192 @@ const LANGUAGE_TO_COUNTRY: Record<string, string> = {
   vi: 'VN',
 };
 
-// Detect country from browser locale
-const detectFromLocale = (): string => {
+// Timezone to country mapping for accurate browser-based detection
+const TIMEZONE_TO_COUNTRY: Record<string, string> = {
+  // Asia Pacific
+  'Asia/Jakarta': 'ID',
+  'Asia/Makassar': 'ID',
+  'Asia/Jayapura': 'ID',
+  'Asia/Pontianak': 'ID',
+  'Asia/Kuala_Lumpur': 'MY',
+  'Asia/Kuching': 'MY',
+  'Asia/Singapore': 'SG',
+  'Asia/Manila': 'PH',
+  'Asia/Kolkata': 'IN',
+  'Asia/Calcutta': 'IN',
+  'Asia/Bangkok': 'TH',
+  'Asia/Ho_Chi_Minh': 'VN',
+  'Asia/Saigon': 'VN',
+  'Asia/Tokyo': 'JP',
+  'Asia/Seoul': 'KR',
+  'Asia/Hong_Kong': 'HK',
+  'Asia/Taipei': 'TW',
+  'Australia/Sydney': 'AU',
+  'Australia/Melbourne': 'AU',
+  'Australia/Brisbane': 'AU',
+  'Australia/Perth': 'AU',
+  'Australia/Adelaide': 'AU',
+  'Pacific/Auckland': 'NZ',
+  // Americas
+  'America/New_York': 'US',
+  'America/Chicago': 'US',
+  'America/Denver': 'US',
+  'America/Los_Angeles': 'US',
+  'America/Anchorage': 'US',
+  'America/Phoenix': 'US',
+  'America/Toronto': 'CA',
+  'America/Vancouver': 'CA',
+  'America/Mexico_City': 'MX',
+  'America/Sao_Paulo': 'BR',
+  // Europe
+  'Europe/London': 'GB',
+  'Europe/Paris': 'FR',
+  'Europe/Berlin': 'DE',
+  'Europe/Madrid': 'ES',
+  'Europe/Rome': 'IT',
+  'Europe/Amsterdam': 'NL',
+  'Europe/Brussels': 'BE',
+  'Europe/Vienna': 'AT',
+  'Europe/Dublin': 'IE',
+  'Europe/Lisbon': 'PT',
+  'Europe/Helsinki': 'FI',
+  'Europe/Athens': 'GR',
+  'Europe/Zurich': 'CH',
+  'Europe/Oslo': 'NO',
+  'Europe/Stockholm': 'SE',
+  'Europe/Copenhagen': 'DK',
+  'Europe/Warsaw': 'PL',
+  'Europe/Prague': 'CZ',
+  'Europe/Budapest': 'HU',
+  'Europe/Bucharest': 'RO',
+};
+
+// localStorage key for persisted country
+const RESOLVED_COUNTRY_KEY = 'resolvedCountry';
+
+// Detect country from browser timezone (most reliable client-side signal)
+const detectFromTimezone = (): string | null => {
   try {
-    const locale = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage || 'ms-MY';
-    const parts = locale.split('-');
+    const timezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    console.log('[Geolocation] Browser timezone:', timezone);
     
-    // Priority 1: Check country code from locale (e.g., en-FR → FR)
-    if (parts.length >= 2) {
-      const countryCode = parts[1].toUpperCase();
-      // Return any valid country code, not just ones in COUNTRY_CONFIGS
-      if (countryCode.length === 2) {
-        return countryCode;
+    // Direct timezone match
+    if (TIMEZONE_TO_COUNTRY[timezone]) {
+      return TIMEZONE_TO_COUNTRY[timezone];
+    }
+    
+    // Try to infer from timezone region (e.g., "Europe/Paris" → Europe = EU country likely)
+    const parts = timezone.split('/');
+    if (parts.length >= 1) {
+      const region = parts[0];
+      
+      // If in Europe but not in our map, likely an EU country
+      if (region === 'Europe') {
+        // For unknown European cities, default to EU/EUR
+        console.log('[Geolocation] Unknown European timezone, defaulting to EU');
+        return 'EU'; // Will resolve to EUR via getCountryConfig
+      }
+      
+      // If in Asia but not mapped, check common patterns
+      if (region === 'Asia') {
+        const city = parts[1]?.toLowerCase();
+        if (city?.includes('jakarta') || city?.includes('surabaya') || city?.includes('bali')) {
+          return 'ID';
+        }
       }
     }
     
-    // Priority 2: Check language to suggest country
-    const lang = parts[0].toLowerCase();
-    if (LANGUAGE_TO_COUNTRY[lang]) {
-      return LANGUAGE_TO_COUNTRY[lang];
+    return null;
+  } catch (e) {
+    console.warn('[Geolocation] Timezone detection failed:', e);
+    return null;
+  }
+};
+
+// Detect country from browser locale/language
+const detectFromLocale = (): string | null => {
+  try {
+    // Try navigator.languages first (more comprehensive)
+    const languages = navigator.languages || [navigator.language];
+    
+    for (const locale of languages) {
+      if (!locale) continue;
+      
+      const parts = locale.split('-');
+      
+      // Priority 1: Check country code from locale (e.g., en-ID → ID, id-ID → ID)
+      if (parts.length >= 2) {
+        const countryCode = parts[1].toUpperCase();
+        if (countryCode.length === 2) {
+          console.log(`[Geolocation] Detected country from locale ${locale}: ${countryCode}`);
+          return countryCode;
+        }
+      }
+      
+      // Priority 2: Check language to suggest country
+      const lang = parts[0].toLowerCase();
+      if (LANGUAGE_TO_COUNTRY[lang]) {
+        return LANGUAGE_TO_COUNTRY[lang];
+      }
+      
+      // Special case: Chinese with region
+      if (lang === 'zh') {
+        const region = parts[1]?.toUpperCase();
+        if (region === 'SG') return 'SG';
+        if (region === 'TW') return 'TW';
+        if (region === 'HK') return 'HK';
+        // Don't return default for zh, continue to next language
+      }
     }
     
-    // Special case: Chinese with region
-    if (lang === 'zh') {
-      const region = parts[1]?.toUpperCase();
-      if (region === 'SG') return 'SG';
-      if (region === 'TW') return 'TW';
-      if (region === 'HK') return 'HK';
-      return 'MY'; // Default Chinese to Malaysia (large Chinese population)
+    return null;
+  } catch (e) {
+    console.warn('[Geolocation] Locale detection failed:', e);
+    return null;
+  }
+};
+
+// Get persisted country from localStorage
+const getPersistedCountry = (): string | null => {
+  try {
+    const stored = localStorage.getItem(RESOLVED_COUNTRY_KEY);
+    if (stored && stored.length === 2) {
+      console.log('[Geolocation] Using persisted country:', stored);
+      return stored;
     }
   } catch (e) {
-    console.warn('[Geolocation] Failed to detect from locale:', e);
+    console.warn('[Geolocation] Failed to read localStorage:', e);
+  }
+  return null;
+};
+
+// Persist country to localStorage
+const persistCountry = (countryCode: string): void => {
+  try {
+    localStorage.setItem(RESOLVED_COUNTRY_KEY, countryCode);
+    console.log('[Geolocation] Persisted country to localStorage:', countryCode);
+  } catch (e) {
+    console.warn('[Geolocation] Failed to persist country:', e);
+  }
+};
+
+// Frontend-first country detection (browser signals take priority)
+const detectCountryFrontend = (): string | null => {
+  // Priority 1: Timezone-based detection (most reliable)
+  const fromTimezone = detectFromTimezone();
+  if (fromTimezone) {
+    console.log('[Geolocation] Detected from timezone:', fromTimezone);
+    return fromTimezone;
   }
   
-  // Absolute fallback to Malaysia (base currency)
-  return 'MY';
+  // Priority 2: Locale/language-based detection
+  const fromLocale = detectFromLocale();
+  if (fromLocale) {
+    console.log('[Geolocation] Detected from locale:', fromLocale);
+    return fromLocale;
+  }
+  
+  return null;
 };
 
 interface GeolocationProviderProps {
@@ -428,14 +579,17 @@ interface GeolocationProviderProps {
 
 export const GeolocationProvider: React.FC<GeolocationProviderProps> = ({ children }) => {
   const { user } = useAuth();
-  const [country, setCountry] = useState<string | null>(null);
+  const [country, setCountry] = useState<string | null>(() => {
+    // Initialize immediately from localStorage for instant display (no flash)
+    return getPersistedCountry();
+  });
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Detect country using Cloudflare headers via edge function
-  const detectCountry = useCallback(async (): Promise<string> => {
+  // IP-based detection via edge function (LAST FALLBACK ONLY)
+  // This is unreliable due to edge/proxy IPs
+  const detectCountryFromIP = useCallback(async (): Promise<string | null> => {
     try {
-      // Call edge function that has access to Cloudflare headers
       const response = await fetch(
         `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/detect-country`,
         {
@@ -448,28 +602,64 @@ export const GeolocationProvider: React.FC<GeolocationProviderProps> = ({ childr
 
       if (response.ok) {
         const data = await response.json();
-        if (data.country && COUNTRY_CONFIGS[data.country]) {
-          return data.country;
-        } else if (data.country) {
-          // Valid country but not in our supported list - use it anyway
+        // Only trust IP detection if it's a strong signal (Cloudflare)
+        if (data.source === 'cloudflare' && data.country && data.country !== 'XX' && data.country !== 'T1') {
+          console.log('[Geolocation] IP fallback (Cloudflare):', data.country);
           return data.country;
         }
+        // Don't trust language-based fallback from server - we do that better client-side
+        console.log('[Geolocation] IP detection source not reliable:', data.source);
       }
     } catch (e) {
-      console.warn('[Geolocation] Edge function detection failed, falling back to locale:', e);
+      console.warn('[Geolocation] IP detection failed:', e);
     }
-
-    // Fallback to browser locale
-    return detectFromLocale();
+    return null;
   }, []);
 
-  // Load country from Firestore or detect it
+  // Main detection function - FRONTEND-FIRST
+  // Priority: localStorage > browser signals > Firestore > IP fallback
+  const detectCountry = useCallback(async (): Promise<string> => {
+    // Priority 1: Check localStorage for persisted country (user's previous session)
+    const persisted = getPersistedCountry();
+    if (persisted) {
+      console.log('[Geolocation] Using persisted country:', persisted);
+      return persisted;
+    }
+    
+    // Priority 2: Frontend detection (timezone + locale)
+    const frontendDetected = detectCountryFrontend();
+    if (frontendDetected) {
+      console.log('[Geolocation] Frontend detected:', frontendDetected);
+      persistCountry(frontendDetected);
+      return frontendDetected;
+    }
+    
+    // Priority 3: IP-based detection (LAST FALLBACK - unreliable)
+    const ipDetected = await detectCountryFromIP();
+    if (ipDetected) {
+      console.log('[Geolocation] IP fallback used:', ipDetected);
+      persistCountry(ipDetected);
+      return ipDetected;
+    }
+    
+    // Absolute fallback: Malaysia (base currency)
+    console.log('[Geolocation] No detection worked, defaulting to MY');
+    const fallback = 'MY';
+    persistCountry(fallback);
+    return fallback;
+  }, [detectCountryFromIP]);
+
+  // Load country with priority: user-selected (Firestore) > browser detection
   const loadCountry = useCallback(async () => {
     setLoading(true);
     setError(null);
 
     try {
-      // Priority 1: Check Firestore for stored country
+      // If we already have a country from localStorage (set in useState), 
+      // only update if user is logged in and has a stored preference
+      const persistedCountry = getPersistedCountry();
+      
+      // Priority 1: Check Firestore for user's explicitly selected country
       if (user?.uid) {
         const docRef = doc(db, 'profiles', user.uid);
         const docSnap = await getDoc(docRef);
@@ -477,54 +667,74 @@ export const GeolocationProvider: React.FC<GeolocationProviderProps> = ({ childr
         if (docSnap.exists()) {
           const data = docSnap.data();
           if (data.country) {
+            // User has explicitly selected a country - use it and persist
             setCountry(data.country);
+            persistCountry(data.country);
             setLoading(false);
             return;
           }
         }
       }
 
-      // Priority 2 & 3: Detect via Cloudflare or locale
+      // If localStorage already has a country, use it without re-detecting
+      if (persistedCountry) {
+        setCountry(persistedCountry);
+        setLoading(false);
+        return;
+      }
+
+      // Priority 2: Auto-detect using frontend-first approach
       const detectedCountry = await detectCountry();
       setCountry(detectedCountry);
 
-      // Persist to Firestore if user is logged in
-      if (user?.uid) {
-        const config = getCountryConfig(detectedCountry);
-        const docRef = doc(db, 'profiles', user.uid);
-        await updateDoc(docRef, {
-          country: detectedCountry,
-          currency: config.currency,
-          paymentProvider: config.paymentProvider,
-          updatedAt: serverTimestamp(),
-        });
+      // Persist to Firestore if user is logged in (save detected country)
+      if (user?.uid && detectedCountry) {
+        try {
+          const config = getCountryConfig(detectedCountry);
+          const docRef = doc(db, 'profiles', user.uid);
+          await updateDoc(docRef, {
+            country: detectedCountry,
+            currency: config.currency,
+            paymentProvider: config.paymentProvider,
+            updatedAt: serverTimestamp(),
+          });
+        } catch (e) {
+          // Don't fail silently - Firestore update is secondary
+          console.warn('[Geolocation] Failed to persist to Firestore:', e);
+        }
       }
     } catch (e) {
       console.error('[Geolocation] Error loading country:', e);
       setError('Failed to detect country');
-      // Use locale fallback on error
-      setCountry(detectFromLocale());
+      // Use frontend detection fallback on error
+      const fallback = detectCountryFrontend() || 'MY';
+      setCountry(fallback);
+      persistCountry(fallback);
     } finally {
       setLoading(false);
     }
   }, [user?.uid, detectCountry]);
 
-  // Update country manually
+  // Update country manually (user explicit selection)
   const updateCountry = useCallback(async (countryCode: string): Promise<boolean> => {
-    if (!user?.uid) return false;
-
     try {
       const config = getCountryConfig(countryCode);
-      const docRef = doc(db, 'profiles', user.uid);
       
-      await updateDoc(docRef, {
-        country: countryCode,
-        currency: config.currency,
-        paymentProvider: config.paymentProvider,
-        updatedAt: serverTimestamp(),
-      });
-
+      // Always persist to localStorage (works without login)
+      persistCountry(countryCode);
       setCountry(countryCode);
+      
+      // Persist to Firestore if user is logged in
+      if (user?.uid) {
+        const docRef = doc(db, 'profiles', user.uid);
+        await updateDoc(docRef, {
+          country: countryCode,
+          currency: config.currency,
+          paymentProvider: config.paymentProvider,
+          updatedAt: serverTimestamp(),
+        });
+      }
+
       return true;
     } catch (e) {
       console.error('[Geolocation] Error updating country:', e);
