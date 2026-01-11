@@ -1,6 +1,25 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2, Globe } from 'lucide-react';
+
+// Payment URL validation for defense-in-depth security
+function isValidToyyibPayUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'toyyibpay.com' && parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
+
+function isValidStripeUrl(url: string): boolean {
+  try {
+    const parsed = new URL(url);
+    return parsed.hostname === 'checkout.stripe.com' && parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+}
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -204,6 +223,13 @@ const Subscription: React.FC = () => {
         
         console.log(`[Subscribe] Redirecting to ToyyibPay: ${data.billCode} for plan: ${planId}`);
         
+        // Validate payment URL before redirect (defense-in-depth)
+        if (!isValidToyyibPayUrl(data.paymentUrl)) {
+          throw new Error(language === 'bm' 
+            ? 'URL pembayaran tidak sah' 
+            : 'Invalid payment URL received');
+        }
+        
         // Redirect to ToyyibPay payment page
         window.location.href = data.paymentUrl;
       } else {
@@ -241,6 +267,13 @@ const Subscription: React.FC = () => {
         localStorage.setItem('paymentProvider', 'stripe');
         
         console.log(`[Subscribe] Redirecting to Stripe checkout: ${data.sessionId} for plan: ${planId}`);
+        
+        // Validate checkout URL before redirect (defense-in-depth)
+        if (!isValidStripeUrl(data.checkoutUrl)) {
+          throw new Error(language === 'bm' 
+            ? 'URL pembayaran tidak sah' 
+            : 'Invalid payment URL received');
+        }
         
         // Redirect to Stripe Checkout
         window.location.href = data.checkoutUrl;
