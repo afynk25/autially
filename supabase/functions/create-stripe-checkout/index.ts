@@ -243,31 +243,75 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
-// Price configurations (in smallest currency unit)
-const PLAN_PRICES: Record<string, Record<string, number>> = {
-  basic: {
-    USD: 499,
-    MYR: 1900,
-    SGD: 699,
-    GBP: 399,
-    EUR: 449,
-    AUD: 799,
-    IDR: 79900,
-    PHP: 29900,
-    INR: 39900,
-  },
-  expert: {
-    USD: 999,
-    MYR: 3900,
-    SGD: 1399,
-    GBP: 799,
-    EUR: 899,
-    AUD: 1599,
-    IDR: 159900,
-    PHP: 59900,
-    INR: 79900,
-  },
+// BASE PRICES IN MYR (cents) - Source of truth
+const BASE_PRICES_MYR = {
+  basic: 1900,   // RM19
+  expert: 3900,  // RM39
 };
+
+// Fallback exchange rates FROM MYR (1 MYR = X foreign currency)
+const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
+  MYR: 1,
+  USD: 0.21,
+  SGD: 0.29,
+  GBP: 0.17,
+  EUR: 0.20,
+  AUD: 0.33,
+  IDR: 3400,
+  PHP: 12.3,
+  INR: 17.8,
+};
+
+// Cache for exchange rates
+let ratesCache: { rates: Record<string, number>; timestamp: number } | null = null;
+const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
+
+async function getExchangeRates(): Promise<Record<string, number>> {
+  if (ratesCache && Date.now() - ratesCache.timestamp < CACHE_DURATION) {
+    return ratesCache.rates;
+  }
+
+  try {
+    const response = await fetch('https://api.exchangerate-api.com/v4/latest/MYR');
+    if (response.ok) {
+      const data = await response.json();
+      ratesCache = { rates: data.rates, timestamp: Date.now() };
+      return data.rates;
+    }
+  } catch (e) {
+    console.warn('[STRIPE-CHECKOUT] Failed to fetch rates, using fallback');
+  }
+  
+  return FALLBACK_RATES_FROM_MYR;
+}
+
+// Convert MYR to target currency and round to friendly price
+async function convertPrice(myrCents: number, targetCurrency: string): Promise<number> {
+  if (targetCurrency === 'MYR') return myrCents;
+  
+  const rates = await getExchangeRates();
+  const rate = rates[targetCurrency] || FALLBACK_RATES_FROM_MYR[targetCurrency] || 0.21;
+  const converted = Math.round(myrCents * rate);
+  
+  // Round to friendly price points
+  const amount = converted / 100;
+  switch (targetCurrency) {
+    case 'IDR':
+      return Math.round(amount / 5000) * 5000 * 100;
+    case 'INR':
+    case 'PHP':
+      return Math.round(amount / 10) * 10 * 100;
+    case 'USD':
+    case 'SGD':
+    case 'AUD':
+    case 'GBP':
+    case 'EUR':
+      const rounded = Math.round(amount);
+      return (rounded > 0 ? rounded - 0.01 : rounded) * 100;
+    default:
+      return Math.round(amount) * 100;
+  }
+}
 
 // Currency to Stripe currency code mapping
 const STRIPE_CURRENCIES: Record<string, string> = {
@@ -331,9 +375,12 @@ serve(async (req) => {
 
     const currencyCode = currency?.toUpperCase() || 'USD';
     const stripeCurrency = STRIPE_CURRENCIES[currencyCode] || 'usd';
-    const price = PLAN_PRICES[plan]?.[currencyCode] || PLAN_PRICES[plan].USD;
+    
+    // Convert from MYR base price to target currency
+    const basePriceMYR = BASE_PRICES_MYR[plan as keyof typeof BASE_PRICES_MYR];
+    const price = await convertPrice(basePriceMYR, currencyCode);
 
-    console.log(`[STRIPE-CHECKOUT] Creating session: user=${userId}, plan=${plan}, currency=${currencyCode}, price=${price}`);
+    console.log(`[STRIPE-CHECKOUT] Creating session: user=${userId}, plan=${plan}, currency=${currencyCode}, baseMYR=${basePriceMYR}, convertedPrice=${price}`);
 
     // Create Stripe Checkout Session
     const checkoutParams = new URLSearchParams({
