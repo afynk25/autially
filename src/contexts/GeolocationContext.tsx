@@ -13,6 +13,102 @@ export interface CountryConfig {
   locale: string;
 }
 
+// EU countries that use EUR
+export const EU_COUNTRIES = [
+  'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'AT', 'IE', 'PT', 'FI',
+  'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'CY', 'MT', 'HR',
+];
+
+// Country to currency mapping - explicit mapping layer
+// USD is ONLY for US, never a generic fallback
+export const COUNTRY_TO_CURRENCY: Record<string, string> = {
+  // Asia Pacific
+  MY: 'MYR',
+  SG: 'SGD',
+  ID: 'IDR',
+  IN: 'INR',
+  PH: 'PHP',
+  AU: 'AUD',
+  NZ: 'NZD',
+  JP: 'JPY',
+  KR: 'KRW',
+  TH: 'THB',
+  VN: 'VND',
+  HK: 'HKD',
+  TW: 'TWD',
+  // Americas - USD only for US
+  US: 'USD',
+  CA: 'CAD',
+  MX: 'MXN',
+  BR: 'BRL',
+  // Europe
+  GB: 'GBP',
+  CH: 'CHF',
+  NO: 'NOK',
+  SE: 'SEK',
+  DK: 'DKK',
+  PL: 'PLN',
+  CZ: 'CZK',
+  HU: 'HUF',
+  RO: 'RON',
+  // EU countries → EUR (explicit)
+  ...Object.fromEntries(EU_COUNTRIES.map(code => [code, 'EUR'])),
+};
+
+// Get currency for a country code
+// Priority: explicit mapping → EU check → EUR fallback (not USD)
+export const getCurrencyForCountry = (countryCode: string): string => {
+  // 1. Check explicit mapping
+  if (COUNTRY_TO_CURRENCY[countryCode]) {
+    return COUNTRY_TO_CURRENCY[countryCode];
+  }
+  
+  // 2. Check if it's an EU country
+  if (EU_COUNTRIES.includes(countryCode)) {
+    return 'EUR';
+  }
+  
+  // 3. Fallback to EUR for unknown countries (NOT USD)
+  // This ensures EU-adjacent or European countries get EUR
+  console.log(`[Geolocation] Unknown country ${countryCode}, defaulting to EUR`);
+  return 'EUR';
+};
+
+// Currency symbol mapping
+const CURRENCY_SYMBOLS: Record<string, string> = {
+  MYR: 'RM',
+  SGD: 'S$',
+  IDR: 'Rp',
+  INR: '₹',
+  PHP: '₱',
+  AUD: 'A$',
+  NZD: 'NZ$',
+  JPY: '¥',
+  KRW: '₩',
+  THB: '฿',
+  VND: '₫',
+  HKD: 'HK$',
+  TWD: 'NT$',
+  USD: '$',
+  CAD: 'C$',
+  MXN: 'MX$',
+  BRL: 'R$',
+  GBP: '£',
+  EUR: '€',
+  CHF: 'CHF',
+  NOK: 'kr',
+  SEK: 'kr',
+  DKK: 'kr',
+  PLN: 'zł',
+  CZK: 'Kč',
+  HUF: 'Ft',
+  RON: 'lei',
+};
+
+export const getCurrencySymbol = (currency: string): string => {
+  return CURRENCY_SYMBOLS[currency] || currency;
+};
+
 export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
   MY: {
     code: 'MY',
@@ -78,7 +174,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     paymentProvider: 'stripe',
     locale: 'en-IN',
   },
-  // EU countries default to EUR
+  // EU countries - all use EUR
   DE: {
     code: 'DE',
     name: 'Germany',
@@ -103,10 +199,110 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     paymentProvider: 'stripe',
     locale: 'nl-NL',
   },
+  ES: {
+    code: 'ES',
+    name: 'Spain',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'es-ES',
+  },
+  IT: {
+    code: 'IT',
+    name: 'Italy',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'it-IT',
+  },
+  BE: {
+    code: 'BE',
+    name: 'Belgium',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'nl-BE',
+  },
+  AT: {
+    code: 'AT',
+    name: 'Austria',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'de-AT',
+  },
+  IE: {
+    code: 'IE',
+    name: 'Ireland',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'en-IE',
+  },
+  PT: {
+    code: 'PT',
+    name: 'Portugal',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'pt-PT',
+  },
+  FI: {
+    code: 'FI',
+    name: 'Finland',
+    currency: 'EUR',
+    currencySymbol: '€',
+    paymentProvider: 'stripe',
+    locale: 'fi-FI',
+  },
+  // Non-EUR European countries
+  CH: {
+    code: 'CH',
+    name: 'Switzerland',
+    currency: 'CHF',
+    currencySymbol: 'CHF',
+    paymentProvider: 'stripe',
+    locale: 'de-CH',
+  },
+  NO: {
+    code: 'NO',
+    name: 'Norway',
+    currency: 'NOK',
+    currencySymbol: 'kr',
+    paymentProvider: 'stripe',
+    locale: 'nb-NO',
+  },
+  SE: {
+    code: 'SE',
+    name: 'Sweden',
+    currency: 'SEK',
+    currencySymbol: 'kr',
+    paymentProvider: 'stripe',
+    locale: 'sv-SE',
+  },
+  DK: {
+    code: 'DK',
+    name: 'Denmark',
+    currency: 'DKK',
+    currencySymbol: 'kr',
+    paymentProvider: 'stripe',
+    locale: 'da-DK',
+  },
 };
 
-// Default config for unknown countries (Malaysia/MYR - base currency)
+// Default config for unknown countries - uses EUR as international fallback, then MYR
+// USD is NEVER a generic fallback
 const DEFAULT_CONFIG: CountryConfig = {
+  code: 'EU',
+  name: 'International',
+  currency: 'EUR',
+  currencySymbol: '€',
+  paymentProvider: 'stripe',
+  locale: 'en-EU',
+};
+
+// Absolute last fallback - Malaysia (base currency)
+const ABSOLUTE_FALLBACK_CONFIG: CountryConfig = {
   code: 'MY',
   name: 'Malaysia',
   currency: 'MYR',
@@ -135,33 +331,95 @@ export const useGeolocation = () => {
 };
 
 // Get country config from country code
+// Uses explicit currency mapping for unknown countries
 export const getCountryConfig = (countryCode: string): CountryConfig => {
-  return COUNTRY_CONFIGS[countryCode] || DEFAULT_CONFIG;
+  // 1. Check if we have explicit config
+  if (COUNTRY_CONFIGS[countryCode]) {
+    return COUNTRY_CONFIGS[countryCode];
+  }
+  
+  // 2. For unknown countries, build config using currency mapping
+  const currency = getCurrencyForCountry(countryCode);
+  const currencySymbol = getCurrencySymbol(currency);
+  
+  // 3. If currency resolved to MYR, use absolute fallback (Malaysia)
+  if (currency === 'MYR') {
+    return ABSOLUTE_FALLBACK_CONFIG;
+  }
+  
+  // 4. Return dynamic config with resolved currency
+  return {
+    code: countryCode,
+    name: countryCode, // Use code as name for unknown countries
+    currency,
+    currencySymbol,
+    paymentProvider: 'stripe', // International uses Stripe
+    locale: 'en-US', // Default English locale
+  };
+};
+
+// Language to country mapping for locale detection
+const LANGUAGE_TO_COUNTRY: Record<string, string> = {
+  ms: 'MY',
+  my: 'MY',
+  id: 'ID',
+  de: 'DE',
+  fr: 'FR',
+  nl: 'NL',
+  es: 'ES',
+  it: 'IT',
+  pt: 'PT',
+  fi: 'FI',
+  sv: 'SE',
+  da: 'DK',
+  nb: 'NO',
+  nn: 'NO',
+  pl: 'PL',
+  cs: 'CZ',
+  hu: 'HU',
+  ro: 'RO',
+  el: 'GR',
+  ja: 'JP',
+  ko: 'KR',
+  th: 'TH',
+  vi: 'VN',
 };
 
 // Detect country from browser locale
 const detectFromLocale = (): string => {
   try {
-    const locale = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage || 'en-US';
+    const locale = navigator.language || (navigator as Navigator & { userLanguage?: string }).userLanguage || 'ms-MY';
     const parts = locale.split('-');
+    
+    // Priority 1: Check country code from locale (e.g., en-FR → FR)
     if (parts.length >= 2) {
       const countryCode = parts[1].toUpperCase();
-      if (COUNTRY_CONFIGS[countryCode]) {
+      // Return any valid country code, not just ones in COUNTRY_CONFIGS
+      if (countryCode.length === 2) {
         return countryCode;
       }
     }
-    // Check language to suggest country
+    
+    // Priority 2: Check language to suggest country
     const lang = parts[0].toLowerCase();
-    if (lang === 'ms' || lang === 'my') return 'MY';
-    if (lang === 'id') return 'ID';
-    if (lang === 'zh' && parts[1]?.toUpperCase() === 'SG') return 'SG';
-    if (lang === 'de') return 'DE';
-    if (lang === 'fr') return 'FR';
-    if (lang === 'nl') return 'NL';
+    if (LANGUAGE_TO_COUNTRY[lang]) {
+      return LANGUAGE_TO_COUNTRY[lang];
+    }
+    
+    // Special case: Chinese with region
+    if (lang === 'zh') {
+      const region = parts[1]?.toUpperCase();
+      if (region === 'SG') return 'SG';
+      if (region === 'TW') return 'TW';
+      if (region === 'HK') return 'HK';
+      return 'MY'; // Default Chinese to Malaysia (large Chinese population)
+    }
   } catch (e) {
     console.warn('[Geolocation] Failed to detect from locale:', e);
   }
-  return 'MY'; // Default fallback to Malaysia (base currency)
+  
+  // Absolute fallback to Malaysia (base currency)
+  return 'MY';
 };
 
 interface GeolocationProviderProps {
