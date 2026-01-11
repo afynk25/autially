@@ -64,11 +64,11 @@ serve(async (req) => {
       }
     }
 
-    // Default fallback
-    console.log("[DETECT-COUNTRY] No detection method worked, defaulting to US");
+    // Default fallback to Malaysia (base currency)
+    console.log("[DETECT-COUNTRY] No detection method worked, defaulting to MY");
     return new Response(
       JSON.stringify({ 
-        country: "US",
+        country: "MY",
         source: "default",
       }),
       { 
@@ -80,7 +80,7 @@ serve(async (req) => {
     console.error("[DETECT-COUNTRY] Error:", error);
     return new Response(
       JSON.stringify({ 
-        country: "US",
+        country: "MY",
         source: "error",
         error: "Detection failed",
       }),

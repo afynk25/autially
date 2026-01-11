@@ -105,14 +105,14 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
   },
 };
 
-// Default config for unknown countries (USD/Stripe)
+// Default config for unknown countries (Malaysia/MYR - base currency)
 const DEFAULT_CONFIG: CountryConfig = {
-  code: 'US',
-  name: 'United States',
-  currency: 'USD',
-  currencySymbol: '$',
-  paymentProvider: 'stripe',
-  locale: 'en-US',
+  code: 'MY',
+  name: 'Malaysia',
+  currency: 'MYR',
+  currencySymbol: 'RM',
+  paymentProvider: 'toyyibpay',
+  locale: 'ms-MY',
 };
 
 interface GeolocationContextType {
@@ -161,7 +161,7 @@ const detectFromLocale = (): string => {
   } catch (e) {
     console.warn('[Geolocation] Failed to detect from locale:', e);
   }
-  return 'US'; // Default fallback
+  return 'MY'; // Default fallback to Malaysia (base currency)
 };
 
 interface GeolocationProviderProps {
@@ -279,7 +279,7 @@ export const GeolocationProvider: React.FC<GeolocationProviderProps> = ({ childr
     loadCountry();
   }, [loadCountry]);
 
-  const countryConfig = getCountryConfig(country || 'US');
+  const countryConfig = getCountryConfig(country || 'MY');
 
   return (
     <GeolocationContext.Provider
