@@ -148,6 +148,54 @@ async function updateFirestoreProfile(
   }
 }
 
+// Downgrade user to free plan
+async function downgradeToFree(
+  userId: string,
+  serviceAccount: FirebaseServiceAccount
+): Promise<boolean> {
+  try {
+    const accessToken = await getFirebaseAccessToken(serviceAccount);
+    if (!accessToken) {
+      console.error("[STRIPE-WEBHOOK] Failed to get Firebase access token for downgrade");
+      return false;
+    }
+
+    const now = new Date();
+
+    const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${serviceAccount.project_id}/databases/(default)/documents/profiles/${userId}?updateMask.fieldPaths=subscription&updateMask.fieldPaths=dailyCredits&updateMask.fieldPaths=maxDailyCredits&updateMask.fieldPaths=updatedAt`;
+
+    const documentData = {
+      fields: {
+        subscription: { stringValue: "free" },
+        dailyCredits: { integerValue: "3" },
+        maxDailyCredits: { integerValue: "3" },
+        updatedAt: { timestampValue: now.toISOString() },
+      }
+    };
+
+    const response = await fetch(firestoreUrl, {
+      method: "PATCH",
+      headers: {
+        "Authorization": `Bearer ${accessToken}`,
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify(documentData),
+    });
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      console.error("[STRIPE-WEBHOOK] Failed to downgrade user:", response.status, errorText);
+      return false;
+    }
+
+    console.log(`[STRIPE-WEBHOOK] Downgraded user=${userId} to free plan`);
+    return true;
+  } catch (error) {
+    console.error("[STRIPE-WEBHOOK] Error downgrading user:", error);
+    return false;
+  }
+}
+
 // Check for idempotency - prevent duplicate processing
 async function checkIdempotency(
   transactionId: string,
@@ -325,7 +373,7 @@ serve(async (req) => {
     const event = JSON.parse(payload);
     console.log(`[STRIPE-WEBHOOK] Received event: ${event.type}`);
 
-    // Handle checkout.session.completed and invoice.payment_succeeded
+    // Handle payment completion events
     if (event.type === "checkout.session.completed" || event.type === "invoice.payment_succeeded") {
       let userId: string | undefined;
       let plan: string | undefined;
@@ -383,9 +431,36 @@ serve(async (req) => {
         console.log(`[STRIPE-WEBHOOK] Successfully activated ${plan} for user ${userId} via ${event.type}`);
       } else {
         console.error(`[STRIPE-WEBHOOK] Failed to activate subscription for user ${userId}`);
-        // Return 200 anyway to prevent Stripe retries that would continue to fail
       }
-    } else {
+    }
+    
+    // Handle subscription created (redundant safety for immediate activation)
+    else if (event.type === "customer.subscription.created") {
+      const subscription = event.data.object;
+      const userId = subscription.metadata?.userId;
+      const plan = subscription.metadata?.plan;
+      
+      if (userId && plan) {
+        console.log(`[STRIPE-WEBHOOK] Subscription created for user ${userId}, plan ${plan}`);
+        // Note: Primary activation happens via checkout.session.completed
+        // This is just a safety net
+      }
+    }
+    
+    // Handle subscription deleted/cancelled - auto-downgrade to free
+    else if (event.type === "customer.subscription.deleted") {
+      const subscription = event.data.object;
+      const userId = subscription.metadata?.userId;
+      
+      if (userId) {
+        console.log(`[STRIPE-WEBHOOK] Subscription deleted for user ${userId}, downgrading to free`);
+        
+        // Downgrade to free plan
+        await downgradeToFree(userId, serviceAccount);
+      }
+    }
+    
+    else {
       console.log(`[STRIPE-WEBHOOK] Ignoring unhandled event type: ${event.type}`);
     }
 

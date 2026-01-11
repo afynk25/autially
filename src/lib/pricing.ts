@@ -1,13 +1,8 @@
 import { CountryConfig, getCountryConfig } from '@/contexts/GeolocationContext';
 
-// Base prices in USD (cents)
-export const BASE_PRICES_USD = {
-  basic: 499,   // $4.99
-  expert: 999,  // $9.99
-};
-
-// Fixed prices for Malaysia (in MYR cents)
-export const MALAYSIA_PRICES_MYR = {
+// BASE PRICES IN MYR (cents) - This is the source of truth
+// All other currencies are converted FROM these values
+export const BASE_PRICES_MYR = {
   basic: 1900,   // RM19
   expert: 3900,  // RM39
 };
@@ -21,20 +16,21 @@ interface ExchangeRates {
 let cachedRates: ExchangeRates | null = null;
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
-// Fallback exchange rates (approximate, updated periodically)
-const FALLBACK_RATES: Record<string, number> = {
-  USD: 1,
-  MYR: 4.7,
-  IDR: 16000,
-  SGD: 1.35,
-  GBP: 0.79,
-  EUR: 0.92,
-  AUD: 1.55,
-  PHP: 58,
-  INR: 83.5,
+// Fallback exchange rates FROM MYR (1 MYR = X foreign currency)
+// Updated periodically - these are approximate
+const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
+  MYR: 1,
+  USD: 0.21,      // 1 MYR ≈ 0.21 USD
+  SGD: 0.29,      // 1 MYR ≈ 0.29 SGD
+  GBP: 0.17,      // 1 MYR ≈ 0.17 GBP
+  EUR: 0.20,      // 1 MYR ≈ 0.20 EUR
+  AUD: 0.33,      // 1 MYR ≈ 0.33 AUD
+  IDR: 3400,      // 1 MYR ≈ 3400 IDR
+  PHP: 12.3,      // 1 MYR ≈ 12.3 PHP
+  INR: 17.8,      // 1 MYR ≈ 17.8 INR
 };
 
-// Fetch exchange rates from API
+// Fetch exchange rates from API (base: MYR)
 async function fetchExchangeRates(): Promise<Record<string, number>> {
   // Check cache first
   if (cachedRates && Date.now() - cachedRates.lastUpdated < CACHE_DURATION) {
@@ -42,8 +38,8 @@ async function fetchExchangeRates(): Promise<Record<string, number>> {
   }
 
   try {
-    // Using a free exchange rate API (no key required)
-    const response = await fetch('https://api.exchangerate-api.com/v4/latest/USD');
+    // Using exchangerate-api with MYR as base
+    const response = await fetch('https://api.exchangerate-api.com/v4/latest/MYR');
     
     if (!response.ok) {
       throw new Error('Failed to fetch exchange rates');
@@ -59,23 +55,23 @@ async function fetchExchangeRates(): Promise<Record<string, number>> {
     return data.rates;
   } catch (error) {
     console.warn('[Pricing] Failed to fetch exchange rates, using fallback:', error);
-    return FALLBACK_RATES;
+    return FALLBACK_RATES_FROM_MYR;
   }
 }
 
-// Convert USD cents to local currency
-export async function convertToLocalCurrency(
-  usdCents: number,
-  currency: string
+// Convert MYR cents to local currency cents
+export async function convertFromMYR(
+  myrCents: number,
+  targetCurrency: string
 ): Promise<number> {
-  if (currency === 'USD') {
-    return usdCents;
+  if (targetCurrency === 'MYR') {
+    return myrCents;
   }
 
   const rates = await fetchExchangeRates();
-  const rate = rates[currency] || FALLBACK_RATES[currency] || 1;
+  const rate = rates[targetCurrency] || FALLBACK_RATES_FROM_MYR[targetCurrency] || 1;
   
-  return Math.round(usdCents * rate);
+  return Math.round(myrCents * rate);
 }
 
 // Get formatted price for display
@@ -115,19 +111,35 @@ function roundToFriendlyPrice(amountInCents: number, currency: string): number {
   
   // Different rounding strategies per currency
   switch (currency) {
+    case 'MYR':
+      // MYR is the base - no rounding needed
+      return amountInCents;
     case 'IDR':
-      // Round to nearest 10,000
-      return Math.round(amount / 10000) * 10000 * 100;
+      // Round to nearest 5,000
+      return Math.round(amount / 5000) * 5000 * 100;
     case 'INR':
-      // Round to nearest 50
-      return Math.round(amount / 50) * 50 * 100;
+      // Round to nearest 10
+      return Math.round(amount / 10) * 10 * 100;
     case 'PHP':
-      // Round to nearest 50
-      return Math.round(amount / 50) * 50 * 100;
-    default:
-      // Round to nearest .99
+      // Round to nearest 10
+      return Math.round(amount / 10) * 10 * 100;
+    case 'USD':
+    case 'SGD':
+    case 'AUD':
+      // Round to nearest .99 or whole number
       const rounded = Math.round(amount);
-      return (rounded - 0.01) * 100;
+      if (rounded >= 5) {
+        return (rounded - 0.01) * 100; // e.g., 4.99
+      }
+      return rounded * 100;
+    case 'GBP':
+    case 'EUR':
+      // Round to nearest .99
+      const roundedEU = Math.round(amount);
+      return (roundedEU > 0 ? roundedEU - 0.01 : roundedEU) * 100;
+    default:
+      // Default: round to nearest whole number
+      return Math.round(amount) * 100;
   }
 }
 
@@ -144,21 +156,20 @@ export async function getLocalizedPrice(
   countryCode: string
 ): Promise<LocalizedPrice> {
   const config = getCountryConfig(countryCode);
+  const basePriceMYR = BASE_PRICES_MYR[plan];
   
-  // Malaysia uses fixed MYR prices
-  if (countryCode === 'MY') {
-    const amount = MALAYSIA_PRICES_MYR[plan];
+  // Malaysia uses fixed MYR prices (no conversion)
+  if (countryCode === 'MY' || config.currency === 'MYR') {
     return {
-      amount,
-      formatted: formatPrice(amount, config),
+      amount: basePriceMYR,
+      formatted: formatPrice(basePriceMYR, config),
       currency: 'MYR',
       currencySymbol: 'RM',
     };
   }
 
-  // International prices - convert from USD
-  const basePrice = BASE_PRICES_USD[plan];
-  const convertedAmount = await convertToLocalCurrency(basePrice, config.currency);
+  // International prices - convert from MYR base
+  const convertedAmount = await convertFromMYR(basePriceMYR, config.currency);
   const friendlyAmount = roundToFriendlyPrice(convertedAmount, config.currency);
 
   return {
