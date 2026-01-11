@@ -243,6 +243,55 @@ async function verifyFirebaseToken(idToken: string): Promise<FirebaseTokenPayloa
   }
 }
 
+// ============================================================
+// WORLD BANK INCOME CLASSIFICATION - PPP TIERS
+// Must match frontend GeolocationContext.tsx
+// ============================================================
+
+// Tier A: High Income (multiplier 1.0 - full price)
+const TIER_A_COUNTRIES = [
+  'MY', 'SG', 'JP', 'KR', 'HK', 'TW', 'AU', 'NZ',
+  'US', 'CA',
+  'GB', 'DE', 'FR', 'ES', 'IT', 'NL', 'BE', 'AT', 'IE', 'PT', 'FI',
+  'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'CY', 'MT', 'HR',
+  'CH', 'NO', 'SE', 'DK', 'IS', 'PL', 'CZ', 'HU', 'RO',
+];
+
+// Tier B: Upper-Middle Income (multiplier 0.7 - 70% price)
+const TIER_B_COUNTRIES = [
+  'ID', 'TH', 'PH', 'VN', 'CN',
+  'BR', 'MX', 'AR', 'CO', 'PE', 'CL',
+  'TR', 'RU', 'ZA',
+];
+
+// Tier C: Lower-Middle & Low Income (multiplier 0.5 - 50% price)
+const TIER_C_COUNTRIES = [
+  'IN', 'PK', 'BD', 'LK', 'NP',
+  'NG', 'KE', 'GH', 'TZ', 'UG', 'ET',
+  'MM', 'KH', 'LA',
+];
+
+// Income tier multipliers
+const INCOME_TIER_MULTIPLIERS: Record<string, number> = {
+  A: 1.0,
+  B: 0.7,
+  C: 0.5,
+};
+
+// Get income tier for a country
+function getIncomeTier(countryCode: string): string {
+  if (TIER_A_COUNTRIES.includes(countryCode)) return 'A';
+  if (TIER_B_COUNTRIES.includes(countryCode)) return 'B';
+  if (TIER_C_COUNTRIES.includes(countryCode)) return 'C';
+  return 'A'; // Default to Tier A
+}
+
+// Get multiplier for a country
+function getIncomeMultiplier(countryCode: string): number {
+  const tier = getIncomeTier(countryCode);
+  return INCOME_TIER_MULTIPLIERS[tier] || 1.0;
+}
+
 // BASE PRICES IN MYR (cents) - Source of truth
 const BASE_PRICES_MYR = {
   basic: 1900,   // RM19
@@ -269,10 +318,20 @@ const COUNTRY_TO_CURRENCY: Record<string, string> = {
   JP: 'JPY',
   KR: 'KRW',
   TH: 'THB',
+  VN: 'VND',
   HK: 'HKD',
+  TW: 'TWD',
+  CN: 'CNY',
+  // South Asia
+  PK: 'PKR',
+  BD: 'BDT',
+  LK: 'LKR',
+  NP: 'NPR',
   // Americas - USD only for US
   US: 'USD',
   CA: 'CAD',
+  MX: 'MXN',
+  BR: 'BRL',
   // Europe
   GB: 'GBP',
   CH: 'CHF',
@@ -281,29 +340,27 @@ const COUNTRY_TO_CURRENCY: Record<string, string> = {
   DK: 'DKK',
   PL: 'PLN',
   CZ: 'CZK',
+  TR: 'TRY',
+  // Africa
+  NG: 'NGN',
+  KE: 'KES',
   // EU countries → EUR (explicit)
   ...Object.fromEntries(EU_COUNTRIES.map(code => [code, 'EUR'])),
 };
 
 // Get currency for a country code - USD is NOT a fallback
 function getCurrencyForCountry(countryCode: string): string {
-  // 1. Check explicit mapping
   if (COUNTRY_TO_CURRENCY[countryCode]) {
     return COUNTRY_TO_CURRENCY[countryCode];
   }
-  
-  // 2. Check if it's an EU country
   if (EU_COUNTRIES.includes(countryCode)) {
     return 'EUR';
   }
-  
-  // 3. Fallback to EUR for unknown countries (NOT USD)
   console.log(`[STRIPE-CHECKOUT] Unknown country ${countryCode}, defaulting to EUR`);
   return 'EUR';
 }
 
 // Fallback exchange rates FROM MYR (1 MYR = X foreign currency)
-// EUR is the primary international fallback, NOT USD
 const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   MYR: 1,
   USD: 0.21,
@@ -326,6 +383,17 @@ const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   HKD: 1.65,
   KRW: 290,
   THB: 7.5,
+  VND: 5200,
+  CNY: 1.5,
+  TRY: 7.0,
+  MXN: 3.6,
+  BRL: 1.0,
+  PKR: 59,
+  BDT: 25,
+  LKR: 68,
+  NPR: 28,
+  NGN: 330,
+  KES: 34,
 };
 
 // Cache for exchange rates
@@ -468,11 +536,12 @@ serve(async (req) => {
     // IMPORTANT: Currency MUST come from frontend - backend does NOT re-detect
     // If currency not provided, use country to resolve (never default to USD)
     let currencyCode = currency?.toUpperCase();
+    const countryCode = country || 'EU';
     
-    if (!currencyCode && country) {
+    if (!currencyCode && countryCode) {
       // Resolve currency from country passed by frontend
-      currencyCode = getCurrencyForCountry(country);
-      console.log(`[STRIPE-CHECKOUT] Resolved currency from country ${country}: ${currencyCode}`);
+      currencyCode = getCurrencyForCountry(countryCode);
+      console.log(`[STRIPE-CHECKOUT] Resolved currency from country ${countryCode}: ${currencyCode}`);
     }
     
     // Absolute fallback: EUR (NOT USD) - this should rarely happen
@@ -483,11 +552,20 @@ serve(async (req) => {
     
     const stripeCurrency = STRIPE_CURRENCIES[currencyCode] || 'eur';
     
-    // Convert from MYR base price to target currency
+    // Get PPP tier and multiplier for the country
+    const incomeTier = getIncomeTier(countryCode);
+    const incomeMultiplier = getIncomeMultiplier(countryCode);
+    
+    // Calculate PPP-adjusted price:
+    // 1. Get base MYR price
+    // 2. Apply PPP multiplier (Tier B = 70%, Tier C = 50%)
+    // 3. Convert to target currency
     const basePriceMYR = BASE_PRICES_MYR[plan as keyof typeof BASE_PRICES_MYR];
-    const price = await convertPrice(basePriceMYR, currencyCode);
+    const adjustedMYR = Math.round(basePriceMYR * incomeMultiplier);
+    const price = await convertPrice(adjustedMYR, currencyCode);
 
-    console.log(`[STRIPE-CHECKOUT] Creating session: user=${userId}, plan=${plan}, currency=${currencyCode}, baseMYR=${basePriceMYR}, convertedPrice=${price}`);
+    console.log(`[STRIPE-CHECKOUT] PPP: ${countryCode} → Tier ${incomeTier} (×${incomeMultiplier})`);
+    console.log(`[STRIPE-CHECKOUT] Price: MYR${basePriceMYR/100} × ${incomeMultiplier} = MYR${adjustedMYR/100} → ${currencyCode}${price/100}`);
 
     // Create Stripe Checkout Session
     const checkoutParams = new URLSearchParams({
@@ -502,8 +580,12 @@ serve(async (req) => {
       "cancel_url": cancelUrl || `${req.headers.get("origin") || "https://app.autiallly.com"}/subscription`,
       "metadata[userId]": userId,
       "metadata[plan]": plan,
-      "metadata[country]": country || "unknown",
+      "metadata[country]": countryCode,
       "metadata[currency]": currencyCode,
+      "metadata[incomeTier]": incomeTier,
+      "metadata[incomeMultiplier]": String(incomeMultiplier),
+      "metadata[baseMYR]": String(basePriceMYR),
+      "metadata[adjustedMYR]": String(adjustedMYR),
     });
 
     if (userEmail) {

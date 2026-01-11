@@ -3,6 +3,69 @@ import { doc, getDoc, updateDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { useAuth } from '@/contexts/AuthContext';
 
+// ============================================================
+// WORLD BANK INCOME CLASSIFICATION - PPP TIERS
+// Source: World Bank Country Income Classifications
+// ============================================================
+
+// Tier A: High Income (multiplier 1.0 - full price)
+export const TIER_A_COUNTRIES = [
+  // Asia Pacific High Income
+  'MY', 'SG', 'JP', 'KR', 'HK', 'TW', 'AU', 'NZ',
+  // Americas High Income
+  'US', 'CA',
+  // Europe High Income (EU + EFTA)
+  'GB', 'DE', 'FR', 'ES', 'IT', 'NL', 'BE', 'AT', 'IE', 'PT', 'FI',
+  'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'CY', 'MT', 'HR',
+  'CH', 'NO', 'SE', 'DK', 'IS', 'PL', 'CZ', 'HU', 'RO',
+];
+
+// Tier B: Upper-Middle Income (multiplier 0.7 - 70% price)
+export const TIER_B_COUNTRIES = [
+  // Asia Pacific Upper-Middle
+  'ID', 'TH', 'PH', 'VN', 'CN',
+  // Americas Upper-Middle
+  'BR', 'MX', 'AR', 'CO', 'PE', 'CL',
+  // Europe/Middle East Upper-Middle
+  'TR', 'RU', 'ZA',
+];
+
+// Tier C: Lower-Middle & Low Income (multiplier 0.5 - 50% price)
+export const TIER_C_COUNTRIES = [
+  // South Asia Lower-Middle
+  'IN', 'PK', 'BD', 'LK', 'NP',
+  // Africa Lower-Middle & Low
+  'NG', 'KE', 'GH', 'TZ', 'UG', 'ET',
+  // Southeast Asia Lower-Middle
+  'MM', 'KH', 'LA',
+];
+
+// Income tier multipliers
+export const INCOME_TIER_MULTIPLIERS = {
+  A: 1.0,   // High Income - Full price
+  B: 0.7,   // Upper-Middle Income - 70%
+  C: 0.5,   // Lower-Middle & Low Income - 50%
+} as const;
+
+export type IncomeTier = keyof typeof INCOME_TIER_MULTIPLIERS;
+
+// Get income tier for a country
+export function getIncomeTier(countryCode: string): IncomeTier {
+  if (TIER_A_COUNTRIES.includes(countryCode)) return 'A';
+  if (TIER_B_COUNTRIES.includes(countryCode)) return 'B';
+  if (TIER_C_COUNTRIES.includes(countryCode)) return 'C';
+  
+  // Default to Tier A for unknown countries (safer for business)
+  console.log(`[PPP] Unknown country ${countryCode}, defaulting to Tier A`);
+  return 'A';
+}
+
+// Get multiplier for a country
+export function getIncomeMultiplier(countryCode: string): number {
+  const tier = getIncomeTier(countryCode);
+  return INCOME_TIER_MULTIPLIERS[tier];
+}
+
 // Supported countries and their configurations
 export interface CountryConfig {
   code: string;
@@ -11,6 +74,7 @@ export interface CountryConfig {
   currencySymbol: string;
   paymentProvider: 'toyyibpay' | 'stripe';
   locale: string;
+  incomeTier: IncomeTier;
 }
 
 // EU countries that use EUR
@@ -110,6 +174,7 @@ export const getCurrencySymbol = (currency: string): string => {
 };
 
 export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
+  // Tier A: High Income Countries
   MY: {
     code: 'MY',
     name: 'Malaysia',
@@ -117,14 +182,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'RM',
     paymentProvider: 'toyyibpay',
     locale: 'ms-MY',
-  },
-  ID: {
-    code: 'ID',
-    name: 'Indonesia',
-    currency: 'IDR',
-    currencySymbol: 'Rp',
-    paymentProvider: 'stripe',
-    locale: 'id-ID',
+    incomeTier: 'A',
   },
   SG: {
     code: 'SG',
@@ -133,6 +191,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'S$',
     paymentProvider: 'stripe',
     locale: 'en-SG',
+    incomeTier: 'A',
   },
   US: {
     code: 'US',
@@ -141,6 +200,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '$',
     paymentProvider: 'stripe',
     locale: 'en-US',
+    incomeTier: 'A',
   },
   GB: {
     code: 'GB',
@@ -149,6 +209,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '£',
     paymentProvider: 'stripe',
     locale: 'en-GB',
+    incomeTier: 'A',
   },
   AU: {
     code: 'AU',
@@ -157,24 +218,45 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'A$',
     paymentProvider: 'stripe',
     locale: 'en-AU',
+    incomeTier: 'A',
   },
-  PH: {
-    code: 'PH',
-    name: 'Philippines',
-    currency: 'PHP',
-    currencySymbol: '₱',
+  JP: {
+    code: 'JP',
+    name: 'Japan',
+    currency: 'JPY',
+    currencySymbol: '¥',
     paymentProvider: 'stripe',
-    locale: 'en-PH',
+    locale: 'ja-JP',
+    incomeTier: 'A',
   },
-  IN: {
-    code: 'IN',
-    name: 'India',
-    currency: 'INR',
-    currencySymbol: '₹',
+  KR: {
+    code: 'KR',
+    name: 'South Korea',
+    currency: 'KRW',
+    currencySymbol: '₩',
     paymentProvider: 'stripe',
-    locale: 'en-IN',
+    locale: 'ko-KR',
+    incomeTier: 'A',
   },
-  // EU countries - all use EUR
+  CA: {
+    code: 'CA',
+    name: 'Canada',
+    currency: 'CAD',
+    currencySymbol: 'C$',
+    paymentProvider: 'stripe',
+    locale: 'en-CA',
+    incomeTier: 'A',
+  },
+  NZ: {
+    code: 'NZ',
+    name: 'New Zealand',
+    currency: 'NZD',
+    currencySymbol: 'NZ$',
+    paymentProvider: 'stripe',
+    locale: 'en-NZ',
+    incomeTier: 'A',
+  },
+  // EU countries - all Tier A High Income, use EUR
   DE: {
     code: 'DE',
     name: 'Germany',
@@ -182,6 +264,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'de-DE',
+    incomeTier: 'A',
   },
   FR: {
     code: 'FR',
@@ -190,6 +273,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'fr-FR',
+    incomeTier: 'A',
   },
   NL: {
     code: 'NL',
@@ -198,6 +282,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'nl-NL',
+    incomeTier: 'A',
   },
   ES: {
     code: 'ES',
@@ -206,6 +291,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'es-ES',
+    incomeTier: 'A',
   },
   IT: {
     code: 'IT',
@@ -214,6 +300,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'it-IT',
+    incomeTier: 'A',
   },
   BE: {
     code: 'BE',
@@ -222,6 +309,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'nl-BE',
+    incomeTier: 'A',
   },
   AT: {
     code: 'AT',
@@ -230,6 +318,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'de-AT',
+    incomeTier: 'A',
   },
   IE: {
     code: 'IE',
@@ -238,6 +327,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'en-IE',
+    incomeTier: 'A',
   },
   PT: {
     code: 'PT',
@@ -246,6 +336,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'pt-PT',
+    incomeTier: 'A',
   },
   FI: {
     code: 'FI',
@@ -254,8 +345,9 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: '€',
     paymentProvider: 'stripe',
     locale: 'fi-FI',
+    incomeTier: 'A',
   },
-  // Non-EUR European countries
+  // Non-EUR European High Income countries
   CH: {
     code: 'CH',
     name: 'Switzerland',
@@ -263,6 +355,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'CHF',
     paymentProvider: 'stripe',
     locale: 'de-CH',
+    incomeTier: 'A',
   },
   NO: {
     code: 'NO',
@@ -271,6 +364,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'kr',
     paymentProvider: 'stripe',
     locale: 'nb-NO',
+    incomeTier: 'A',
   },
   SE: {
     code: 'SE',
@@ -279,6 +373,7 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'kr',
     paymentProvider: 'stripe',
     locale: 'sv-SE',
+    incomeTier: 'A',
   },
   DK: {
     code: 'DK',
@@ -287,6 +382,144 @@ export const COUNTRY_CONFIGS: Record<string, CountryConfig> = {
     currencySymbol: 'kr',
     paymentProvider: 'stripe',
     locale: 'da-DK',
+    incomeTier: 'A',
+  },
+  // Tier B: Upper-Middle Income Countries
+  ID: {
+    code: 'ID',
+    name: 'Indonesia',
+    currency: 'IDR',
+    currencySymbol: 'Rp',
+    paymentProvider: 'stripe',
+    locale: 'id-ID',
+    incomeTier: 'B',
+  },
+  TH: {
+    code: 'TH',
+    name: 'Thailand',
+    currency: 'THB',
+    currencySymbol: '฿',
+    paymentProvider: 'stripe',
+    locale: 'th-TH',
+    incomeTier: 'B',
+  },
+  PH: {
+    code: 'PH',
+    name: 'Philippines',
+    currency: 'PHP',
+    currencySymbol: '₱',
+    paymentProvider: 'stripe',
+    locale: 'en-PH',
+    incomeTier: 'B',
+  },
+  VN: {
+    code: 'VN',
+    name: 'Vietnam',
+    currency: 'VND',
+    currencySymbol: '₫',
+    paymentProvider: 'stripe',
+    locale: 'vi-VN',
+    incomeTier: 'B',
+  },
+  BR: {
+    code: 'BR',
+    name: 'Brazil',
+    currency: 'BRL',
+    currencySymbol: 'R$',
+    paymentProvider: 'stripe',
+    locale: 'pt-BR',
+    incomeTier: 'B',
+  },
+  MX: {
+    code: 'MX',
+    name: 'Mexico',
+    currency: 'MXN',
+    currencySymbol: 'MX$',
+    paymentProvider: 'stripe',
+    locale: 'es-MX',
+    incomeTier: 'B',
+  },
+  TR: {
+    code: 'TR',
+    name: 'Turkey',
+    currency: 'TRY',
+    currencySymbol: '₺',
+    paymentProvider: 'stripe',
+    locale: 'tr-TR',
+    incomeTier: 'B',
+  },
+  CN: {
+    code: 'CN',
+    name: 'China',
+    currency: 'CNY',
+    currencySymbol: '¥',
+    paymentProvider: 'stripe',
+    locale: 'zh-CN',
+    incomeTier: 'B',
+  },
+  // Tier C: Lower-Middle & Low Income Countries
+  IN: {
+    code: 'IN',
+    name: 'India',
+    currency: 'INR',
+    currencySymbol: '₹',
+    paymentProvider: 'stripe',
+    locale: 'en-IN',
+    incomeTier: 'C',
+  },
+  PK: {
+    code: 'PK',
+    name: 'Pakistan',
+    currency: 'PKR',
+    currencySymbol: '₨',
+    paymentProvider: 'stripe',
+    locale: 'en-PK',
+    incomeTier: 'C',
+  },
+  BD: {
+    code: 'BD',
+    name: 'Bangladesh',
+    currency: 'BDT',
+    currencySymbol: '৳',
+    paymentProvider: 'stripe',
+    locale: 'bn-BD',
+    incomeTier: 'C',
+  },
+  NG: {
+    code: 'NG',
+    name: 'Nigeria',
+    currency: 'NGN',
+    currencySymbol: '₦',
+    paymentProvider: 'stripe',
+    locale: 'en-NG',
+    incomeTier: 'C',
+  },
+  KE: {
+    code: 'KE',
+    name: 'Kenya',
+    currency: 'KES',
+    currencySymbol: 'KSh',
+    paymentProvider: 'stripe',
+    locale: 'en-KE',
+    incomeTier: 'C',
+  },
+  LK: {
+    code: 'LK',
+    name: 'Sri Lanka',
+    currency: 'LKR',
+    currencySymbol: 'Rs',
+    paymentProvider: 'stripe',
+    locale: 'en-LK',
+    incomeTier: 'C',
+  },
+  NP: {
+    code: 'NP',
+    name: 'Nepal',
+    currency: 'NPR',
+    currencySymbol: 'रू',
+    paymentProvider: 'stripe',
+    locale: 'ne-NP',
+    incomeTier: 'C',
   },
 };
 
@@ -299,6 +532,7 @@ const DEFAULT_CONFIG: CountryConfig = {
   currencySymbol: '€',
   paymentProvider: 'stripe',
   locale: 'en-EU',
+  incomeTier: 'A', // Default to Tier A for unknown
 };
 
 // Absolute last fallback - Malaysia (base currency)
@@ -309,6 +543,7 @@ const ABSOLUTE_FALLBACK_CONFIG: CountryConfig = {
   currencySymbol: 'RM',
   paymentProvider: 'toyyibpay',
   locale: 'ms-MY',
+  incomeTier: 'A',
 };
 
 interface GeolocationContextType {
@@ -347,7 +582,8 @@ export const getCountryConfig = (countryCode: string): CountryConfig => {
     return ABSOLUTE_FALLBACK_CONFIG;
   }
   
-  // 4. Return dynamic config with resolved currency
+  // 4. Return dynamic config with resolved currency and inferred tier
+  const incomeTier = getIncomeTier(countryCode);
   return {
     code: countryCode,
     name: countryCode, // Use code as name for unknown countries
@@ -355,6 +591,7 @@ export const getCountryConfig = (countryCode: string): CountryConfig => {
     currencySymbol,
     paymentProvider: 'stripe', // International uses Stripe
     locale: 'en-US', // Default English locale
+    incomeTier,
   };
 };
 
