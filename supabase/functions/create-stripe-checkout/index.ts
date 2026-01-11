@@ -465,8 +465,23 @@ serve(async (req) => {
       );
     }
 
-    const currencyCode = currency?.toUpperCase() || 'USD';
-    const stripeCurrency = STRIPE_CURRENCIES[currencyCode] || 'usd';
+    // IMPORTANT: Currency MUST come from frontend - backend does NOT re-detect
+    // If currency not provided, use country to resolve (never default to USD)
+    let currencyCode = currency?.toUpperCase();
+    
+    if (!currencyCode && country) {
+      // Resolve currency from country passed by frontend
+      currencyCode = getCurrencyForCountry(country);
+      console.log(`[STRIPE-CHECKOUT] Resolved currency from country ${country}: ${currencyCode}`);
+    }
+    
+    // Absolute fallback: EUR (NOT USD) - this should rarely happen
+    if (!currencyCode) {
+      currencyCode = 'EUR';
+      console.log('[STRIPE-CHECKOUT] No currency/country provided, defaulting to EUR');
+    }
+    
+    const stripeCurrency = STRIPE_CURRENCIES[currencyCode] || 'eur';
     
     // Convert from MYR base price to target currency
     const basePriceMYR = BASE_PRICES_MYR[plan as keyof typeof BASE_PRICES_MYR];
