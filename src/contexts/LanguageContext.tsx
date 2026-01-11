@@ -260,12 +260,14 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
   const { user: authUser } = useAuth();
   const [language, setLanguageState] = useState<Language>(() => {
     const saved = localStorage.getItem('autiAlly-language');
-    return (saved as Language) || 'bm';
+    // Default to English for all users (unless previously saved as BM)
+    return (saved as Language) || 'en';
   });
   const [isSyncing, setIsSyncing] = useState(false);
   const [hasLoadedFromFirestore, setHasLoadedFromFirestore] = useState(false);
 
   // Load language preference from Firestore when user logs in
+  // Auto-suggest BM for Malaysia users on first detection
   useEffect(() => {
     const loadLanguageFromFirestore = async () => {
       if (!authUser?.uid || hasLoadedFromFirestore) return;
@@ -277,11 +279,23 @@ export const LanguageProvider: React.FC<{ children: ReactNode }> = ({ children }
         if (docSnap.exists()) {
           const data = docSnap.data();
           const firestoreLanguage = data.language as Language | undefined;
+          const userCountry = data.country as string | undefined;
           
           if (firestoreLanguage && (firestoreLanguage === 'bm' || firestoreLanguage === 'en')) {
+            // User has a saved language preference - respect it
             setLanguageState(firestoreLanguage);
             localStorage.setItem('autiAlly-language', firestoreLanguage);
+          } else if (!firestoreLanguage && userCountry === 'MY') {
+            // First time user from Malaysia - auto-set to BM
+            setLanguageState('bm');
+            localStorage.setItem('autiAlly-language', 'bm');
+            // Save to Firestore
+            await updateDoc(docRef, {
+              language: 'bm',
+              updatedAt: serverTimestamp(),
+            });
           }
+          // For non-MY users without language preference, keep English default
         }
         setHasLoadedFromFirestore(true);
       } catch (err) {

@@ -325,50 +325,68 @@ serve(async (req) => {
     const event = JSON.parse(payload);
     console.log(`[STRIPE-WEBHOOK] Received event: ${event.type}`);
 
-    // Handle checkout.session.completed
-    if (event.type === "checkout.session.completed") {
-      const session = event.data.object;
-      
-      const userId = session.metadata?.userId;
-      const plan = session.metadata?.plan;
-      const currency = session.metadata?.currency || "USD";
-      const country = session.metadata?.country || "unknown";
-      const paymentIntent = session.payment_intent;
+    // Handle checkout.session.completed and invoice.payment_succeeded
+    if (event.type === "checkout.session.completed" || event.type === "invoice.payment_succeeded") {
+      let userId: string | undefined;
+      let plan: string | undefined;
+      let currency: string = "USD";
+      let country: string = "unknown";
+      let transactionId: string;
+
+      if (event.type === "checkout.session.completed") {
+        const session = event.data.object;
+        userId = session.metadata?.userId;
+        plan = session.metadata?.plan;
+        currency = session.metadata?.currency || "USD";
+        country = session.metadata?.country || "unknown";
+        transactionId = session.payment_intent || session.id;
+      } else {
+        // invoice.payment_succeeded
+        const invoice = event.data.object;
+        userId = invoice.metadata?.userId || invoice.subscription_details?.metadata?.userId;
+        plan = invoice.metadata?.plan || invoice.subscription_details?.metadata?.plan;
+        currency = invoice.currency?.toUpperCase() || "USD";
+        country = invoice.metadata?.country || "unknown";
+        transactionId = invoice.payment_intent || invoice.id;
+      }
 
       if (!userId || !plan) {
-        console.error("[STRIPE-WEBHOOK] Missing userId or plan in metadata");
+        console.error(`[STRIPE-WEBHOOK] Missing userId or plan in ${event.type} metadata`);
         return new Response(
           JSON.stringify({ error: "Missing metadata" }),
           { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Check idempotency
-      const alreadyProcessed = await checkIdempotency(paymentIntent, serviceAccount);
+      // Check idempotency - prevent duplicate activations
+      const alreadyProcessed = await checkIdempotency(transactionId, serviceAccount);
       if (alreadyProcessed) {
+        console.log(`[STRIPE-WEBHOOK] Transaction ${transactionId} already processed, skipping`);
         return new Response(
           JSON.stringify({ received: true, status: "already_processed" }),
           { status: 200, headers: { ...corsHeaders, "Content-Type": "application/json" } }
         );
       }
 
-      // Update user profile
+      // Update user profile with subscription
       const success = await updateFirestoreProfile(
         userId,
         plan,
-        paymentIntent,
+        transactionId,
         currency,
         country,
         serviceAccount
       );
 
       if (success) {
-        await markTransactionProcessed(paymentIntent, userId, plan, serviceAccount);
-        console.log(`[STRIPE-WEBHOOK] Successfully activated ${plan} for user ${userId}`);
+        await markTransactionProcessed(transactionId, userId, plan, serviceAccount);
+        console.log(`[STRIPE-WEBHOOK] Successfully activated ${plan} for user ${userId} via ${event.type}`);
       } else {
         console.error(`[STRIPE-WEBHOOK] Failed to activate subscription for user ${userId}`);
-        // Return 200 anyway to prevent Stripe retries that would fail
+        // Return 200 anyway to prevent Stripe retries that would continue to fail
       }
+    } else {
+      console.log(`[STRIPE-WEBHOOK] Ignoring unhandled event type: ${event.type}`);
     }
 
     return new Response(
