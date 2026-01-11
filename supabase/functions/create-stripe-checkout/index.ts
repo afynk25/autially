@@ -249,7 +249,61 @@ const BASE_PRICES_MYR = {
   expert: 3900,  // RM39
 };
 
+// EU countries that use EUR
+const EU_COUNTRIES = [
+  'FR', 'DE', 'ES', 'IT', 'NL', 'BE', 'AT', 'IE', 'PT', 'FI',
+  'GR', 'LU', 'SK', 'SI', 'EE', 'LV', 'LT', 'CY', 'MT', 'HR',
+];
+
+// Country to currency mapping - explicit mapping layer
+// USD is ONLY for US, never a generic fallback
+const COUNTRY_TO_CURRENCY: Record<string, string> = {
+  // Asia Pacific
+  MY: 'MYR',
+  SG: 'SGD',
+  ID: 'IDR',
+  IN: 'INR',
+  PH: 'PHP',
+  AU: 'AUD',
+  NZ: 'NZD',
+  JP: 'JPY',
+  KR: 'KRW',
+  TH: 'THB',
+  HK: 'HKD',
+  // Americas - USD only for US
+  US: 'USD',
+  CA: 'CAD',
+  // Europe
+  GB: 'GBP',
+  CH: 'CHF',
+  NO: 'NOK',
+  SE: 'SEK',
+  DK: 'DKK',
+  PL: 'PLN',
+  CZ: 'CZK',
+  // EU countries → EUR (explicit)
+  ...Object.fromEntries(EU_COUNTRIES.map(code => [code, 'EUR'])),
+};
+
+// Get currency for a country code - USD is NOT a fallback
+function getCurrencyForCountry(countryCode: string): string {
+  // 1. Check explicit mapping
+  if (COUNTRY_TO_CURRENCY[countryCode]) {
+    return COUNTRY_TO_CURRENCY[countryCode];
+  }
+  
+  // 2. Check if it's an EU country
+  if (EU_COUNTRIES.includes(countryCode)) {
+    return 'EUR';
+  }
+  
+  // 3. Fallback to EUR for unknown countries (NOT USD)
+  console.log(`[STRIPE-CHECKOUT] Unknown country ${countryCode}, defaulting to EUR`);
+  return 'EUR';
+}
+
 // Fallback exchange rates FROM MYR (1 MYR = X foreign currency)
+// EUR is the primary international fallback, NOT USD
 const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   MYR: 1,
   USD: 0.21,
@@ -260,6 +314,18 @@ const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   IDR: 3400,
   PHP: 12.3,
   INR: 17.8,
+  CHF: 0.19,
+  NOK: 2.3,
+  SEK: 2.2,
+  DKK: 1.5,
+  PLN: 0.85,
+  CZK: 4.9,
+  NZD: 0.35,
+  JPY: 32,
+  CAD: 0.29,
+  HKD: 1.65,
+  KRW: 290,
+  THB: 7.5,
 };
 
 // Cache for exchange rates
@@ -290,7 +356,8 @@ async function convertPrice(myrCents: number, targetCurrency: string): Promise<n
   if (targetCurrency === 'MYR') return myrCents;
   
   const rates = await getExchangeRates();
-  const rate = rates[targetCurrency] || FALLBACK_RATES_FROM_MYR[targetCurrency] || 0.21;
+  // Use EUR rate as fallback if currency not found (NOT USD)
+  const rate = rates[targetCurrency] || FALLBACK_RATES_FROM_MYR[targetCurrency] || FALLBACK_RATES_FROM_MYR['EUR'];
   const converted = Math.round(myrCents * rate);
   
   // Round to friendly price points
@@ -301,19 +368,32 @@ async function convertPrice(myrCents: number, targetCurrency: string): Promise<n
     case 'INR':
     case 'PHP':
       return Math.round(amount / 10) * 10 * 100;
+    case 'JPY':
+    case 'KRW':
+      return Math.round(amount / 100) * 100 * 100;
     case 'USD':
     case 'SGD':
     case 'AUD':
     case 'GBP':
     case 'EUR':
+    case 'CHF':
+    case 'NZD':
+    case 'CAD':
+    case 'HKD':
       const rounded = Math.round(amount);
       return (rounded > 0 ? rounded - 0.01 : rounded) * 100;
+    case 'NOK':
+    case 'SEK':
+    case 'DKK':
+    case 'PLN':
+    case 'CZK':
+      return Math.round(amount) * 100;
     default:
       return Math.round(amount) * 100;
   }
 }
 
-// Currency to Stripe currency code mapping
+// Currency to Stripe currency code mapping - comprehensive list
 const STRIPE_CURRENCIES: Record<string, string> = {
   USD: "usd",
   MYR: "myr",
@@ -324,6 +404,18 @@ const STRIPE_CURRENCIES: Record<string, string> = {
   IDR: "idr",
   PHP: "php",
   INR: "inr",
+  CHF: "chf",
+  NOK: "nok",
+  SEK: "sek",
+  DKK: "dkk",
+  PLN: "pln",
+  CZK: "czk",
+  NZD: "nzd",
+  JPY: "jpy",
+  CAD: "cad",
+  HKD: "hkd",
+  KRW: "krw",
+  THB: "thb",
 };
 
 serve(async (req) => {

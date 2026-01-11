@@ -1,4 +1,4 @@
-import { CountryConfig, getCountryConfig } from '@/contexts/GeolocationContext';
+import { CountryConfig, getCountryConfig, getCurrencyForCountry, getCurrencySymbol } from '@/contexts/GeolocationContext';
 
 // BASE PRICES IN MYR (cents) - This is the source of truth
 // All other currencies are converted FROM these values
@@ -17,7 +17,7 @@ let cachedRates: ExchangeRates | null = null;
 const CACHE_DURATION = 24 * 60 * 60 * 1000; // 24 hours
 
 // Fallback exchange rates FROM MYR (1 MYR = X foreign currency)
-// Updated periodically - these are approximate
+// EUR is included for EU countries - never fallback to USD for EU
 const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   MYR: 1,
   USD: 0.21,      // 1 MYR ≈ 0.21 USD
@@ -28,6 +28,18 @@ const FALLBACK_RATES_FROM_MYR: Record<string, number> = {
   IDR: 3400,      // 1 MYR ≈ 3400 IDR
   PHP: 12.3,      // 1 MYR ≈ 12.3 PHP
   INR: 17.8,      // 1 MYR ≈ 17.8 INR
+  CHF: 0.19,      // 1 MYR ≈ 0.19 CHF
+  NOK: 2.3,       // 1 MYR ≈ 2.3 NOK
+  SEK: 2.2,       // 1 MYR ≈ 2.2 SEK
+  DKK: 1.5,       // 1 MYR ≈ 1.5 DKK
+  PLN: 0.85,      // 1 MYR ≈ 0.85 PLN
+  CZK: 4.9,       // 1 MYR ≈ 4.9 CZK
+  HUF: 77,        // 1 MYR ≈ 77 HUF
+  NZD: 0.35,      // 1 MYR ≈ 0.35 NZD
+  JPY: 32,        // 1 MYR ≈ 32 JPY
+  KRW: 290,       // 1 MYR ≈ 290 KRW
+  THB: 7.5,       // 1 MYR ≈ 7.5 THB
+  CAD: 0.29,      // 1 MYR ≈ 0.29 CAD
 };
 
 // Fetch exchange rates from API (base: MYR)
