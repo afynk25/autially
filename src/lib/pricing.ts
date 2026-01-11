@@ -1,7 +1,17 @@
-import { CountryConfig, getCountryConfig, getCurrencyForCountry, getCurrencySymbol } from '@/contexts/GeolocationContext';
+import { 
+  CountryConfig, 
+  getCountryConfig, 
+  getCurrencyForCountry, 
+  getCurrencySymbol,
+  getIncomeTier,
+  getIncomeMultiplier,
+  IncomeTier,
+  INCOME_TIER_MULTIPLIERS,
+} from '@/contexts/GeolocationContext';
 
 // BASE PRICES IN MYR (cents) - This is the source of truth
 // All other currencies are converted FROM these values
+// PPP adjustments are applied BEFORE currency conversion
 export const BASE_PRICES_MYR = {
   basic: 1900,   // RM19
   expert: 3900,  // RM39
@@ -160,35 +170,54 @@ export interface LocalizedPrice {
   formatted: string;
   currency: string;
   currencySymbol: string;
+  incomeTier: IncomeTier;
+  incomeMultiplier: number;
+  originalMYR: number; // Original base price before PPP
+  adjustedMYR: number; // PPP-adjusted MYR price before conversion
 }
 
-// Get localized prices for a plan
+// Get localized prices for a plan with PPP adjustment
 export async function getLocalizedPrice(
   plan: 'basic' | 'expert',
   countryCode: string
 ): Promise<LocalizedPrice> {
   const config = getCountryConfig(countryCode);
   const basePriceMYR = BASE_PRICES_MYR[plan];
+  const incomeTier = config.incomeTier;
+  const incomeMultiplier = INCOME_TIER_MULTIPLIERS[incomeTier];
   
-  // Malaysia uses fixed MYR prices (no conversion)
+  // Malaysia uses fixed MYR prices (NO PPP adjustment for MY)
   if (countryCode === 'MY' || config.currency === 'MYR') {
     return {
       amount: basePriceMYR,
       formatted: formatPrice(basePriceMYR, config),
       currency: 'MYR',
       currencySymbol: 'RM',
+      incomeTier: 'A',
+      incomeMultiplier: 1.0,
+      originalMYR: basePriceMYR,
+      adjustedMYR: basePriceMYR,
     };
   }
 
-  // International prices - convert from MYR base
-  const convertedAmount = await convertFromMYR(basePriceMYR, config.currency);
+  // Apply PPP adjustment: baseMYR × incomeMultiplier
+  const adjustedMYR = Math.round(basePriceMYR * incomeMultiplier);
+  
+  // Convert PPP-adjusted MYR to local currency
+  const convertedAmount = await convertFromMYR(adjustedMYR, config.currency);
   const friendlyAmount = roundToFriendlyPrice(convertedAmount, config.currency);
+
+  console.log(`[PPP] ${countryCode}: Tier ${incomeTier} (×${incomeMultiplier}) → MYR${basePriceMYR/100} → MYR${adjustedMYR/100} → ${config.currency}${friendlyAmount/100}`);
 
   return {
     amount: friendlyAmount,
     formatted: formatPrice(friendlyAmount, config),
     currency: config.currency,
     currencySymbol: config.currencySymbol,
+    incomeTier,
+    incomeMultiplier,
+    originalMYR: basePriceMYR,
+    adjustedMYR,
   };
 }
 
@@ -196,6 +225,8 @@ export async function getLocalizedPrice(
 export interface PlanPrices {
   basic: LocalizedPrice;
   expert: LocalizedPrice;
+  incomeTier: IncomeTier;
+  incomeMultiplier: number;
 }
 
 export async function getAllPlanPrices(countryCode: string): Promise<PlanPrices> {
@@ -204,5 +235,10 @@ export async function getAllPlanPrices(countryCode: string): Promise<PlanPrices>
     getLocalizedPrice('expert', countryCode),
   ]);
 
-  return { basic, expert };
+  return { 
+    basic, 
+    expert,
+    incomeTier: basic.incomeTier,
+    incomeMultiplier: basic.incomeMultiplier,
+  };
 }

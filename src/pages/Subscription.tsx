@@ -67,7 +67,7 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     nameKey: 'sub.freeName',
     descKey: 'sub.freeDesc',
     helperKey: 'sub.freeHelper',
-    price: prices?.basic.currencySymbol === 'RM' ? 'RM0' : '$0',
+    price: prices?.basic.currencySymbol ? `${prices.basic.currencySymbol}0` : 'RM0',
     icon: Sparkles,
     ctaKey: 'sub.tryFree',
     features: [
@@ -84,7 +84,7 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     descKey: 'sub.basicDesc',
     helperKey: 'sub.basicHelper',
     price: prices?.basic.formatted || 'RM19',
-    priceNote: language === 'bm' ? '+ caj transaksi' : '+ transaction fee',
+    priceNote: language === 'bm' ? '/bulan' : '/month',
     icon: Zap,
     popular: true,
     ctaKey: 'sub.upgradeBasic',
@@ -102,7 +102,7 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     descKey: 'sub.expertDesc',
     helperKey: 'sub.expertHelper',
     price: prices?.expert.formatted || 'RM39',
-    priceNote: language === 'bm' ? '+ caj transaksi' : '+ transaction fee',
+    priceNote: language === 'bm' ? '/bulan' : '/month',
     icon: Crown,
     bestValue: true,
     ctaKey: 'sub.unlockExpert',
@@ -524,6 +524,30 @@ const Subscription: React.FC = () => {
         </CardContent>
       </Card>
 
+      {/* Fair Pricing Notice - Only show for non-Malaysia and when PPP is applied */}
+      {prices && country !== 'MY' && prices.incomeMultiplier < 1.0 && (
+        <Card className="border-green-200 dark:border-green-900 bg-green-50/50 dark:bg-green-950/20 animate-fade-in transition-all duration-500"
+              style={{ animationDelay: '450ms' }}>
+          <CardContent className="pt-4 pb-4">
+            <div className="flex items-start gap-3">
+              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/50 flex items-center justify-center flex-shrink-0">
+                <Globe className="w-5 h-5 text-green-600 dark:text-green-400" />
+              </div>
+              <div>
+                <h3 className="font-semibold text-sm text-green-800 dark:text-green-300 mb-1">
+                  {language === 'bm' ? 'Harga Diselaraskan untuk Anda' : 'Price Adjusted for You'}
+                </h3>
+                <p className="text-xs text-green-700/80 dark:text-green-400/80 leading-relaxed">
+                  {language === 'bm' 
+                    ? 'Kami menggunakan klasifikasi pendapatan Bank Dunia untuk menawarkan harga yang lebih berpatutan di negara anda. Semua keluarga layak mendapat sokongan.'
+                    : 'We use World Bank income levels to offer fair pricing in your region. Every family deserves access to support.'}
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Footer note - Payment provider info */}
       <div className="text-center mt-6 px-4 space-y-2">
         <p className="text-xs text-muted-foreground">
@@ -543,6 +567,14 @@ const Subscription: React.FC = () => {
               ? 'Caj transaksi FPX dikenakan oleh pihak bank, bukan AutiAlly.'
               : 'FPX transaction fee is charged by the bank, not AutiAlly.'
             }
+          </p>
+        )}
+        {/* Gentle pricing transparency tooltip for all users */}
+        {country !== 'MY' && (
+          <p className="text-[10px] text-muted-foreground/60 mt-2">
+            {language === 'bm' 
+              ? 'Harga disesuaikan mengikut tahap pendapatan Bank Dunia'
+              : 'Prices adjusted based on World Bank income classification'}
           </p>
         )}
       </div>
