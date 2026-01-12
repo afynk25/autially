@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { MessageCircle, Brain, Ear, Volume2, ChevronRight, Lock, Sparkles, Shield } from 'lucide-react';
+import { MessageCircle, Brain, Ear, Volume2, ChevronRight, Lock, Sparkles, Shield, BookOpen, Gamepad2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
@@ -10,6 +10,7 @@ import { cn } from '@/lib/utils';
 import SpeechDelayModule from './SpeechDelayModule';
 import SensoryRegulationModule from './SensoryRegulationModule';
 import ADHDSupportModule from './ADHDSupportModule';
+import EducationalModulesList from './EducationalModulesList';
 
 interface ModuleItem {
   id: 'speech' | 'sensory' | 'adhd';
@@ -66,10 +67,13 @@ interface ExpertModulesHubProps {
   isExpert: boolean;
 }
 
+type ViewMode = 'list' | 'activity' | 'education';
+
 const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const [activeModule, setActiveModule] = useState<'speech' | 'sensory' | 'adhd' | null>(null);
+  const [viewMode, setViewMode] = useState<ViewMode>('list');
 
   if (!isExpert) {
     return (
@@ -95,8 +99,21 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
     );
   }
 
-  // Module content view
-  if (activeModule) {
+  // Educational content view
+  if (viewMode === 'education' && activeModule) {
+    return (
+      <EducationalModulesList
+        moduleId={activeModule}
+        onBack={() => {
+          setViewMode('list');
+          setActiveModule(null);
+        }}
+      />
+    );
+  }
+
+  // Interactive activity module content view
+  if (viewMode === 'activity' && activeModule) {
     const currentModule = modules.find(m => m.id === activeModule);
     
     return (
@@ -105,7 +122,10 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => setActiveModule(null)}
+          onClick={() => {
+            setViewMode('list');
+            setActiveModule(null);
+          }}
           className="gap-2"
         >
           <ChevronRight className="w-4 h-4 rotate-180" />
@@ -171,16 +191,15 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
           <Card 
             key={module.id}
             className={cn(
-              "cursor-pointer transition-all duration-300 hover:scale-[1.02] card-hover",
+              "overflow-hidden transition-all duration-300",
               "border-l-4",
               module.id === 'speech' && "border-l-sage",
               module.id === 'sensory' && "border-l-calm-purple",
               module.id === 'adhd' && "border-l-soft-coral"
             )}
-            onClick={() => setActiveModule(module.id)}
           >
             <CardContent className="p-4">
-              <div className="flex items-center gap-4">
+              <div className="flex items-center gap-4 mb-3">
                 <div className={cn("w-14 h-14 rounded-xl flex items-center justify-center", module.bgColor)}>
                   <module.icon className={cn("w-7 h-7", module.color)} />
                 </div>
@@ -192,7 +211,34 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
                     {module.description[language]}
                   </p>
                 </div>
-                <ChevronRight className="w-5 h-5 text-muted-foreground" />
+              </div>
+              
+              {/* Two action buttons: Activities & Educational Articles */}
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 gap-2"
+                  onClick={() => {
+                    setActiveModule(module.id);
+                    setViewMode('activity');
+                  }}
+                >
+                  <Gamepad2 className="w-4 h-4" />
+                  {language === 'bm' ? 'Aktiviti' : 'Activities'}
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="flex-1 gap-2"
+                  onClick={() => {
+                    setActiveModule(module.id);
+                    setViewMode('education');
+                  }}
+                >
+                  <BookOpen className="w-4 h-4" />
+                  {language === 'bm' ? 'Artikel' : 'Articles'}
+                </Button>
               </div>
             </CardContent>
           </Card>
