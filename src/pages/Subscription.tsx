@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2, Globe } from 'lucide-react';
+import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2, Globe, Info, Heart } from 'lucide-react';
 
 // Payment URL validation for defense-in-depth security
 function isValidToyyibPayUrl(url: string): boolean {
@@ -41,6 +41,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "@/components/ui/dialog";
 
 interface PlanFeature {
   key: string;
@@ -128,6 +135,8 @@ const Subscription: React.FC = () => {
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [prices, setPrices] = useState<PlanPrices | null>(null);
   const [loadingPrices, setLoadingPrices] = useState(true);
+  const [showFairPricingModal, setShowFairPricingModal] = useState(false);
+  const [countryJustChanged, setCountryJustChanged] = useState<string | null>(null);
 
   // Load prices based on country
   useEffect(() => {
@@ -150,12 +159,30 @@ const Subscription: React.FC = () => {
 
   const plans = getPlans(prices, language);
 
+  // Country code to flag emoji mapping
+  const getCountryFlag = (code: string): string => {
+    const flags: Record<string, string> = {
+      MY: '🇲🇾', SG: '🇸🇬', US: '🇺🇸', GB: '🇬🇧', AU: '🇦🇺', JP: '🇯🇵', KR: '🇰🇷', CA: '🇨🇦', NZ: '🇳🇿',
+      DE: '🇩🇪', FR: '🇫🇷', NL: '🇳🇱', ES: '🇪🇸', IT: '🇮🇹', ID: '🇮🇩', TH: '🇹🇭', PH: '🇵🇭', VN: '🇻🇳',
+      IN: '🇮🇳', PK: '🇵🇰', BD: '🇧🇩', BR: '🇧🇷', MX: '🇲🇽', TR: '🇹🇷', CN: '🇨🇳', HK: '🇭🇰', TW: '🇹🇼',
+      CH: '🇨🇭', NO: '🇳🇴', SE: '🇸🇪', DK: '🇩🇰', PL: '🇵🇱', CZ: '🇨🇿', HU: '🇭🇺', RO: '🇷🇴',
+      BE: '🇧🇪', AT: '🇦🇹', IE: '🇮🇪', PT: '🇵🇹', FI: '🇫🇮', GR: '🇬🇷', LU: '🇱🇺', LK: '🇱🇰', NP: '🇳🇵',
+      NG: '🇳🇬', KE: '🇰🇪', GH: '🇬🇭', ZA: '🇿🇦', AR: '🇦🇷', CO: '🇨🇴', PE: '🇵🇪', CL: '🇨🇱',
+    };
+    return flags[code] || '🌍';
+  };
+
   const handleCountryChange = async (newCountry: string) => {
     const success = await updateCountry(newCountry);
     if (success) {
+      const countryName = COUNTRY_CONFIGS[newCountry]?.name || newCountry;
+      const countryFlag = getCountryFlag(newCountry);
+      setCountryJustChanged(`${countryFlag} ${countryName}`);
+      // Auto-clear the feedback after 3 seconds
+      setTimeout(() => setCountryJustChanged(null), 3000);
       toast({
         title: language === 'bm' ? 'Negara dikemaskini' : 'Country updated',
-        description: language === 'bm' ? 'Harga telah dikemaskini.' : 'Prices have been updated.',
+        description: `${t('sub.fairPricing.countryUpdated')} ${countryFlag} ${countryName}`,
       });
     }
   };
@@ -413,6 +440,12 @@ const Subscription: React.FC = () => {
                       ) : (
                         <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
                       )}
+                      {/* Subtle "adjusted for you" note on paid plans for non-MY */}
+                      {plan.id !== 'free' && country !== 'MY' && prices?.incomeMultiplier && prices.incomeMultiplier < 1.0 && (
+                        <span className="text-[9px] text-primary/70 block mt-0.5">
+                          ✓ {language === 'bm' ? 'diselaraskan' : 'adjusted for you'}
+                        </span>
+                      )}
                     </div>
                   </div>
                 </CardHeader>
@@ -501,6 +534,15 @@ const Subscription: React.FC = () => {
         </div>
       )}
 
+      {/* Country Change Confirmation - Inline subtle feedback */}
+      {countryJustChanged && (
+        <div className="fixed top-20 left-1/2 transform -translate-x-1/2 z-50 animate-fade-in">
+          <div className="bg-primary/90 text-primary-foreground text-sm px-4 py-2 rounded-full shadow-lg backdrop-blur-sm">
+            {t('sub.fairPricing.countryUpdated')} {countryJustChanged}
+          </div>
+        </div>
+      )}
+
       {/* Testimonial Section - Investor Ready */}
       <TestimonialSection />
 
@@ -524,29 +566,56 @@ const Subscription: React.FC = () => {
         </CardContent>
       </Card>
 
-      {/* Fair Pricing Notice - Only show for non-Malaysia and when PPP is applied */}
-      {prices && country !== 'MY' && prices.incomeMultiplier < 1.0 && (
-        <Card className="border-green-200 dark:border-green-900 bg-green-50/50 dark:bg-green-950/20 animate-fade-in transition-all duration-500"
+      {/* Fair Pricing Notice - Gentle and subtle for non-Malaysia */}
+      {prices && country !== 'MY' && (
+        <Card className="border-muted bg-muted/30 animate-fade-in transition-all duration-500"
               style={{ animationDelay: '450ms' }}>
           <CardContent className="pt-4 pb-4">
             <div className="flex items-start gap-3">
-              <div className="w-10 h-10 rounded-full bg-green-100 dark:bg-green-900/50 flex items-center justify-center flex-shrink-0">
-                <Globe className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <Heart className="w-5 h-5 text-primary" />
               </div>
-              <div>
-                <h3 className="font-semibold text-sm text-green-800 dark:text-green-300 mb-1">
-                  {language === 'bm' ? 'Harga Diselaraskan untuk Anda' : 'Price Adjusted for You'}
-                </h3>
-                <p className="text-xs text-green-700/80 dark:text-green-400/80 leading-relaxed">
-                  {language === 'bm' 
-                    ? 'Kami menggunakan klasifikasi pendapatan Bank Dunia untuk menawarkan harga yang lebih berpatutan di negara anda. Semua keluarga layak mendapat sokongan.'
-                    : 'We use World Bank income levels to offer fair pricing in your region. Every family deserves access to support.'}
+              <div className="flex-1">
+                <p className="text-xs text-muted-foreground leading-relaxed">
+                  {t('sub.fairPricing.adjusted')}
                 </p>
+                {/* Why this price? link - opens gentle modal */}
+                <button
+                  onClick={() => setShowFairPricingModal(true)}
+                  className="inline-flex items-center gap-1 text-xs text-primary/80 hover:text-primary mt-1.5 transition-colors"
+                >
+                  <Info className="w-3 h-3" />
+                  {t('sub.fairPricing.whyLink')}
+                </button>
               </div>
             </div>
           </CardContent>
         </Card>
       )}
+
+      {/* Fair Pricing Modal - Gentle, no tier exposure */}
+      <Dialog open={showFairPricingModal} onOpenChange={setShowFairPricingModal}>
+        <DialogContent className="max-w-sm">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-lg">
+              <Heart className="w-5 h-5 text-primary" />
+              {t('sub.fairPricing.whyTitle')}
+            </DialogTitle>
+            <DialogDescription className="text-sm leading-relaxed pt-2">
+              {t('sub.fairPricing.whyDesc')}
+            </DialogDescription>
+          </DialogHeader>
+          <div className="pt-2">
+            <Button 
+              variant="outline" 
+              className="w-full"
+              onClick={() => setShowFairPricingModal(false)}
+            >
+              {language === 'bm' ? 'Faham' : 'Got it'}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       {/* Footer note - Payment provider info */}
       <div className="text-center mt-6 px-4 space-y-2">
@@ -569,14 +638,12 @@ const Subscription: React.FC = () => {
             }
           </p>
         )}
-        {/* Gentle pricing transparency tooltip for all users */}
-        {country !== 'MY' && (
-          <p className="text-[10px] text-muted-foreground/60 mt-2">
-            {language === 'bm' 
-              ? 'Harga disesuaikan mengikut tahap pendapatan Bank Dunia'
-              : 'Prices adjusted based on World Bank income classification'}
-          </p>
-        )}
+        
+        {/* Quality reassurance line */}
+        <p className="text-[10px] text-muted-foreground/60 mt-3 flex items-center justify-center gap-1">
+          <Heart className="w-3 h-3" />
+          {t('sub.fairPricing.qualityNote')}
+        </p>
       </div>
 
       {/* Payment provider logo */}

@@ -137,6 +137,15 @@ export const translations: Translations = {
   'sub.safety.title': { bm: 'Keselamatan Anak Adalah Keutamaan', en: 'Child Safety is Our Priority' },
   'sub.safety.desc': { bm: 'Mimi boleh membantu memberi panduan awal dan langkah segera. Untuk situasi seperti sawan, kecederaan serius, atau perubahan mendadak, sila dapatkan bantuan doktor atau hospital dengan segera.', en: 'Mimi can help provide early guidance and immediate steps. For situations like seizures, serious injuries, or sudden changes, please seek medical help immediately.' },
 
+  // Fair Pricing - Gentle copy
+  'sub.fairPricing.title': { bm: 'Harga Saksama', en: 'Fair Pricing' },
+  'sub.fairPricing.adjusted': { bm: 'Harga diselaraskan untuk negara anda supaya AutiAlly kekal mudah diakses.', en: 'Price adjusted for your country to keep AutiAlly accessible.' },
+  'sub.fairPricing.whyTitle': { bm: 'Harga Saksama', en: 'Fair Pricing' },
+  'sub.fairPricing.whyDesc': { bm: 'AutiAlly menggunakan tahap pendapatan Bank Dunia untuk menyesuaikan harga secara adil di seluruh negara. Ini membantu semua keluarga mendapat sokongan tanpa menjejaskan kualiti.', en: 'AutiAlly uses World Bank income levels to adjust prices fairly across countries. This helps families everywhere access support without compromising quality.' },
+  'sub.fairPricing.whyLink': { bm: 'Mengapa harga ini?', en: 'Why this price?' },
+  'sub.fairPricing.countryUpdated': { bm: 'Harga dikemaskini untuk', en: 'Prices updated for' },
+  'sub.fairPricing.qualityNote': { bm: 'Bahasa dan tetapan lokasi tidak menjejaskan kualiti sokongan.', en: 'Language and location settings never affect the quality of care.' },
+
   // Testimonials - Investor Ready
   'testimonial.title': { bm: 'Apa Kata Ibu Bapa', en: 'What Parents Say' },
   'testimonial.subtitle': { bm: 'Pengalaman sebenar daripada keluarga Malaysia', en: 'Real experiences from Malaysian families' },
