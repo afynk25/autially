@@ -5,6 +5,14 @@ import { EducationalContent } from '@/components/modules/EducationalArticle';
 // Following AutiAlly's content structure for parent education
 // ============================================================
 
+// Education Hub Level Types
+export type EducationalLevel = 
+  | 'awareness'     // 🟢 Start Here
+  | 'daily-life'    // 🟡 Daily Life
+  | 'emotional'     // 🟠 Emotional Regulation
+  | 'growth'        // 🔵 Growth & Insight
+  | 'community';    // 🟣 Community & Advocacy
+
 export const educationalModules: EducationalContent[] = [
   // ============================================================
   // SPEECH & COMMUNICATION MODULES
@@ -13,6 +21,7 @@ export const educationalModules: EducationalContent[] = [
     id: 'understanding-speech-delays',
     moduleId: 'speech',
     level: 'beginner',
+    educationLevel: 'awareness',
     title: {
       bm: 'Memahami Kelewatan Pertuturan',
       en: 'Understanding Speech Delays',
@@ -120,6 +129,7 @@ Many late talkers eventually communicate well. This process requires patience an
     id: 'understanding-sensory-needs',
     moduleId: 'sensory',
     level: 'beginner',
+    educationLevel: 'awareness',
     title: {
       bm: 'Memahami Keperluan Sensori Anak',
       en: 'Understanding Your Child\'s Sensory Needs',
@@ -220,6 +230,7 @@ This isn't "picky" or "stubborn" behavior — it's how their nervous system work
     id: 'understanding-focus-challenges',
     moduleId: 'adhd',
     level: 'beginner',
+    educationLevel: 'awareness',
     title: {
       bm: 'Memahami Cabaran Fokus & Perhatian',
       en: 'Understanding Focus & Attention Challenges',
@@ -331,6 +342,7 @@ Good news: With the right support, these children can thrive and use their energ
     id: 'autism-not-parenting-failure',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'awareness',
     title: {
       bm: 'Autisme Bukan Kegagalan Keibubapaan',
       en: 'Autism Is Not a Parenting Failure',
@@ -430,6 +442,7 @@ Society often blames parents due to misunderstanding. But you need to know: your
     id: 'why-child-melts-down-public',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'daily-life',
     title: {
       bm: 'Mengapa Anak Anda Meltdown di Tempat Awam',
       en: 'Why Your Child Melts Down in Public Places',
@@ -531,6 +544,7 @@ This isn't choosing to behave badly — this is an uncontrollable physiological 
     id: 'tantrum-vs-meltdown',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'emotional',
     title: {
       bm: 'Tantrum vs Meltdown: Apa Bezanya?',
       en: 'Tantrum vs Meltdown: What\'s the Difference?',
@@ -652,6 +666,7 @@ A week later, at a noisy family gathering, Aiman suddenly screamed and covered h
     id: 'why-routine-feels-like-safety',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'daily-life',
     title: {
       bm: 'Mengapa Rutin Terasa Seperti Keselamatan untuk Anak Autistik',
       en: 'Why Routine Feels Like Safety to an Autistic Child',
@@ -763,6 +778,7 @@ This isn't problematic behavior — it's the child's way of trying to regain a s
     id: 'sensory-overload-explained',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'awareness',
     title: {
       bm: 'Sensory Overload Dijelaskan Dengan Mudah',
       en: 'Sensory Overload Explained Simply',
@@ -882,6 +898,7 @@ The autistic brain may not filter sensory information the same way. What's "norm
     id: 'why-punishment-doesnt-work',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'emotional',
     title: {
       bm: 'Mengapa Hukuman Tidak Berkesan untuk Meltdown',
       en: 'Why Punishment Doesn\'t Work for Meltdowns',
@@ -999,6 +1016,7 @@ The autistic brain may not filter sensory information the same way. What's "norm
     id: 'how-to-prepare-before-leaving',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'daily-life',
     title: {
       bm: 'Cara Menyediakan Sebelum Keluar Rumah',
       en: 'How to Prepare Before Leaving the House',
@@ -1128,6 +1146,7 @@ Autistic children often rely on predictability. When they don't know what will h
     id: 'understanding-invisible-progress',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'growth',
     title: {
       bm: 'Memahami Kemajuan Yang Tidak Kelihatan',
       en: 'Understanding Invisible Progress',
@@ -1245,6 +1264,7 @@ But you see it. And that's what matters most.`,
     id: 'why-comparing-children-hurts',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'growth',
     title: {
       bm: 'Mengapa Membandingkan Anak Menyakiti Semua Orang',
       en: 'Why Comparing Children Hurts Everyone',
@@ -1366,6 +1386,7 @@ Comparing an autistic child to a neurotypical child is like comparing a fish to 
     id: 'when-parents-feel-burnt-out',
     moduleId: 'general',
     level: 'beginner',
+    educationLevel: 'community',
     title: {
       bm: 'Bila Ibu Bapa Berasa Letih Melampau — Dan Mengapa Ia Okay',
       en: 'When Parents Feel Burnt Out — And Why It\'s Okay',
@@ -1508,4 +1529,18 @@ export const getBeginnerModules = (): EducationalContent[] => {
 // Helper function to get general parenting articles
 export const getGeneralArticles = (): EducationalContent[] => {
   return educationalModules.filter(m => m.moduleId === 'general');
+};
+
+// Helper function to get articles by education level
+export const getArticlesByEducationLevel = (level: EducationalLevel): EducationalContent[] => {
+  return educationalModules.filter(m => m.educationLevel === level);
+};
+
+// Helper function to search articles
+export const searchArticles = (query: string, language: 'en' | 'bm'): EducationalContent[] => {
+  const lowerQuery = query.toLowerCase();
+  return educationalModules.filter(m => 
+    m.title[language].toLowerCase().includes(lowerQuery) ||
+    m.summary[language].toLowerCase().includes(lowerQuery)
+  );
 };

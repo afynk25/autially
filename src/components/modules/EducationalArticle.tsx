@@ -10,6 +10,7 @@ export interface EducationalContent {
   id: string;
   moduleId: string;
   level: 'beginner' | 'intermediate' | 'advanced';
+  educationLevel?: 'awareness' | 'daily-life' | 'emotional' | 'growth' | 'community';
   title: {
     bm: string;
     en: string;
