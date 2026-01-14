@@ -584,12 +584,12 @@ If the child looks at you and waits for a reaction → most likely a tantrum.
 Both are normal and require different responses.`,
     },
     realLifeExample: {
-      bm: 'Di kedai mainan, Aiman, 5 tahun, menangis kerana mahu robot. Ibunya berkata "Tidak hari ini." Aiman terus menangis, tetapi matanya sentiasa memerhatikan ibu. Apabila ibunya mula berjalan pergi, Aiman berhenti dan mengikut. Ini adalah tantrum — Aiman "berunding."
+      bm: `Di kedai mainan, Aiman, 5 tahun, menangis kerana mahu robot. Ibunya berkata "Tidak hari ini." Aiman terus menangis, tetapi matanya sentiasa memerhatikan ibu. Apabila ibunya mula berjalan pergi, Aiman berhenti dan mengikut. Ini adalah tantrum — Aiman "berunding."
 
-Seminggu kemudian, di majlis keluarga yang bising, Aiman tiba-tiba menjerit dan menutup telinga. Walaupun ibunya tawarkan robot kegemarannya, dia tidak berhenti. Dia tidak melihat sesiapa, badannya bergetar. Ini adalah meltdown — sistemnya overload.',
-      en: 'At the toy store, Aiman, age 5, cried because he wanted a robot. His mother said "Not today." Aiman kept crying, but his eyes were always watching his mother. When his mother started walking away, Aiman stopped and followed. This was a tantrum — Aiman was "negotiating."
+Seminggu kemudian, di majlis keluarga yang bising, Aiman tiba-tiba menjerit dan menutup telinga. Walaupun ibunya tawarkan robot kegemarannya, dia tidak berhenti. Dia tidak melihat sesiapa, badannya bergetar. Ini adalah meltdown — sistemnya overload.`,
+      en: `At the toy store, Aiman, age 5, cried because he wanted a robot. His mother said "Not today." Aiman kept crying, but his eyes were always watching his mother. When his mother started walking away, Aiman stopped and followed. This was a tantrum — Aiman was "negotiating."
 
-A week later, at a noisy family gathering, Aiman suddenly screamed and covered his ears. Even when his mother offered his favorite robot, he didn\'t stop. He wasn\'t looking at anyone, his body was shaking. This was a meltdown — his system was overloaded.',
+A week later, at a noisy family gathering, Aiman suddenly screamed and covered his ears. Even when his mother offered his favorite robot, he didn't stop. He wasn't looking at anyone, his body was shaking. This was a meltdown — his system was overloaded.`,
       context: 'home',
     },
     whatParentsCanDo: {
