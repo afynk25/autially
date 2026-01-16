@@ -1,80 +1,215 @@
-import React, { useState } from 'react';
-import { ChevronRight, Heart, AlertTriangle, CheckCircle, XCircle, BookOpen, Info, Shield } from 'lucide-react';
+import React from 'react';
+import { ChevronRight, BookOpen, Clock, Shield } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { Separator } from '@/components/ui/separator';
-import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
-
-export interface EducationalContent {
-  id: string;
-  moduleId: string;
-  level: 'beginner' | 'intermediate' | 'advanced';
-  educationLevel?: 'awareness' | 'daily-life' | 'emotional' | 'growth' | 'community';
-  title: {
-    bm: string;
-    en: string;
-  };
-  summary: {
-    bm: string;
-    en: string;
-  };
-  gentleOpening: {
-    bm: string;
-    en: string;
-  };
-  coreExplanation: {
-    bm: string;
-    en: string;
-  };
-  realLifeExample: {
-    bm: string;
-    en: string;
-    context: 'home' | 'public' | 'school';
-  };
-  whatParentsCanDo: {
-    bm: string[];
-    en: string[];
-  };
-  whatNotToDo: {
-    bm: string[];
-    en: string[];
-  };
-  emotionalValidation: {
-    bm: string;
-    en: string;
-  };
-  safetyDisclaimer: {
-    bm: string;
-    en: string;
-  };
-  suggestedFollowUp: {
-    id: string;
-    title: {
-      bm: string;
-      en: string;
-    };
-  }[];
-}
+import { type EducationalArticle as ArticleType } from '@/data/educationalModules';
 
 interface EducationalArticleProps {
-  content: EducationalContent;
+  content: ArticleType;
   onBack?: () => void;
   onNavigateToModule?: (moduleId: string) => void;
 }
+
+// Simple markdown-to-JSX renderer for our content
+const renderMarkdown = (content: string) => {
+  if (!content) {
+    return (
+      <div className="p-6 text-center text-muted-foreground">
+        <p>This article is being prepared. Please check back shortly.</p>
+      </div>
+    );
+  }
+
+  const lines = content.split('\n');
+  const elements: React.ReactNode[] = [];
+  let inTable = false;
+  let tableRows: string[][] = [];
+  let tableHeaders: string[] = [];
+
+  const processInlineMarkdown = (text: string): React.ReactNode => {
+    // Handle bold text
+    const parts = text.split(/(\*\*[^*]+\*\*)/g);
+    return parts.map((part, i) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={i} className="font-semibold">{part.slice(2, -2)}</strong>;
+      }
+      // Handle italic
+      if (part.startsWith('*') && part.endsWith('*') && !part.startsWith('**')) {
+        return <em key={i}>{part.slice(1, -1)}</em>;
+      }
+      return part;
+    });
+  };
+
+  const flushTable = () => {
+    if (tableHeaders.length > 0 || tableRows.length > 0) {
+      elements.push(
+        <div key={`table-${elements.length}`} className="overflow-x-auto my-4">
+          <table className="w-full text-sm border-collapse">
+            {tableHeaders.length > 0 && (
+              <thead>
+                <tr className="border-b border-border">
+                  {tableHeaders.map((header, i) => (
+                    <th key={i} className="text-left p-2 font-semibold bg-muted/50">
+                      {header.trim()}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+            )}
+            <tbody>
+              {tableRows.map((row, rowIndex) => (
+                <tr key={rowIndex} className="border-b border-border/50">
+                  {row.map((cell, cellIndex) => (
+                    <td key={cellIndex} className="p-2">
+                      {cell.trim()}
+                    </td>
+                  ))}
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      );
+    }
+    tableHeaders = [];
+    tableRows = [];
+    inTable = false;
+  };
+
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i];
+    const trimmedLine = line.trim();
+
+    // Handle tables
+    if (trimmedLine.startsWith('|') && trimmedLine.endsWith('|')) {
+      const cells = trimmedLine.slice(1, -1).split('|').map(c => c.trim());
+      
+      // Check if it's a separator row
+      if (cells.every(c => /^[-:]+$/.test(c))) {
+        continue; // Skip separator rows
+      }
+
+      if (!inTable) {
+        inTable = true;
+        tableHeaders = cells;
+      } else {
+        tableRows.push(cells);
+      }
+      continue;
+    } else if (inTable) {
+      flushTable();
+    }
+
+    // Empty line
+    if (trimmedLine === '') {
+      elements.push(<div key={i} className="h-3" />);
+      continue;
+    }
+
+    // Horizontal rule
+    if (trimmedLine === '---') {
+      elements.push(<hr key={i} className="my-6 border-border/50" />);
+      continue;
+    }
+
+    // Headers
+    if (trimmedLine.startsWith('## ')) {
+      elements.push(
+        <h2 key={i} className="text-lg font-bold text-foreground mt-6 mb-3">
+          {trimmedLine.slice(3)}
+        </h2>
+      );
+      continue;
+    }
+
+    if (trimmedLine.startsWith('### ')) {
+      elements.push(
+        <h3 key={i} className="text-base font-semibold text-foreground mt-4 mb-2">
+          {trimmedLine.slice(4)}
+        </h3>
+      );
+      continue;
+    }
+
+    // Blockquote
+    if (trimmedLine.startsWith('> ')) {
+      elements.push(
+        <blockquote key={i} className="border-l-4 border-primary/50 pl-4 py-2 my-4 italic text-foreground bg-primary/5 rounded-r-lg">
+          {processInlineMarkdown(trimmedLine.slice(2))}
+        </blockquote>
+      );
+      continue;
+    }
+
+    // Unordered list item
+    if (trimmedLine.startsWith('- ')) {
+      elements.push(
+        <div key={i} className="flex items-start gap-2 ml-2 my-1">
+          <span className="text-primary mt-1.5">•</span>
+          <span className="text-sm text-muted-foreground leading-relaxed">
+            {processInlineMarkdown(trimmedLine.slice(2))}
+          </span>
+        </div>
+      );
+      continue;
+    }
+
+    // Ordered list item
+    const orderedMatch = trimmedLine.match(/^(\d+)\.\s(.+)$/);
+    if (orderedMatch) {
+      elements.push(
+        <div key={i} className="flex items-start gap-2 ml-2 my-1">
+          <span className="w-5 h-5 rounded-full bg-primary/20 text-primary text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
+            {orderedMatch[1]}
+          </span>
+          <span className="text-sm text-muted-foreground leading-relaxed">
+            {processInlineMarkdown(orderedMatch[2])}
+          </span>
+        </div>
+      );
+      continue;
+    }
+
+    // Checkbox items
+    if (trimmedLine.startsWith('☐ ')) {
+      elements.push(
+        <div key={i} className="flex items-start gap-2 ml-2 my-1">
+          <span className="text-muted-foreground">☐</span>
+          <span className="text-sm text-muted-foreground leading-relaxed">
+            {trimmedLine.slice(2)}
+          </span>
+        </div>
+      );
+      continue;
+    }
+
+    // Regular paragraph
+    elements.push(
+      <p key={i} className="text-sm text-muted-foreground leading-relaxed my-2">
+        {processInlineMarkdown(trimmedLine)}
+      </p>
+    );
+  }
+
+  // Flush any remaining table
+  if (inTable) {
+    flushTable();
+  }
+
+  return <div className="space-y-1">{elements}</div>;
+};
 
 const EducationalArticle: React.FC<EducationalArticleProps> = ({
   content,
   onBack,
   onNavigateToModule,
 }) => {
-  const { language } = useLanguage();
-  const [isExpanded, setIsExpanded] = useState(true);
-
   const levelLabels = {
-    beginner: { bm: 'Permulaan', en: 'Beginner' },
-    intermediate: { bm: 'Pertengahan', en: 'Intermediate' },
-    advanced: { bm: 'Lanjutan', en: 'Advanced' },
+    beginner: 'Beginner',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
   };
 
   const levelColors = {
@@ -83,11 +218,12 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
     advanced: 'bg-pastel-peach text-soft-coral',
   };
 
-  const contextLabels = {
-    home: { bm: '🏠 Di Rumah', en: '🏠 At Home' },
-    public: { bm: '🏪 Di Tempat Awam', en: '🏪 In Public' },
-    school: { bm: '🏫 Di Sekolah', en: '🏫 At School' },
-  };
+  // Calculate read time
+  const wordCount = content.content?.split(/\s+/).length || 0;
+  const readTime = Math.max(3, Math.ceil(wordCount / 200));
+
+  // Check for empty content
+  const hasContent = content.content && content.content.trim().length > 0;
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -100,7 +236,7 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
           className="gap-2 -ml-2"
         >
           <ChevronRight className="w-4 h-4 rotate-180" />
-          {language === 'bm' ? 'Kembali' : 'Back'}
+          Back
         </Button>
       )}
 
@@ -109,14 +245,20 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
         <CardHeader className="pb-3">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1">
-              <span className={cn(
-                "inline-block px-2 py-0.5 rounded-full text-xs font-medium mb-2",
-                levelColors[content.level]
-              )}>
-                {levelLabels[content.level][language]}
-              </span>
+              <div className="flex items-center gap-2 mb-2">
+                <span className={cn(
+                  "inline-block px-2 py-0.5 rounded-full text-xs font-medium",
+                  levelColors[content.level]
+                )}>
+                  {levelLabels[content.level]}
+                </span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                  <Clock className="w-3 h-3" />
+                  {readTime} min read
+                </span>
+              </div>
               <CardTitle className="text-xl font-bold text-foreground leading-tight">
-                {content.title[language]}
+                {content.title}
               </CardTitle>
             </div>
             <div className="w-12 h-12 rounded-full bg-white/50 flex items-center justify-center flex-shrink-0">
@@ -126,103 +268,21 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
         </CardHeader>
         <CardContent className="pt-0">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {content.summary[language]}
+            {content.summary}
           </p>
         </CardContent>
       </Card>
 
-      {/* Gentle Opening - Emotional Reassurance */}
-      <Card className="border-l-4 border-l-primary bg-primary/5">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <Heart className="w-5 h-5 text-primary flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-foreground leading-relaxed italic">
-              {content.gentleOpening[language]}
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Core Explanation */}
+      {/* Article Content */}
       <Card>
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold flex items-center gap-2">
-            <Info className="w-4 h-4 text-muted-foreground" />
-            {language === 'bm' ? 'Memahami Lebih Lanjut' : 'Understanding More'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <p className="text-sm text-muted-foreground leading-relaxed whitespace-pre-line">
-            {content.coreExplanation[language]}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* Real-Life Example */}
-      <Card className="bg-pastel-sky/20 border-pastel-sky/50">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold">
-            {contextLabels[content.realLifeExample.context][language]}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <p className="text-sm text-foreground leading-relaxed">
-            {content.realLifeExample[language]}
-          </p>
-        </CardContent>
-      </Card>
-
-      {/* What Parents Can Do */}
-      <Card className="border-l-4 border-l-sage bg-pastel-mint/10">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold flex items-center gap-2 text-sage-dark">
-            <CheckCircle className="w-4 h-4" />
-            {language === 'bm' ? 'Apa yang Boleh Ibu Bapa Buat' : 'What Parents Can Do'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <ul className="space-y-2">
-            {content.whatParentsCanDo[language].map((step, index) => (
-              <li key={index} className="flex items-start gap-2 text-sm text-foreground">
-                <span className="w-5 h-5 rounded-full bg-sage/20 text-sage-dark text-xs font-bold flex items-center justify-center flex-shrink-0 mt-0.5">
-                  {index + 1}
-                </span>
-                <span className="leading-relaxed">{step}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      {/* What NOT to Do */}
-      <Card className="border-l-4 border-l-muted bg-muted/30">
-        <CardHeader className="pb-2">
-          <CardTitle className="text-base font-semibold flex items-center gap-2 text-muted-foreground">
-            <XCircle className="w-4 h-4" />
-            {language === 'bm' ? 'Cuba Elakkan' : 'Try to Avoid'}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="pt-0">
-          <ul className="space-y-2">
-            {content.whatNotToDo[language].map((item, index) => (
-              <li key={index} className="flex items-start gap-2 text-sm text-muted-foreground">
-                <span className="text-muted-foreground/50 mt-0.5">•</span>
-                <span className="leading-relaxed">{item}</span>
-              </li>
-            ))}
-          </ul>
-        </CardContent>
-      </Card>
-
-      {/* Emotional Validation Closing */}
-      <Card className="bg-gradient-to-r from-pastel-peach/30 to-pastel-lavender/30 border-none">
-        <CardContent className="p-4">
-          <div className="flex items-start gap-3">
-            <Heart className="w-5 h-5 text-soft-coral flex-shrink-0 mt-0.5" />
-            <p className="text-sm text-foreground leading-relaxed font-medium">
-              {content.emotionalValidation[language]}
-            </p>
-          </div>
+        <CardContent className="p-5">
+          {hasContent ? (
+            renderMarkdown(content.content)
+          ) : (
+            <div className="p-6 text-center text-muted-foreground">
+              <p>This article is being prepared. Please check back shortly.</p>
+            </div>
+          )}
         </CardContent>
       </Card>
 
@@ -233,49 +293,19 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
             <Shield className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 mb-1">
-                {language === 'bm' ? 'Peringatan Penting' : 'Important Note'}
+                Important Note
               </p>
               <p className="text-xs text-amber-700/80 dark:text-amber-400/80 leading-relaxed">
-                {content.safetyDisclaimer[language]}
+                {content.disclaimer}
               </p>
             </div>
           </div>
         </CardContent>
       </Card>
 
-      {/* Suggested Follow-Up Modules */}
-      {content.suggestedFollowUp.length > 0 && (
-        <>
-          <Separator className="my-4" />
-          <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-foreground">
-              {language === 'bm' ? 'Baca Seterusnya' : 'Read Next'}
-            </h3>
-            <div className="space-y-2">
-              {content.suggestedFollowUp.map((suggestion) => (
-                <Card
-                  key={suggestion.id}
-                  className="cursor-pointer hover:bg-muted/50 transition-colors"
-                  onClick={() => onNavigateToModule?.(suggestion.id)}
-                >
-                  <CardContent className="p-3 flex items-center justify-between">
-                    <span className="text-sm text-foreground">
-                      {suggestion.title[language]}
-                    </span>
-                    <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </>
-      )}
-
       {/* Footer */}
       <p className="text-[10px] text-center text-muted-foreground pt-2">
-        {language === 'bm' 
-          ? '© AutiAlly — Kandungan pendidikan, bukan nasihat perubatan.'
-          : '© AutiAlly — Educational content, not medical advice.'}
+        © AutiAlly — Educational content, not medical advice.
       </p>
     </div>
   );

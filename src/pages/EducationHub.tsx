@@ -22,7 +22,9 @@ import { cn } from '@/lib/utils';
 import { 
   educationalModules, 
   getModuleById,
-  type EducationalLevel 
+  searchArticles,
+  type EducationalLevel,
+  type EducationalArticle as ArticleType
 } from '@/data/educationalModules';
 import EducationalArticle from '@/components/modules/EducationalArticle';
 
@@ -120,13 +122,13 @@ const EducationHub: React.FC = () => {
   };
 
   // Get articles by level
-  const getArticlesByLevel = (level: EducationalLevel) => {
+  const getArticlesByLevel = (level: EducationalLevel): ArticleType[] => {
     return educationalModules.filter(m => m.educationLevel === level);
   };
 
-  // Get recommended articles (AI-powered simulation - shows mix of beginner and based on saved)
-  const getRecommendedArticles = () => {
-    // Simple recommendation: prioritize beginner articles + articles related to saved ones
+  // Get recommended articles
+  const getRecommendedArticles = (): ArticleType[] => {
+    // Prioritize beginner/awareness articles
     const beginnerArticles = educationalModules.filter(
       m => m.educationLevel === 'awareness' || m.level === 'beginner'
     );
@@ -134,26 +136,19 @@ const EducationHub: React.FC = () => {
   };
 
   // Filter articles by search
-  const getFilteredArticles = () => {
+  const getFilteredArticles = (): ArticleType[] => {
     if (!searchQuery.trim()) return [];
-    const query = searchQuery.toLowerCase();
-    return educationalModules.filter(m => 
-      m.title[language].toLowerCase().includes(query) ||
-      m.summary[language].toLowerCase().includes(query)
-    );
+    return searchArticles(searchQuery);
   };
 
   // Get saved articles list
-  const getSavedArticlesList = () => {
+  const getSavedArticlesList = (): ArticleType[] => {
     return educationalModules.filter(m => savedArticles.includes(m.id));
   };
 
-  // Calculate read time (approx 200 words per minute)
-  const getReadTime = (articleId: string) => {
-    const article = getModuleById(articleId);
-    if (!article) return 3;
-    const text = article.coreExplanation[language] + article.gentleOpening[language];
-    const wordCount = text.split(/\s+/).length;
+  // Calculate read time
+  const getReadTime = (article: ArticleType): number => {
+    const wordCount = article.content?.split(/\s+/).length || 0;
     return Math.max(3, Math.ceil(wordCount / 200));
   };
 
@@ -228,15 +223,15 @@ const EducationHub: React.FC = () => {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <h3 className="font-semibold text-foreground mb-1 leading-tight">
-                          {article.title[language]}
+                          {article.title}
                         </h3>
                         <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                          {article.summary[language]}
+                          {article.summary}
                         </p>
                         <div className="flex items-center gap-3 text-xs text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Clock className="w-3 h-3" />
-                            {getReadTime(article.id)} {language === 'bm' ? 'min' : 'min'}
+                            {getReadTime(article)} min
                           </span>
                         </div>
                       </div>
@@ -329,7 +324,7 @@ const EducationHub: React.FC = () => {
                     onClick={() => setSelectedArticle(article.id)}
                   >
                     <CardContent className="p-3 flex items-center justify-between">
-                      <span className="text-sm font-medium">{article.title[language]}</span>
+                      <span className="text-sm font-medium">{article.title}</span>
                       <ChevronRight className="w-4 h-4 text-muted-foreground" />
                     </CardContent>
                   </Card>
@@ -377,11 +372,11 @@ const EducationHub: React.FC = () => {
                     <CardContent className="p-3 flex items-center justify-between">
                       <div className="flex-1 min-w-0">
                         <p className="text-sm font-medium text-foreground truncate">
-                          {article.title[language]}
+                          {article.title}
                         </p>
                         <p className="text-xs text-muted-foreground flex items-center gap-1">
                           <Clock className="w-3 h-3" />
-                          {getReadTime(article.id)} min
+                          {getReadTime(article)} min
                         </p>
                       </div>
                       <ChevronRight className="w-4 h-4 text-primary flex-shrink-0" />
@@ -419,7 +414,7 @@ const EducationHub: React.FC = () => {
                         onClick={() => setSelectedArticle(article.id)}
                       >
                         <CardContent className="p-3 flex items-center justify-between">
-                          <span className="text-sm">{article.title[language]}</span>
+                          <span className="text-sm">{article.title}</span>
                           <div className="flex items-center gap-2">
                             <Button
                               variant="ghost"
@@ -461,7 +456,7 @@ const EducationHub: React.FC = () => {
                     >
                       <CardContent className="p-4 flex items-center gap-4">
                         <div className={cn(
-                          "w-12 h-12 rounded-xl flex items-center justify-center",
+                          "w-12 h-12 rounded-full flex items-center justify-center",
                           level.bgColor,
                           level.color
                         )}>
@@ -471,14 +466,14 @@ const EducationHub: React.FC = () => {
                           <h3 className="font-semibold text-foreground">
                             {level.title[language]}
                           </h3>
-                          <p className="text-sm text-muted-foreground">
+                          <p className="text-xs text-muted-foreground">
                             {level.description[language]}
                           </p>
                           <p className="text-xs text-muted-foreground mt-1">
                             {articleCount} {language === 'bm' ? 'artikel' : 'articles'}
                           </p>
                         </div>
-                        <ChevronRight className="w-5 h-5 text-muted-foreground flex-shrink-0" />
+                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
                       </CardContent>
                     </Card>
                   );
@@ -489,10 +484,10 @@ const EducationHub: React.FC = () => {
             {/* Footer Message */}
             <Card className="bg-muted/30 border-none">
               <CardContent className="p-4 text-center">
-                <p className="text-xs text-muted-foreground leading-relaxed">
+                <p className="text-xs text-muted-foreground italic">
                   {language === 'bm' 
-                    ? 'Kandungan ini adalah untuk pendidikan sahaja. Anda tahu anak anda yang terbaik.'
-                    : 'This content is for education only. You know your child best.'}
+                    ? '"Anda sedang melakukan yang terbaik. Fakta bahawa anda sedang belajar mengatakan segalanya."'
+                    : '"You\'re doing better than you think. The fact that you\'re learning says everything."'}
                 </p>
               </CardContent>
             </Card>
