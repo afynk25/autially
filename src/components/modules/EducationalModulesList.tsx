@@ -4,11 +4,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { cn } from '@/lib/utils';
-import EducationalArticle, { EducationalContent } from './EducationalArticle';
-import { getModulesByCategory } from '@/data/educationalModules';
+import EducationalArticle from './EducationalArticle';
+import { getModulesByCategory, type EducationalArticle as ArticleType } from '@/data/educationalModules';
 
 interface EducationalModulesListProps {
-  moduleId: 'speech' | 'sensory' | 'adhd';
+  moduleId: 'speech' | 'sensory' | 'adhd' | 'general';
   onBack?: () => void;
 }
 
@@ -17,14 +17,14 @@ const EducationalModulesList: React.FC<EducationalModulesListProps> = ({
   onBack,
 }) => {
   const { language } = useLanguage();
-  const [selectedArticle, setSelectedArticle] = useState<EducationalContent | null>(null);
+  const [selectedArticle, setSelectedArticle] = useState<ArticleType | null>(null);
 
   const modules = getModulesByCategory(moduleId);
 
   const levelLabels = {
-    beginner: { bm: 'Permulaan', en: 'Beginner' },
-    intermediate: { bm: 'Pertengahan', en: 'Intermediate' },
-    advanced: { bm: 'Lanjutan', en: 'Advanced' },
+    beginner: 'Beginner',
+    intermediate: 'Intermediate',
+    advanced: 'Advanced',
   };
 
   const levelColors = {
@@ -37,6 +37,7 @@ const EducationalModulesList: React.FC<EducationalModulesListProps> = ({
     speech: { bm: 'Artikel Pertuturan', en: 'Speech Articles' },
     sensory: { bm: 'Artikel Sensori', en: 'Sensory Articles' },
     adhd: { bm: 'Artikel Fokus', en: 'Focus Articles' },
+    general: { bm: 'Artikel Umum', en: 'General Articles' },
   };
 
   // View article detail
@@ -108,14 +109,14 @@ const EducationalModulesList: React.FC<EducationalModulesListProps> = ({
                         "inline-block px-2 py-0.5 rounded-full text-[10px] font-medium border",
                         levelColors[article.level]
                       )}>
-                        {levelLabels[article.level][language]}
+                        {levelLabels[article.level]}
                       </span>
                     </div>
                     <h3 className="font-semibold text-foreground text-sm mb-1">
-                      {article.title[language]}
+                      {article.title}
                     </h3>
                     <p className="text-xs text-muted-foreground line-clamp-2">
-                      {article.summary[language]}
+                      {article.summary}
                     </p>
                   </div>
                   <ChevronRight className="w-5 h-5 text-muted-foreground flex-shrink-0 mt-1" />
