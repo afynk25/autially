@@ -1,6 +1,6 @@
 // ============================================================
-// EDUCATIONAL MODULES DATA - FLAT MARKDOWN SCHEMA
-// English as source of truth, auto-translation ready
+// EDUCATIONAL MODULES DATA - BILINGUAL SCHEMA (EN + BM)
+// Supports language toggle without reloading
 // ============================================================
 
 export type EducationalLevel = 
@@ -10,35 +10,883 @@ export type EducationalLevel =
   | 'growth'        // 🔵 Growth & Insight
   | 'community';    // 🟣 Community & Advocacy
 
+export interface BilingualText {
+  en: string;
+  ms: string;
+}
+
 export interface EducationalArticle {
   id: string;
-  title: string;
-  summary: string;
-  content: string; // Full markdown content
+  title: BilingualText;
+  summary: BilingualText;
+  content: BilingualText;
   level: 'beginner' | 'intermediate' | 'advanced';
   educationLevel: EducationalLevel;
   moduleId: string;
-  language: string;
-  disclaimer: string;
+  disclaimer: BilingualText;
   readTimeMinutes?: number;
 }
 
-const DEFAULT_DISCLAIMER = `This content is for educational purposes only and is not medical advice. If you have concerns about your child's development, please consult a qualified healthcare professional.`;
+const DEFAULT_DISCLAIMER: BilingualText = {
+  en: "This content is for educational and supportive purposes only, not medical advice. Please consult a professional if needed.",
+  ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan nasihat perubatan. Sila rujuk profesional jika perlu."
+};
+
+// Helper to get text by language
+export const getText = (text: BilingualText, language: 'en' | 'bm'): string => {
+  return language === 'bm' ? text.ms : text.en;
+};
 
 export const educationalModules: EducationalArticle[] = [
   // ============================================================
-  // ARTICLE 1: Autism Is Not a Parenting Failure
+  // SENSORY SECTION - 5 BILINGUAL ARTICLES
+  // ============================================================
+  
+  // SENSORY ARTICLE 1
+  {
+    id: 'sensory-what-is-sensory-processing',
+    title: {
+      en: 'What Is Sensory Processing?',
+      ms: 'Apakah Pemprosesan Sensori?'
+    },
+    summary: {
+      en: 'Understanding how your child experiences the world through their senses.',
+      ms: 'Memahami bagaimana anak anda mengalami dunia melalui deria mereka.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'sensory',
+    disclaimer: DEFAULT_DISCLAIMER,
+    readTimeMinutes: 3,
+    content: {
+      en: `## How Your Child Experiences the World
+
+Every moment, your child's brain is receiving information from the world around them — sounds, lights, textures, smells, movements. This is called **sensory processing**.
+
+For some children, this process works differently. Their brain may receive too much information (hypersensitive) or too little (hyposensitive). Neither is wrong — it's simply how their nervous system is wired.
+
+---
+
+## The Eight Senses
+
+You probably learned about five senses in school. But there are actually eight that affect how children experience life:
+
+1. **Sight** — brightness, colors, movement
+2. **Sound** — volume, pitch, background noise
+3. **Touch** — textures, pressure, temperature
+4. **Smell** — strong scents, subtle odors
+5. **Taste** — flavors, food textures
+6. **Vestibular** — balance and movement
+7. **Proprioception** — body awareness and position
+8. **Interoception** — internal feelings like hunger or pain
+
+---
+
+## Why This Matters
+
+When you understand sensory processing, you can see your child's behavior in a new light. A child who avoids hugs may not be rejecting you — they may find touch overwhelming. A child who spins constantly may be seeking movement their body craves.
+
+---
+
+## Signs of Sensory Differences
+
+Some parents notice their child:
+- Covers ears at everyday sounds
+- Avoids certain clothing textures
+- Seeks out deep pressure or crashes into things
+- Has strong food preferences based on texture
+- Gets overwhelmed in busy environments
+
+---
+
+## What You Can Do
+
+1. **Observe without judgment** — notice patterns in their reactions
+2. **Create safe spaces** — offer quiet corners and comfort items
+3. **Respect their limits** — forcing exposure often backfires
+4. **Learn their language** — their behavior is communication
+
+---
+
+> *"Your child isn't being difficult. They're experiencing the world differently."*
+`,
+      ms: `## Bagaimana Anak Anda Mengalami Dunia
+
+Setiap saat, otak anak anda menerima maklumat dari dunia sekitar — bunyi, cahaya, tekstur, bau, pergerakan. Ini dipanggil **pemprosesan sensori**.
+
+Bagi sesetengah kanak-kanak, proses ini berfungsi dengan cara yang berbeza. Otak mereka mungkin menerima terlalu banyak maklumat (hipersensitif) atau terlalu sedikit (hiposensitif). Kedua-duanya tidak salah — ia hanyalah cara sistem saraf mereka berfungsi.
+
+---
+
+## Lapan Deria
+
+Anda mungkin belajar tentang lima deria di sekolah. Tetapi sebenarnya ada lapan yang mempengaruhi cara kanak-kanak mengalami kehidupan:
+
+1. **Penglihatan** — kecerahan, warna, pergerakan
+2. **Pendengaran** — kelantangan, nada, bunyi latar
+3. **Sentuhan** — tekstur, tekanan, suhu
+4. **Bau** — bau yang kuat, bau halus
+5. **Rasa** — perisa, tekstur makanan
+6. **Vestibular** — keseimbangan dan pergerakan
+7. **Proprioception** — kesedaran badan dan posisi
+8. **Interoception** — perasaan dalaman seperti lapar atau sakit
+
+---
+
+## Mengapa Ini Penting
+
+Apabila anda memahami pemprosesan sensori, anda boleh melihat tingkah laku anak anda dengan perspektif baru. Kanak-kanak yang mengelak pelukan mungkin bukan menolak anda — mereka mungkin mendapati sentuhan terlalu membebankan. Kanak-kanak yang sentiasa berpusing mungkin mencari pergerakan yang diperlukan tubuh mereka.
+
+---
+
+## Tanda-tanda Perbezaan Sensori
+
+Sesetengah ibu bapa perhatikan anak mereka:
+- Menutup telinga pada bunyi biasa
+- Mengelak tekstur pakaian tertentu
+- Mencari tekanan dalam atau melanggar benda
+- Mempunyai pilihan makanan yang kuat berdasarkan tekstur
+- Menjadi terlalu tertekan di persekitaran yang sibuk
+
+---
+
+## Apa yang Anda Boleh Lakukan
+
+1. **Perhatikan tanpa menghakimi** — perhatikan corak dalam reaksi mereka
+2. **Cipta ruang selamat** — sediakan sudut tenang dan barang keselesaan
+3. **Hormati had mereka** — memaksa pendedahan sering memburukkan keadaan
+4. **Pelajari bahasa mereka** — tingkah laku mereka adalah komunikasi
+
+---
+
+> *"Anak anda bukan susah. Mereka mengalami dunia dengan cara yang berbeza."*
+`
+    }
+  },
+
+  // SENSORY ARTICLE 2
+  {
+    id: 'sensory-creating-calm-environment',
+    title: {
+      en: 'Creating a Calm Environment at Home',
+      ms: 'Mencipta Persekitaran Tenang di Rumah'
+    },
+    summary: {
+      en: 'Simple changes to make your home more comfortable for a sensory-sensitive child.',
+      ms: 'Perubahan mudah untuk menjadikan rumah anda lebih selesa untuk anak yang sensitif sensori.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'sensory',
+    disclaimer: DEFAULT_DISCLAIMER,
+    readTimeMinutes: 3,
+    content: {
+      en: `## Your Home as a Safe Haven
+
+For a child with sensory sensitivities, the world can feel overwhelming. Your home can be their place of refuge — a space where their nervous system can rest and recover.
+
+This doesn't mean expensive renovations. Small, thoughtful changes can make a big difference.
+
+---
+
+## Lighting Matters
+
+Harsh lighting can be distressing. Consider:
+- Using warm, soft bulbs instead of fluorescent lights
+- Adding dimmer switches for flexibility
+- Creating cozy corners with gentle lamp light
+- Using natural light when possible
+
+---
+
+## Managing Sound
+
+Background noise that adults filter out can be overwhelming for sensitive children:
+- Reduce TV background noise
+- Use soft furnishings to absorb sound
+- Create a quiet zone away from appliances
+- Consider white noise machines for sleep
+
+---
+
+## Touch-Friendly Spaces
+
+Think about textures your child encounters daily:
+- Offer clothing without scratchy tags
+- Use soft bedding they choose
+- Have a variety of textures available for exploration
+- Respect their texture preferences — don't force
+
+---
+
+## Creating a Calm Corner
+
+Every home benefits from a dedicated calm space:
+- A bean bag or soft cushions
+- Dim lighting or fairy lights
+- Noise-canceling headphones available
+- Comfort objects within reach
+- No demands — just rest
+
+---
+
+## The Power of Predictability
+
+A calm home is also a predictable home:
+- Keep belongings in consistent places
+- Maintain visual order without being sterile
+- Use visual schedules if helpful
+- Announce changes before they happen
+
+---
+
+## Start Small
+
+You don't need to change everything at once. Pick one area — perhaps your child's bedroom or a corner of the living room — and make it their sensory-safe space.
+
+Watch how they respond. Let their reactions guide your next steps.
+
+---
+
+> *"A calm environment isn't about perfection. It's about understanding what your child needs to feel safe."*
+`,
+      ms: `## Rumah Anda sebagai Tempat Perlindungan
+
+Bagi kanak-kanak dengan sensitiviti sensori, dunia boleh terasa membebankan. Rumah anda boleh menjadi tempat perlindungan mereka — ruang di mana sistem saraf mereka boleh berehat dan pulih.
+
+Ini tidak bermaksud pengubahsuaian yang mahal. Perubahan kecil yang bertimbang rasa boleh membuat perbezaan besar.
+
+---
+
+## Pencahayaan Penting
+
+Pencahayaan yang keras boleh menyusahkan. Pertimbangkan:
+- Menggunakan mentol lembut dan hangat berbanding lampu fluoresen
+- Menambah suis pemeredap untuk fleksibiliti
+- Mencipta sudut selesa dengan cahaya lampu yang lembut
+- Menggunakan cahaya semula jadi apabila boleh
+
+---
+
+## Mengurus Bunyi
+
+Bunyi latar yang orang dewasa tapis boleh membebankan untuk kanak-kanak sensitif:
+- Kurangkan bunyi TV latar belakang
+- Gunakan perabot lembut untuk menyerap bunyi
+- Cipta zon tenang jauh dari peralatan
+- Pertimbangkan mesin bunyi putih untuk tidur
+
+---
+
+## Ruang Mesra Sentuhan
+
+Fikirkan tentang tekstur yang anak anda temui setiap hari:
+- Tawarkan pakaian tanpa tag yang gatal
+- Gunakan cadar lembut yang mereka pilih
+- Sediakan pelbagai tekstur untuk penerokaan
+- Hormati pilihan tekstur mereka — jangan paksa
+
+---
+
+## Mencipta Sudut Tenang
+
+Setiap rumah mendapat manfaat daripada ruang tenang khusus:
+- Beg kacang atau kusyen lembut
+- Pencahayaan malap atau lampu pari-pari
+- Fon kepala penyekat bunyi tersedia
+- Objek keselesaan dalam jangkauan
+- Tiada tuntutan — hanya rehat
+
+---
+
+## Kuasa Kebolehramalan
+
+Rumah yang tenang juga adalah rumah yang boleh diramal:
+- Simpan barang-barang di tempat yang konsisten
+- Kekalkan susunan visual tanpa menjadi steril
+- Gunakan jadual visual jika membantu
+- Umumkan perubahan sebelum ia berlaku
+
+---
+
+## Mulakan dengan Kecil
+
+Anda tidak perlu mengubah segala-galanya sekaligus. Pilih satu kawasan — mungkin bilik tidur anak anda atau sudut ruang tamu — dan jadikannya ruang selamat sensori mereka.
+
+Perhatikan bagaimana mereka bertindak balas. Biarkan reaksi mereka membimbing langkah seterusnya anda.
+
+---
+
+> *"Persekitaran yang tenang bukan tentang kesempurnaan. Ia tentang memahami apa yang anak anda perlukan untuk berasa selamat."*
+`
+    }
+  },
+
+  // SENSORY ARTICLE 3
+  {
+    id: 'sensory-understanding-sensory-seeking',
+    title: {
+      en: 'Understanding Sensory Seeking Behavior',
+      ms: 'Memahami Tingkah Laku Mencari Sensori'
+    },
+    summary: {
+      en: 'Why some children constantly seek intense sensory input and how to support them safely.',
+      ms: 'Mengapa sesetengah kanak-kanak sentiasa mencari input sensori yang kuat dan cara menyokong mereka dengan selamat.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'sensory',
+    disclaimer: DEFAULT_DISCLAIMER,
+    readTimeMinutes: 3,
+    content: {
+      en: `## When Your Child Can't Sit Still
+
+Does your child constantly jump, spin, crash into furniture, or seek out loud noises? This is called **sensory seeking** — and it's not misbehavior.
+
+Sensory seekers need more input than typical children to feel regulated. Their nervous system is under-responsive, so they actively search for stimulation.
+
+---
+
+## Common Sensory Seeking Behaviors
+
+Parents often notice their child:
+- Jumping on beds or trampolines constantly
+- Crashing into walls, furniture, or people
+- Spinning without getting dizzy
+- Chewing on objects or clothing
+- Seeking loud music or making noise
+- Touching everything and everyone
+- Preferring spicy or crunchy foods
+
+---
+
+## Why They Seek Input
+
+Imagine feeling like you're wrapped in bubble wrap, unable to fully sense the world. Sensory seekers are trying to feel present in their bodies. The intense input helps their brain organize and regulate.
+
+This isn't about attention or defiance. It's neurology.
+
+---
+
+## The Challenge for Parents
+
+Sensory seeking can be exhausting to manage:
+- Constant supervision for safety
+- Furniture and belongings getting damaged
+- Social situations becoming difficult
+- Worrying about their safety
+
+---
+
+## Safe Ways to Meet Their Needs
+
+Instead of stopping the behavior, redirect it to safer outlets:
+
+**For Movement:**
+- Trampolines (indoor or outdoor)
+- Swinging
+- Swimming
+- Climbing structures
+- Obstacle courses at home
+
+**For Deep Pressure:**
+- Weighted blankets
+- Tight hugs (with permission)
+- Squishing between cushions
+- Heavy work — carrying groceries, pushing carts
+
+**For Oral Input:**
+- Chewy tubes or necklaces
+- Crunchy foods
+- Thick smoothies through straws
+- Safe chewing alternatives
+
+---
+
+## When to Seek Help
+
+An occupational therapist (OT) can create a "sensory diet" — a personalized plan of activities to meet your child's needs throughout the day.
+
+This isn't about stopping who they are. It's about giving them safe ways to be themselves.
+
+---
+
+> *"Your child isn't trying to cause chaos. They're trying to feel alive in their body."*
+`,
+      ms: `## Apabila Anak Anda Tidak Boleh Duduk Diam
+
+Adakah anak anda sentiasa melompat, berpusing, melanggar perabot, atau mencari bunyi yang kuat? Ini dipanggil **mencari sensori** — dan ia bukan salah laku.
+
+Pencari sensori memerlukan lebih banyak input daripada kanak-kanak biasa untuk berasa terkawal. Sistem saraf mereka kurang responsif, jadi mereka secara aktif mencari rangsangan.
+
+---
+
+## Tingkah Laku Mencari Sensori yang Biasa
+
+Ibu bapa sering perhatikan anak mereka:
+- Melompat di atas katil atau trampolin sentiasa
+- Melanggar dinding, perabot, atau orang
+- Berpusing tanpa pening
+- Mengunyah objek atau pakaian
+- Mencari muzik kuat atau membuat bunyi
+- Menyentuh segalanya dan semua orang
+- Lebih suka makanan pedas atau rangup
+
+---
+
+## Mengapa Mereka Mencari Input
+
+Bayangkan berasa seperti dibungkus dalam plastik gelembung, tidak dapat merasai dunia sepenuhnya. Pencari sensori cuba berasa hadir dalam badan mereka. Input yang kuat membantu otak mereka mengatur dan mengawal.
+
+Ini bukan tentang perhatian atau degil. Ia neurologi.
+
+---
+
+## Cabaran untuk Ibu Bapa
+
+Mencari sensori boleh meletihkan untuk diurus:
+- Pengawasan berterusan untuk keselamatan
+- Perabot dan barang-barang rosak
+- Situasi sosial menjadi sukar
+- Bimbang tentang keselamatan mereka
+
+---
+
+## Cara Selamat untuk Memenuhi Keperluan Mereka
+
+Daripada menghentikan tingkah laku, alihkan ia ke saluran yang lebih selamat:
+
+**Untuk Pergerakan:**
+- Trampolin (dalam atau luar rumah)
+- Buaian
+- Berenang
+- Struktur memanjat
+- Halangan rintangan di rumah
+
+**Untuk Tekanan Dalam:**
+- Selimut berat
+- Pelukan kuat (dengan kebenaran)
+- Menekan antara kusyen
+- Kerja berat — membawa barang runcit, menolak troli
+
+**Untuk Input Mulut:**
+- Tiub atau rantai untuk dikunyah
+- Makanan rangup
+- Smoothie pekat melalui straw
+- Alternatif mengunyah yang selamat
+
+---
+
+## Bila Perlu Mencari Bantuan
+
+Ahli terapi pekerjaan (OT) boleh mencipta "diet sensori" — rancangan aktiviti yang diperibadikan untuk memenuhi keperluan anak anda sepanjang hari.
+
+Ini bukan tentang menghentikan siapa mereka. Ia tentang memberi mereka cara selamat untuk menjadi diri sendiri.
+
+---
+
+> *"Anak anda bukan cuba menyebabkan kekacauan. Mereka cuba berasa hidup dalam badan mereka."*
+`
+    }
+  },
+
+  // SENSORY ARTICLE 4
+  {
+    id: 'sensory-helping-with-food-textures',
+    title: {
+      en: 'Helping Your Child with Food Textures',
+      ms: 'Membantu Anak Anda dengan Tekstur Makanan'
+    },
+    summary: {
+      en: 'Understanding why picky eating may be sensory-related and gentle strategies to expand their diet.',
+      ms: 'Memahami mengapa memilih makanan mungkin berkaitan sensori dan strategi lembut untuk mengembangkan diet mereka.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'sensory',
+    disclaimer: DEFAULT_DISCLAIMER,
+    readTimeMinutes: 3,
+    content: {
+      en: `## When Eating Is Hard
+
+If your child only eats five foods, gags at new textures, or melts down at mealtimes, you're not alone. Many children with sensory differences have intense reactions to food — not because they're stubborn, but because eating genuinely feels difficult.
+
+---
+
+## Why Textures Matter
+
+For sensory-sensitive children, food isn't just about taste. It's about:
+- **Texture** — smooth vs lumpy, crunchy vs mushy
+- **Temperature** — some only eat room temperature foods
+- **Smell** — strong odors can be overwhelming
+- **Appearance** — mixed foods or "touching" foods on a plate
+- **Mouth feel** — how food moves and feels when chewing
+
+A food that seems simple to us can feel genuinely distressing to them.
+
+---
+
+## Common Signs of Sensory-Based Eating Challenges
+
+- Only eating specific brands or preparations
+- Gagging or vomiting with new textures
+- Preferring only crunchy OR only smooth foods
+- Refusing foods that "touch" on the plate
+- Strong reactions to food smells
+- Needing foods at specific temperatures
+
+---
+
+## What NOT to Do
+
+- **Don't force them to eat** — this increases anxiety around food
+- **Don't punish or bribe** — it creates negative associations
+- **Don't compare** to siblings or other children
+- **Don't assume** they'll "grow out of it"
+
+---
+
+## Gentle Strategies That Help
+
+**Start with exposure, not eating:**
+- Let them touch, smell, or play with food
+- Put new foods on the plate with no expectation
+- Model eating without commenting on their choices
+
+**Build on safe foods:**
+- If they eat chicken nuggets, try different shapes
+- If they like smooth yogurt, add tiny textures gradually
+- Change one element at a time (shape, brand, presentation)
+
+**Reduce mealtime pressure:**
+- Keep mealtimes calm and short
+- Offer their safe foods alongside new ones
+- Celebrate any interaction with new food
+
+**Consider food chaining:**
+- Connect new foods to accepted ones through small steps
+- Example: French fries → sweet potato fries → roasted sweet potato
+
+---
+
+## When to Seek Support
+
+If your child's diet is extremely limited, affecting growth, or causing significant family stress, consider consulting:
+- A pediatric feeding therapist
+- An occupational therapist (OT)
+- A pediatric dietitian familiar with sensory issues
+
+---
+
+> *"Your child isn't rejecting your cooking. Their brain is protecting them from what feels dangerous."*
+`,
+      ms: `## Apabila Makan Adalah Sukar
+
+Jika anak anda hanya makan lima jenis makanan, tersedak pada tekstur baru, atau mengalami krisis emosi semasa waktu makan, anda tidak bersendirian. Ramai kanak-kanak dengan perbezaan sensori mempunyai reaksi yang kuat terhadap makanan — bukan kerana mereka degil, tetapi kerana makan benar-benar terasa sukar.
+
+---
+
+## Mengapa Tekstur Penting
+
+Bagi kanak-kanak yang sensitif sensori, makanan bukan hanya tentang rasa. Ia tentang:
+- **Tekstur** — licin vs berketul, rangup vs lembik
+- **Suhu** — ada yang hanya makan makanan suhu bilik
+- **Bau** — bau yang kuat boleh membebankan
+- **Rupa** — makanan bercampur atau makanan yang "menyentuh" pada pinggan
+- **Rasa dalam mulut** — bagaimana makanan bergerak dan terasa semasa mengunyah
+
+Makanan yang kelihatan mudah kepada kita boleh terasa benar-benar menyusahkan untuk mereka.
+
+---
+
+## Tanda-tanda Biasa Cabaran Makan Berkaitan Sensori
+
+- Hanya makan jenama atau penyediaan tertentu
+- Tersedak atau muntah dengan tekstur baru
+- Hanya suka makanan rangup ATAU hanya makanan licin
+- Menolak makanan yang "menyentuh" pada pinggan
+- Reaksi kuat terhadap bau makanan
+- Memerlukan makanan pada suhu tertentu
+
+---
+
+## Apa yang TIDAK Perlu Dilakukan
+
+- **Jangan paksa mereka makan** — ini meningkatkan kebimbangan tentang makanan
+- **Jangan hukum atau rasuah** — ia mencipta perkaitan negatif
+- **Jangan bandingkan** dengan adik-beradik atau kanak-kanak lain
+- **Jangan andaikan** mereka akan "membesar daripadanya"
+
+---
+
+## Strategi Lembut yang Membantu
+
+**Mulakan dengan pendedahan, bukan makan:**
+- Biar mereka menyentuh, menghidu, atau bermain dengan makanan
+- Letakkan makanan baru di pinggan tanpa jangkaan
+- Tunjukkan makan tanpa mengulas pilihan mereka
+
+**Bina dari makanan selamat:**
+- Jika mereka makan nugget ayam, cuba bentuk berbeza
+- Jika mereka suka yogurt licin, tambah tekstur kecil secara beransur-ansur
+- Tukar satu elemen pada satu masa (bentuk, jenama, persembahan)
+
+**Kurangkan tekanan waktu makan:**
+- Pastikan waktu makan tenang dan pendek
+- Tawarkan makanan selamat mereka bersama yang baru
+- Raikan sebarang interaksi dengan makanan baru
+
+**Pertimbangkan food chaining:**
+- Sambungkan makanan baru kepada yang diterima melalui langkah kecil
+- Contoh: French fries → kentang manis goreng → kentang manis panggang
+
+---
+
+## Bila Perlu Mencari Sokongan
+
+Jika diet anak anda sangat terhad, menjejaskan pertumbuhan, atau menyebabkan tekanan keluarga yang ketara, pertimbangkan untuk berunding dengan:
+- Ahli terapi pemakanan pediatrik
+- Ahli terapi pekerjaan (OT)
+- Pakar diet pediatrik yang biasa dengan isu sensori
+
+---
+
+> *"Anak anda bukan menolak masakan anda. Otak mereka melindungi mereka daripada apa yang terasa berbahaya."*
+`
+    }
+  },
+
+  // SENSORY ARTICLE 5
+  {
+    id: 'sensory-preparing-for-outings',
+    title: {
+      en: 'Preparing for Outings with a Sensory-Sensitive Child',
+      ms: 'Persediaan untuk Keluar dengan Anak yang Sensitif Sensori'
+    },
+    summary: {
+      en: 'Practical tips for navigating public spaces with less stress and more success.',
+      ms: 'Tips praktikal untuk menavigasi ruang awam dengan kurang tekanan dan lebih berjaya.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'sensory',
+    disclaimer: DEFAULT_DISCLAIMER,
+    readTimeMinutes: 3,
+    content: {
+      en: `## Leaving the House Doesn't Have to Be a Battle
+
+For many families, simple outings — grocery shopping, family gatherings, doctor visits — become sources of dread. But with preparation and understanding, you can make these experiences more manageable for everyone.
+
+---
+
+## Why Outings Are Challenging
+
+Public spaces assault all the senses at once:
+- Unpredictable noises and crowds
+- Bright, flickering lights
+- Strong smells (food courts, cleaning products)
+- Unexpected touches from strangers
+- No escape routes visible
+
+Your child isn't misbehaving — their nervous system is in survival mode.
+
+---
+
+## Before You Leave: Preparation
+
+**Talk about where you're going:**
+- Use simple, honest language
+- Show pictures if possible
+- Explain what will happen step by step
+
+**Pack a sensory survival kit:**
+- Noise-canceling headphones or ear plugs
+- Sunglasses for bright lights
+- A familiar comfort object
+- Chewy snacks or a chewy toy
+- A small fidget
+
+**Time it right:**
+- Visit during quieter hours
+- Avoid going when your child is already tired or hungry
+- Keep outings short initially
+
+---
+
+## During the Outing
+
+**Watch for early warning signs:**
+- Covering ears or squinting
+- Increased stimming
+- Becoming very quiet or very loud
+- Asking to leave repeatedly
+
+**Have an exit plan:**
+- Know where quiet spaces are (car, bathroom, outside)
+- Be ready to leave early if needed
+- Communicate without judgment: "I can see this is hard"
+
+**Reduce demands:**
+- This isn't the time for lessons or corrections
+- Let them hold their comfort object
+- Allow movement if safe
+
+---
+
+## When Things Go Wrong
+
+Sometimes meltdowns happen despite preparation. That's okay.
+
+**In the moment:**
+- Get to a safer, quieter space
+- Lower your voice
+- Don't try to reason — their thinking brain is offline
+- Wait it out with calm presence
+
+**After:**
+- Don't punish — they didn't choose this
+- Rest and recover together
+- Reflect: what can be adjusted next time?
+
+---
+
+## Building Tolerance Gradually
+
+Success comes from small exposures over time:
+- Five minutes in a quiet store → 10 minutes → with headphones → busier times
+- Each positive experience builds confidence
+- Celebrate small wins
+
+---
+
+## Remember
+
+You're not a bad parent if outings are hard. You're navigating a world that wasn't designed for your child's nervous system.
+
+Every outing is practice. Every attempt is courage.
+
+---
+
+> *"You don't have to avoid the world. You just need to enter it with the right tools."*
+`,
+      ms: `## Keluar Rumah Tidak Perlu Jadi Pertempuran
+
+Bagi banyak keluarga, keluar yang mudah — membeli-belah, perhimpunan keluarga, lawatan doktor — menjadi sumber ketakutan. Tetapi dengan persediaan dan pemahaman, anda boleh menjadikan pengalaman ini lebih terurus untuk semua orang.
+
+---
+
+## Mengapa Keluar Rumah Mencabar
+
+Ruang awam menyerang semua deria sekaligus:
+- Bunyi dan orang ramai yang tidak dapat diramal
+- Lampu terang yang berkelip
+- Bau yang kuat (kawasan makanan, produk pembersih)
+- Sentuhan tidak dijangka daripada orang asing
+- Tiada laluan keluar yang kelihatan
+
+Anak anda bukan berkelakuan buruk — sistem saraf mereka dalam mod bertahan.
+
+---
+
+## Sebelum Anda Keluar: Persediaan
+
+**Berbincang tentang ke mana anda pergi:**
+- Gunakan bahasa yang mudah dan jujur
+- Tunjukkan gambar jika boleh
+- Terangkan apa yang akan berlaku langkah demi langkah
+
+**Pek kit keselamatan sensori:**
+- Fon kepala atau penyumbat telinga penyekat bunyi
+- Cermin mata hitam untuk lampu terang
+- Objek keselesaan yang biasa
+- Snek rangup atau mainan untuk dikunyah
+- Fidget kecil
+
+**Pilih masa yang tepat:**
+- Lawat pada waktu yang lebih tenang
+- Elakkan pergi bila anak anda sudah penat atau lapar
+- Pastikan keluar pendek pada mulanya
+
+---
+
+## Semasa Keluar
+
+**Perhatikan tanda-tanda amaran awal:**
+- Menutup telinga atau memicingkan mata
+- Stimming yang meningkat
+- Menjadi sangat senyap atau sangat kuat
+- Meminta untuk pergi berulang kali
+
+**Ada pelan keluar:**
+- Tahu di mana ruang tenang berada (kereta, bilik air, luar)
+- Bersedia untuk pergi awal jika perlu
+- Berkomunikasi tanpa menghakimi: "Saya nampak ini susah"
+
+**Kurangkan tuntutan:**
+- Ini bukan masa untuk pelajaran atau pembetulan
+- Biar mereka pegang objek keselesaan mereka
+- Benarkan pergerakan jika selamat
+
+---
+
+## Bila Keadaan Menjadi Sukar
+
+Kadang-kadang krisis emosi berlaku walaupun dengan persediaan. Tidak mengapa.
+
+**Pada saat itu:**
+- Pergi ke tempat yang lebih selamat dan tenang
+- Rendahkan suara anda
+- Jangan cuba berunding — otak berfikir mereka tidak berfungsi
+- Tunggu dengan kehadiran yang tenang
+
+**Selepas:**
+- Jangan hukum — mereka tidak memilih ini
+- Rehat dan pulih bersama
+- Refleksi: apa yang boleh disesuaikan lain kali?
+
+---
+
+## Membina Toleransi Secara Beransur-ansur
+
+Kejayaan datang dari pendedahan kecil dari masa ke masa:
+- Lima minit di kedai yang tenang → 10 minit → dengan fon kepala → waktu lebih sibuk
+- Setiap pengalaman positif membina keyakinan
+- Raikan kemenangan kecil
+
+---
+
+## Ingat
+
+Anda bukan ibu bapa yang buruk jika keluar rumah sukar. Anda menavigasi dunia yang tidak direka untuk sistem saraf anak anda.
+
+Setiap keluar adalah latihan. Setiap percubaan adalah keberanian.
+
+---
+
+> *"Anda tidak perlu mengelak dunia. Anda hanya perlu memasukinya dengan alat yang betul."*
+`
+    }
+  },
+
+  // ============================================================
+  // GENERAL ARTICLES (kept for backwards compatibility)
   // ============================================================
   {
     id: 'autism-not-parenting-failure',
-    title: 'Autism Is Not a Parenting Failure',
-    summary: 'A gentle reminder that autism is neurological, not caused by parenting choices.',
+    title: {
+      en: 'Autism Is Not a Parenting Failure',
+      ms: 'Autisme Bukan Kegagalan Keibubapaan'
+    },
+    summary: {
+      en: 'A gentle reminder that autism is neurological, not caused by parenting choices.',
+      ms: 'Peringatan lembut bahawa autisme adalah neurologi, bukan disebabkan oleh pilihan keibubapaan.'
+    },
     level: 'beginner',
     educationLevel: 'awareness',
     moduleId: 'general',
-    language: 'en',
     disclaimer: DEFAULT_DISCLAIMER,
-    content: `## You Are Not the Cause
+    content: {
+      en: `## You Are Not the Cause
 
 If you've ever wondered whether something you did — or didn't do — caused your child's autism, you're not alone. Many parents carry this weight quietly. But here's the truth: **autism is not caused by parenting**.
 
@@ -95,117 +943,82 @@ You are part of the support.
 
 > *"You're doing better than you think. The fact that you're learning says everything."*
 `,
+      ms: `## Anda Bukan Punca
+
+Jika anda pernah tertanya-tanya sama ada sesuatu yang anda lakukan — atau tidak lakukan — menyebabkan autisme anak anda, anda tidak bersendirian. Ramai ibu bapa menanggung beban ini secara senyap. Tetapi inilah kebenarannya: **autisme bukan disebabkan oleh keibubapaan**.
+
+Autisme adalah perbezaan neurologi. Ia berkembang sebelum kelahiran, dibentuk oleh genetik dan perkembangan otak — bukan oleh berapa banyak masa skrin anak anda, apa yang anda makan semasa mengandung, atau sama ada anda "cukup" bonding.
+
+---
+
+## Mitos "Ibu Peti Sejuk"
+
+Beberapa dekad lalu, satu teori yang berbahaya menyalahkan ibu yang dingin dan jauh secara emosi untuk autisme. Ini telah dibantah sepenuhnya oleh sains. Namun sisa emosi masih berlarutan — dalam pertimbangan berbisik, dalam nasihat yang tidak membantu, dan dalam keraguan ibu bapa sendiri.
+
+Mari kita jelaskan: **tiada gaya keibubapaan yang menyebabkan autisme.**
+
+---
+
+## Apa yang Sains Sebenarnya Katakan
+
+Penyelidikan secara konsisten menunjukkan autisme adalah:
+- **Sangat genetik** — ia menurun dalam keluarga, walaupun ciri-ciri kelihatan berbeza
+- **Hadir dari perkembangan otak awal** — jauh sebelum kanak-kanak dilahirkan
+- **Tidak dikaitkan dengan vaksin, diet, atau pilihan disiplin**
+
+Otak anak anda berkembang dengan cara ini. Ia adalah sebahagian daripada siapa mereka — dan ia bukan kecacatan.
+
+---
+
+## Mengapa Ini Penting untuk Anda
+
+Menanggung rasa bersalah menguras tenaga yang anda perlukan untuk apa yang sebenarnya penting: hadir untuk anak anda. Apabila anda melepaskan kesalahan, anda boleh fokus pada:
+- Belajar bagaimana anak anda mengalami dunia
+- Memperjuangkan keperluan mereka tanpa malu
+- Membina hubungan, bukan pembetulan
+
+---
+
+## Kebenaran yang Lembut
+
+Anak anda tidak menjadi autistik kerana anda.  
+Mereka menjadi autistik *bersama* anda — sebagai ibu bapa mereka, orang yang selamat, peguambela mereka.
+
+Anda bukan punca.  
+Anda adalah sebahagian daripada sokongan.
+
+---
+
+## Apa yang Anda Boleh Lakukan Hari Ini
+
+1. **Perhatikan pemikiran menyalahkan diri** — dan cabar mereka dengan lembut
+2. **Cari komuniti yang menyokong** — ibu bapa lain faham
+3. **Fokus pada hubungan** — bukan "membaiki" anak anda
+4. **Ingat**: hadir dengan tidak sempurna masih hadir
+
+---
+
+> *"Anda melakukan lebih baik daripada yang anda fikir. Hakikat bahawa anda belajar mengatakan segalanya."*
+`
+    }
   },
 
-  // ============================================================
-  // ARTICLE 2: Why Your Child Melts Down in Public Places
-  // ============================================================
-  {
-    id: 'meltdowns-in-public-places',
-    title: 'Why Your Child Melts Down in Public Places',
-    summary: 'Understanding why unfamiliar environments can overwhelm your child — and how to help.',
-    level: 'beginner',
-    educationLevel: 'daily-life',
-    moduleId: 'sensory',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## It's Not About Behavior
-
-When your child melts down in a supermarket, mall, or family gathering, it can feel embarrassing and exhausting. But here's what's really happening: **their nervous system is overwhelmed**.
-
-Public spaces are sensory battlegrounds:
-- Fluorescent lights flickering
-- Unexpected loud noises (announcements, crowds)
-- Unpredictable movements from strangers
-- Strong smells from food courts or cleaning products
-- Temperature changes between outside and air-conditioning
-
-For a child with sensory sensitivities, this isn't uncomfortable — it's *painful*.
-
----
-
-## What's Happening Inside Their Body
-
-When sensory input exceeds what the brain can process, the nervous system goes into survival mode. This triggers a fight-or-flight response:
-
-- **Fight**: Hitting, screaming, throwing
-- **Flight**: Running away, hiding
-- **Freeze**: Going silent, not responding
-
-This isn't defiance. It's a neurological emergency.
-
----
-
-## Why It Happens More in Public
-
-At home, your child has some control. They know the sounds, the smells, the layout. In public, everything is:
-- Unpredictable
-- Uncontrollable
-- Inescapable
-
-Their brain is working overtime to process information — and eventually, it crashes.
-
----
-
-## Real-Life Example
-
-Aisyah, 5, seemed fine in the mall until she suddenly screamed and dropped to the floor. Her mother used to think she was misbehaving. Now she understands: the combination of crowds, music, and bright lights had exceeded Aisyah's capacity to cope.
-
-By recognizing the early signs — Aisyah covering her ears, asking to leave — her mother can now intervene before the crash.
-
----
-
-## What You Can Do
-
-### Before Going Out
-- Visit during quieter times (early morning, weekdays)
-- Prepare your child with a visual schedule: "First shop, then car, then home"
-- Bring sensory tools: noise-canceling headphones, fidget toys, sunglasses
-
-### During the Outing
-- Watch for early warning signs (covering ears, stimming more, going quiet)
-- Have a "safe spot" planned — a quiet corner or the car
-- Keep outings short and build up gradually
-
-### During a Meltdown
-- Stay calm (your energy affects theirs)
-- Reduce sensory input — dim lights, lower your voice
-- Don't try to reason — their thinking brain is offline
-- Protect them from stares by creating a physical shield if needed
-
-### After
-- Don't punish — they didn't choose this
-- Rest and recover together
-- Reflect: what triggered it? What can you adjust next time?
-
----
-
-## What NOT to Do
-
-- Say "calm down" or "stop it" — they can't
-- Threaten consequences — it adds more stress
-- Force them to stay and "push through"
-- Feel ashamed — this is biology, not bad parenting
-
----
-
-> *"You're not failing when your child melts down. You're learning their language."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 3: Tantrum vs Meltdown — What's the Difference?
-  // ============================================================
   {
     id: 'tantrum-vs-meltdown',
-    title: 'Tantrum vs Meltdown: What\'s the Difference?',
-    summary: 'Learn to tell these apart so you can respond in the way your child actually needs.',
+    title: {
+      en: 'Tantrum vs Meltdown: What\'s the Difference?',
+      ms: 'Tantrum vs Meltdown: Apa Bezanya?'
+    },
+    summary: {
+      en: 'Learn to tell these apart so you can respond in the way your child actually needs.',
+      ms: 'Belajar membezakan ini supaya anda boleh bertindak balas dengan cara yang anak anda perlukan.'
+    },
     level: 'beginner',
     educationLevel: 'emotional',
     moduleId: 'general',
-    language: 'en',
     disclaimer: DEFAULT_DISCLAIMER,
-    content: `## Why This Matters
+    content: {
+      en: `## Why This Matters
 
 When your child is crying, screaming, or throwing themselves on the floor, it's hard to think clearly. But understanding whether it's a **tantrum** or a **meltdown** changes everything — because they require completely different responses.
 
@@ -222,9 +1035,6 @@ A tantrum is a **goal-driven behavior**. The child wants something — a toy, mo
 - They maintain some control over their actions
 - It often happens when told "no"
 
-### Real-Life Example:
-At the toy store, Aiman, 5, cries because he wants a robot. His mother says "Not today." He keeps crying but watches her reaction. When she starts walking away, he stops and follows. This is a tantrum — he was negotiating.
-
 ---
 
 ## What Is a Meltdown?
@@ -237,9 +1047,6 @@ A meltdown is a **neurological overload**. The child's nervous system has exceed
 - May include self-harm (head-banging, biting themselves)
 - Physical signs: shaking, sweating, inability to make eye contact
 - Takes a long time to recover, even after the trigger is removed
-
-### Real-Life Example:
-A week later, at a noisy family gathering, Aiman suddenly screams and covers his ears. His mother offers his favorite robot — he doesn't respond. He's not looking at anyone. His body is shaking. This is a meltdown — his system was overloaded.
 
 ---
 
@@ -276,41 +1083,94 @@ A week later, at a noisy family gathering, Aiman suddenly screams and covers his
 
 ---
 
-## What NOT to Do for Either
-
-- Yell or threaten punishment
-- Say "You're embarrassing me"
-- Physically restrain (unless for safety)
-- Expect them to "snap out of it"
-
----
-
-## Why This Reframe Helps
-
-When you see a tantrum, you can respond with boundaries.  
-When you see a meltdown, you can respond with safety.
-
-Neither requires shame. Both require presence.
-
----
-
 > *"Your child isn't giving you a hard time. They're having a hard time."*
 `,
-  },
+      ms: `## Mengapa Ini Penting
 
-  // ============================================================
-  // ARTICLE 4: Why Routine Feels Like Safety to an Autistic Child
-  // ============================================================
+Apabila anak anda menangis, menjerit, atau melemparkan diri ke lantai, sukar untuk berfikir dengan jelas. Tetapi memahami sama ada ia **tantrum** atau **meltdown** mengubah segalanya — kerana ia memerlukan respons yang berbeza sepenuhnya.
+
+---
+
+## Apa Itu Tantrum?
+
+Tantrum adalah **tingkah laku yang didorong oleh matlamat**. Kanak-kanak mahukan sesuatu — mainan, lebih banyak masa skrin, untuk kekal di taman permainan — dan menggunakan intensiti emosi untuk mendapatkannya.
+
+### Tanda-tanda Tantrum:
+- Kanak-kanak sedar akan penonton mereka (melihat anda semasa menangis)
+- Tingkah laku berhenti jika mereka mendapat apa yang mereka mahu
+- Mereka boleh dialih perhatian atau diarahkan semula
+- Mereka mengekalkan beberapa kawalan terhadap tindakan mereka
+- Ia sering berlaku apabila diberitahu "tidak"
+
+---
+
+## Apa Itu Meltdown?
+
+Meltdown adalah **beban berlebihan neurologi**. Sistem saraf kanak-kanak telah melebihi kapasiti, dan mereka kehilangan keupayaan untuk mengawal. Mereka tidak cuba mendapatkan sesuatu — mereka cuba bertahan.
+
+### Tanda-tanda Meltdown:
+- Tiada kesedaran penonton (tidak peduli siapa yang melihat)
+- Tidak boleh dirasuah, dialih perhatian, atau diajak berunding
+- Mungkin termasuk mencederakan diri (membenturkan kepala, menggigit diri)
+- Tanda-tanda fizikal: menggigil, berpeluh, tidak dapat membuat sentuhan mata
+- Mengambil masa yang lama untuk pulih, walaupun selepas pencetus dikeluarkan
+
+---
+
+## Perbezaan Utama
+
+| Aspek | Tantrum | Meltdown |
+|--------|---------|----------|
+| Punca | Mahukan sesuatu | Beban sensori/emosi berlebihan |
+| Kesedaran | Memerhati reaksi anda | Tidak sedar persekitaran |
+| Kawalan | Ada kawalan | Tiada kawalan |
+| Boleh dihentikan oleh | Mendapat apa yang mereka mahu | Tiada — mesti berjalan dengan sendirinya |
+| Selepas | Pulih dengan cepat | Keletihan, perlukan rehat |
+
+---
+
+## Cara Bertindak Balas terhadap Tantrum
+
+1. Kekal tenang — jangan padankan intensiti mereka
+2. Akui perasaan: "Saya nampak awak sangat mahukan itu"
+3. Kekalkan sempadan: "Kita tidak beli hari ini"
+4. Tawarkan pilihan: "Awak nak jalan atau didukung?"
+5. Jangan mengalah untuk mengelak situasi — ini mengukuhkan tingkah laku
+
+---
+
+## Cara Bertindak Balas terhadap Meltdown
+
+1. Hentikan semua tuntutan — otak mereka tidak dapat memproses
+2. Kurangkan input sensori — suara yang tenang, lampu malap, pindah ke ruang yang tenang
+3. Kekal berdekatan tetapi jangan paksa sentuhan
+4. Tunggu — meltdown mesti dilalui, bukan dihentikan
+5. Tawarkan keselesaan apabila mereka bersedia: "Saya di sini"
+6. Rancang untuk berehat selepas itu — mereka keletihan secara neurologi
+
+---
+
+> *"Anak anda bukan memberi anda masa yang susah. Mereka sedang mengalami masa yang susah."*
+`
+    }
+  },
+  
   {
     id: 'routine-feels-like-safety',
-    title: 'Why Routine Feels Like Safety to an Autistic Child',
-    summary: 'Understanding why predictability matters so much — and how to support it.',
+    title: {
+      en: 'Why Routine Feels Like Safety to an Autistic Child',
+      ms: 'Mengapa Rutin Terasa Seperti Keselamatan untuk Anak Autistik'
+    },
+    summary: {
+      en: 'Understanding why predictability matters so much — and how to support it.',
+      ms: 'Memahami mengapa kebolehramalan sangat penting — dan cara menyokongnya.'
+    },
     level: 'beginner',
     educationLevel: 'daily-life',
     moduleId: 'general',
-    language: 'en',
     disclaimer: DEFAULT_DISCLAIMER,
-    content: `## The World Feels Unpredictable
+    content: {
+      en: `## The World Feels Unpredictable
 
 For many autistic children, the world is a confusing, overwhelming place. Sounds come without warning. People's faces are hard to read. Rules seem to change without explanation.
 
@@ -336,21 +1196,6 @@ When something unexpected happens — a canceled outing, a different route to sc
 This isn't about being "inflexible" or "difficult."  
 It's about feeling safe in a world that already feels chaotic.
 
-### Signs of Routine Disruption Distress:
-- Increased stimming or repetitive behaviors
-- Crying or shutting down
-- Asking the same question repeatedly
-- Refusing to continue until the "right" thing happens
-- Physical symptoms: stomach aches, headaches
-
----
-
-## Real-Life Example
-
-Every morning, Danial, 6, follows the same routine: wake up, drink milk, brush teeth, put on school uniform. One day, his mother is in a rush and tries to skip the milk. Danial freezes and starts crying. She doesn't understand — it's just milk.
-
-But for Danial, skipping that step means the whole sequence is broken. His brain can't move forward because the pattern is incomplete.
-
 ---
 
 ## How to Support Routine Needs
@@ -372,15 +1217,6 @@ But for Danial, skipping that step means the whole sequence is broken. His brain
 
 ---
 
-## What NOT to Do
-
-- Surprise them with changes "for their own good"
-- Say "Just go with the flow" — their brain doesn't work that way
-- Punish rigidity — it's a coping mechanism, not defiance
-- Dismiss their distress as overreacting
-
----
-
 ## Reframe: Routine Is a Strength
 
 Many successful adults on the autism spectrum credit their routines for their productivity, reliability, and focus. What looks like inflexibility in childhood can become:
@@ -394,731 +1230,206 @@ Many successful adults on the autism spectrum credit their routines for their pr
 
 > *"Routine isn't a cage. It's a scaffolding that helps your child build their world."*
 `,
+      ms: `## Dunia Terasa Tidak Dapat Diramal
+
+Bagi banyak kanak-kanak autistik, dunia adalah tempat yang membingungkan dan membebankan. Bunyi datang tanpa amaran. Wajah orang sukar dibaca. Peraturan kelihatan berubah tanpa penjelasan.
+
+Dalam persekitaran ini, **rutin bukan ketegaran — ia adalah kelangsungan hidup**.
+
+---
+
+## Mengapa Rutin Penting
+
+Apabila kanak-kanak tahu apa yang akan datang seterusnya, otak mereka boleh berehat. Mereka tidak perlu menggunakan tenaga untuk meramal, bimbang, atau bersedia untuk yang tidak diketahui. Rutin menyediakan:
+
+- **Kebolehramalan**: "Saya tahu apa yang berlaku seterusnya"
+- **Kawalan**: "Saya boleh menyediakan diri"
+- **Keselamatan**: "Tiada apa yang akan mengejutkan saya"
+- **Mengurangkan kebimbangan**: "Saya tidak perlu berjaga-jaga tinggi"
+
+---
+
+## Apa Berlaku Apabila Rutin Rosak
+
+Apabila sesuatu yang tidak dijangka berlaku — keluar yang dibatalkan, laluan berbeza ke sekolah, makanan baru di pinggan — sistem saraf kanak-kanak boleh menjadi terlalu aktif.
+
+Ini bukan tentang "tidak fleksibel" atau "sukar."  
+Ia tentang berasa selamat dalam dunia yang sudah terasa huru-hara.
+
+---
+
+## Cara Menyokong Keperluan Rutin
+
+### Bina Struktur yang Boleh Diramal
+- Gunakan jadual visual (gambar setiap aktiviti)
+- Beri amaran sebelum peralihan: "Dalam 5 minit, kita akan..."
+- Kekalkan rutin pagi dan waktu tidur yang konsisten
+
+### Bersedia untuk Perubahan
+- Umumkan perubahan seawal mungkin
+- Gunakan cerita sosial: "Kadang-kadang rancangan berubah, dan itu okay"
+- Tawarkan aktiviti gantian jika sesuatu dibatalkan
+
+### Cipta Fleksibiliti Secara Beransur-ansur
+- Perkenalkan variasi kecil yang selamat dari masa ke masa
+- Raikan apabila anak anda mengendalikan perubahan dengan baik
+- Jangan paksa fleksibiliti — ia berkembang dengan kepercayaan
+
+---
+
+## Rangka Semula: Rutin Adalah Kekuatan
+
+Ramai orang dewasa yang berjaya dalam spektrum autisme mengkreditkan rutin mereka untuk produktiviti, kebolehpercayaan, dan fokus mereka. Apa yang kelihatan seperti ketidakfleksibelan pada zaman kanak-kanak boleh menjadi:
+
+- Pengurusan masa yang cemerlang
+- Etika kerja yang kuat
+- Kebolehpercayaan
+- Kepakaran mendalam dalam bidang minat
+
+---
+
+> *"Rutin bukan sangkar. Ia adalah perancah yang membantu anak anda membina dunia mereka."*
+`
+    }
   },
 
-  // ============================================================
-  // ARTICLE 5: Sensory Overload Explained Simply
-  // ============================================================
   {
-    id: 'sensory-overload-explained',
-    title: 'Sensory Overload Explained Simply',
-    summary: 'What sensory overload feels like, why it happens, and how to help.',
+    id: 'when-parents-feel-burnt-out',
+    title: {
+      en: 'When Parents Feel Burnt Out — And Why It\'s Okay',
+      ms: 'Apabila Ibu Bapa Berasa Keletihan — Dan Mengapa Itu Okay'
+    },
+    summary: {
+      en: 'Recognizing caregiver burnout and understanding that your needs matter too.',
+      ms: 'Mengenali keletihan penjaga dan memahami bahawa keperluan anda juga penting.'
+    },
     level: 'beginner',
-    educationLevel: 'awareness',
-    moduleId: 'sensory',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## What Is Sensory Overload?
-
-Imagine you're in a room where:
-- 10 radios are playing different stations
-- The lights are flickering
-- Someone is spraying perfume
-- The chair you're sitting on feels like sandpaper
-- Everyone expects you to have a normal conversation
-
-For most people, this would be unbearable. For a child with sensory processing differences, **ordinary environments can feel exactly like this**.
-
-Sensory overload happens when the brain receives more sensory input than it can process. The system gets flooded — and crashes.
-
----
-
-## The Senses Involved
-
-It's not just the five senses you learned in school. Sensory processing includes:
-
-1. **Sight** — bright lights, moving objects, visual clutter
-2. **Sound** — background noise, sudden sounds, multiple voices
-3. **Touch** — clothing textures, unexpected contact, temperature
-4. **Smell** — strong scents, food smells, cleaning products
-5. **Taste** — food textures and flavors
-6. **Vestibular** (balance) — movement, spinning, car rides
-7. **Proprioception** (body awareness) — knowing where your body is in space
-8. **Interoception** (internal signals) — hunger, pain, needing the bathroom
-
-A child can be:
-- **Hypersensitive** (over-responsive) — sounds feel too loud, tags feel unbearable
-- **Hyposensitive** (under-responsive) — seeks pressure, doesn't notice pain
-- Or a mix of both, depending on the sense
-
----
-
-## What Overload Looks Like
-
-### Early Warning Signs:
-- Covering ears or squinting
-- Increased movement or stimming
-- Asking to leave
-- Becoming unusually quiet
-- Complaining of headaches or "feeling weird"
-
-### Full Overload:
-- Screaming, crying, or shutting down completely
-- Running away or hiding
-- Aggressive behavior (hitting, biting)
-- Inability to respond to words or instructions
-- Physical symptoms: sweating, shaking, rapid breathing
-
----
-
-## Real-Life Example
-
-At the supermarket, Mei Ling, 4, starts happily but gradually becomes agitated. She pulls at her shirt, covers her ears, and asks to go home. Her father says, "Just 5 more minutes." Two minutes later, she's on the floor screaming.
-
-Her father learns that for Mei Ling, the combination of fluorescent lights, cold air, and the beeping checkout sounds was too much. Now he shops during quiet hours and brings her noise-canceling headphones.
-
----
-
-## How to Help
-
-### Prevention
-- Learn your child's sensory triggers
-- Prepare before outings: "It might be loud. Let's bring your headphones."
-- Choose sensory-friendly times and places
-- Create a calm, predictable home environment
-
-### During Overload
-- Remove or reduce the trigger if possible
-- Move to a quiet, dim space
-- Lower your voice and reduce demands
-- Offer sensory tools: weighted blanket, fidget, chewy
-- Wait it out — don't try to reason or rush
-
-### After
-- Allow recovery time — overload is exhausting
-- Don't lecture or punish
-- Reflect together (later): "That was hard. What can we do differently next time?"
-
----
-
-## What NOT to Do
-
-- Force them to "get used to it"
-- Say "It's not that loud" — to them, it is
-- Punish meltdowns caused by overload
-- Ignore early warning signs
-
----
-
-## Creating a Sensory-Friendly World
-
-Every child's sensory profile is unique. Learning your child's specific needs takes time, but it's worth it. Small accommodations — sunglasses, seamless socks, a quiet corner — can make a massive difference.
-
----
-
-> *"Their senses aren't broken. They're just tuned differently."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 6: Why Punishment Doesn't Work for Meltdowns
-  // ============================================================
-  {
-    id: 'punishment-doesnt-work-meltdowns',
-    title: 'Why Punishment Doesn\'t Work for Meltdowns',
-    summary: 'Understanding why traditional discipline fails — and what to do instead.',
-    level: 'intermediate',
-    educationLevel: 'emotional',
-    moduleId: 'general',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## The Instinct to Punish
-
-When a child is screaming, hitting, or throwing things, the natural response is often: "They need to learn this isn't okay." And so we threaten, take away privileges, or use time-outs.
-
-But for meltdowns — especially in autistic children — **punishment doesn't work**. Here's why.
-
----
-
-## Meltdowns Are Not Choices
-
-A meltdown is a neurological event. The child's prefrontal cortex (the thinking, planning, and reasoning part of the brain) has gone offline. What's left is the survival brain — fight, flight, or freeze.
-
-You cannot punish someone into regaining brain function.
-
-It's like punishing someone for fainting or having a seizure. The body has taken over.
-
----
-
-## Why Punishment Fails
-
-### 1. They Can't Learn During Overload
-Learning requires the thinking brain. During a meltdown, it's not available. Any lesson you try to teach will not be processed.
-
-### 2. It Adds More Stress
-Punishment increases fear and anxiety. Since meltdowns are often caused by stress, adding more stress makes future meltdowns *more* likely, not less.
-
-### 3. It Damages Trust
-When a child is at their most vulnerable and you respond with punishment, they learn: "When I struggle, I'm not safe with you." This erodes the relationship you need to help them.
-
-### 4. It Doesn't Address the Cause
-Meltdowns have triggers: sensory overload, unmet needs, transitions, communication frustration. Punishment ignores these causes. The behavior will keep happening because nothing has changed.
-
----
-
-## What Works Instead
-
-### During the Meltdown
-- **Stay calm** — your regulation helps them regulate
-- **Reduce demands** — stop talking, stop asking questions
-- **Create safety** — move them somewhere quiet, dim the lights
-- **Wait it out** — meltdowns run their course
-- **Protect without restraining** — unless safety requires it
-
-### After the Meltdown
-- **Allow rest** — their nervous system is exhausted
-- **Reconnect gently** — "I'm here. That was hard."
-- **Don't lecture** — they already feel bad
-- **Reflect together** (later, when calm): "What happened? What can we do next time?"
-
-### Preventing Future Meltdowns
-- **Learn the triggers** — sensory? transitions? hunger? fatigue?
-- **Build regulation skills** — during calm times, not during crises
-- **Create predictability** — routines reduce anxiety
-- **Teach coping tools** — deep breathing, sensory breaks, safe words
-
----
-
-## Real-Life Example
-
-Hafiz, 7, had a meltdown after his tablet died unexpectedly. He threw it across the room. His father's instinct was to yell and take away screen time for a week.
-
-But Hafiz's mother intervened. She dimmed the lights, sat quietly nearby, and waited. When Hafiz was calm, she said, "That was really hard. Your brain needed a break." Later, they practiced what to do when the tablet dies: take three breaths, ask for help, find something else to do.
-
-The meltdowns around the tablet decreased — not because of punishment, but because Hafiz had a plan.
-
----
-
-## But What About Consequences?
-
-Consequences can work for *choices* — behavior a child can control. If your child deliberately breaks a rule while calm and regulated, natural consequences are appropriate.
-
-But meltdowns are not choices. They're neurological events.
-
-Ask yourself: **Was my child in control?**  
-If the answer is no, punishment is the wrong tool.
-
----
-
-## What NOT to Do
-
-- Threaten punishment during a meltdown (they can't process it)
-- Remove comfort items as punishment
-- Isolate them in anger ("Go to your room until you calm down!")
-- Shame them afterward ("Look what you did")
-
----
-
-> *"Your child doesn't need consequences for their pain. They need support to get through it."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 7: How to Prepare Before Leaving the House
-  // ============================================================
-  {
-    id: 'prepare-before-leaving-house',
-    title: 'How to Prepare Before Leaving the House',
-    summary: 'Practical strategies to reduce anxiety and prevent meltdowns during outings.',
-    level: 'beginner',
-    educationLevel: 'daily-life',
-    moduleId: 'general',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## Why Preparation Matters
-
-For autistic children, transitions are hard. Leaving the house means:
-- Ending a current activity
-- Facing an unpredictable environment
-- Managing sensory input
-- Following a new set of expectations
-
-Without preparation, this can trigger anxiety, resistance, or meltdowns. But with the right approach, outings can become manageable — even enjoyable.
-
----
-
-## The Night Before
-
-### 1. Discuss What's Happening
-Give your child information about tomorrow:
-- Where you're going
-- Why you're going
-- How long it will take
-- What will happen there
-
-Use visuals if helpful — photos of the place, a simple schedule.
-
-### 2. Prepare the Sensory Kit
-Pack items that help your child regulate:
-- Noise-canceling headphones
-- Sunglasses (for bright lights)
-- Fidget toys
-- A comfort item
-- Snacks (hunger makes everything worse)
-- A water bottle
-
-### 3. Choose Clothing
-Select sensory-friendly clothes the night before:
-- Remove tags
-- Choose soft fabrics
-- Avoid new or unfamiliar items
-- Let your child have input
-
----
-
-## The Morning Of
-
-### 1. Keep the Routine
-As much as possible, follow the normal morning routine. Disruptions add stress before you've even left.
-
-### 2. Give Time Warnings
-- "In 30 minutes, we're leaving for the doctor."
-- "In 10 minutes, we need to put on shoes."
-- "In 2 minutes, we're walking out the door."
-
-Use visual timers if your child responds well to them.
-
-### 3. Preview the Outing
-Right before leaving, do a quick review:
-- "First we'll drive. Then we'll go inside. We'll wait, then see the doctor, then go home."
-- "If it gets too loud, you can tell me and we'll find a quiet spot."
-
-### 4. Offer Control
-Give choices where possible:
-- "Do you want to bring Bear or Bunny?"
-- "Should we listen to music in the car or have quiet time?"
-
-Control reduces anxiety.
-
----
-
-## During the Outing
-
-### Stay Connected
-- Check in: "How are you feeling?"
-- Watch for early warning signs (stimming, covering ears, asking to leave)
-- Have an exit plan if needed
-
-### Validate
-- "I know this is loud. You're doing great."
-- "We'll be done soon. You're handling this so well."
-
-### Take Breaks
-If possible, build in breaks:
-- Step outside for fresh air
-- Find a quiet corner
-- Sit in the car for a few minutes
-
----
-
-## After the Outing
-
-### Decompress
-Your child's nervous system has been working hard. Allow time to:
-- Rest in a quiet space
-- Engage in a calming activity
-- Avoid additional demands
-
-### Celebrate
-Acknowledge their effort:
-- "You did it! That was hard and you managed."
-- Focus on what went well, not what went wrong.
-
-### Reflect
-Later, when calm:
-- "What was the hardest part?"
-- "What helped?"
-- "What should we do differently next time?"
-
-This builds their self-awareness and your shared toolkit.
-
----
-
-## Sample Preparation Checklist
-
-☐ Explain where we're going and why  
-☐ Show pictures or video of the location  
-☐ Pack sensory kit (headphones, fidgets, snacks)  
-☐ Choose comfortable clothing  
-☐ Give time warnings before leaving  
-☐ Review the schedule one more time  
-☐ Offer choices for the journey  
-☐ Plan an exit strategy if needed  
-
----
-
-> *"Preparation isn't about controlling every moment. It's about giving your child the tools to feel safe."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 8: Understanding Invisible Progress
-  // ============================================================
-  {
-    id: 'understanding-invisible-progress',
-    title: 'Understanding Invisible Progress',
-    summary: 'Why your child is growing even when you can\'t see it — and how to recognize subtle wins.',
-    level: 'intermediate',
-    educationLevel: 'growth',
-    moduleId: 'general',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## When Progress Feels Invisible
-
-You've been working on the same skills for months — maybe years. Other children seem to leap forward while yours takes tiny steps, or sometimes steps backward. It's exhausting. Disheartening. You wonder: "Is anything working?"
-
-Here's what you need to hear: **Progress is happening. You just can't always see it.**
-
----
-
-## Why Progress Is Hard to See
-
-### 1. Development Isn't Linear
-Growth happens in spirals, not straight lines. A child might regress before a leap forward. They might seem stuck for months, then suddenly demonstrate a skill you didn't know they had.
-
-### 2. Internal Changes Come First
-Before a child speaks a new word, they're processing language internally. Before they tolerate a new food, they're building tolerance through exposure. The visible change is the last step, not the first.
-
-### 3. We Adjust Our Baseline
-When improvement happens gradually, we forget where we started. The child who now tolerates haircuts once screamed through them. The child who greets visitors once hid. We normalize the progress and forget to celebrate it.
-
----
-
-## Types of Invisible Progress
-
-### Regulation
-- Fewer meltdowns (not zero — fewer)
-- Shorter recovery time after dysregulation
-- Accepting comfort more readily
-- Recognizing their own warning signs
-
-### Communication
-- Pointing or gesturing instead of crying
-- Following more complex instructions
-- Initiating interaction, even briefly
-- Using learned phrases in new contexts
-
-### Sensory Tolerance
-- Tolerating an environment for 5 minutes longer
-- Trying a new food, even just touching it
-- Accepting transitions with less distress
-- Using coping tools independently
-
-### Social Awareness
-- Noticing other children
-- Responding to their name more often
-- Sharing interests, even one-sided
-- Showing empathy in small ways
-
----
-
-## How to Recognize Invisible Progress
-
-### Keep a Journal
-Write down small moments weekly:
-- "Tolerated the grocery store without headphones for 10 minutes"
-- "Asked for help instead of throwing"
-- "Tried a lick of new food"
-
-Over time, patterns emerge.
-
-### Compare to a Year Ago
-Not to other children — to your child a year ago. List three things they can do now that they couldn't then.
-
-### Ask Therapists and Teachers
-They see your child with fresh eyes and may notice progress you've become blind to.
-
-### Video Documentation
-Review old videos. You'll be shocked at how far you've come.
-
----
-
-## Real-Life Example
-
-Sarah's son, Adam, 6, still wasn't speaking in sentences. She felt like a failure. But when she looked at her journal, she realized:
-
-- A year ago, Adam had no words. Now he has 50.
-- A year ago, he screamed during haircuts. Now he tolerates them with headphones.
-- A year ago, he never looked at her during play. Now he glances up and smiles.
-
-None of these felt like "progress" in the moment. But together, they told a story of enormous growth.
-
----
-
-## Why This Matters for You
-
-When you only see what's missing, you lose energy. When you see what's growing — even slowly — you find fuel to keep going.
-
-You are not failing.  
-Your child is not stuck.  
-The seeds you're planting are taking root, even when you can't see them yet.
-
----
-
-## What You Can Do
-
-1. **Celebrate micro-wins** — out loud, to your child and yourself
-2. **Keep records** — so you can look back and see the journey
-3. **Adjust expectations** — progress isn't about speed, it's about direction
-4. **Trust the process** — even when it feels unbearably slow
-5. **Take care of yourself** — you can't pour from an empty cup
-
----
-
-> *"You may not see the growth today. But one day, you'll look back and realize how far you've both come."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 9: Why Comparing Children Hurts Everyone
-  // ============================================================
-  {
-    id: 'comparing-children-hurts-everyone',
-    title: 'Why Comparing Children Hurts Everyone',
-    summary: 'How comparison creates pain — and how to break free from it.',
-    level: 'intermediate',
-    educationLevel: 'growth',
-    moduleId: 'general',
-    language: 'en',
-    disclaimer: DEFAULT_DISCLAIMER,
-    content: `## The Comparison Trap
-
-It starts innocently. A cousin says their child is reading. A neighbor mentions their 2-year-old speaks in sentences. A Facebook post shows a birthday party your child could never handle.
-
-And suddenly, you're spiraling.
-
-"Why can't my child do that?"  
-"What am I doing wrong?"  
-"Will they ever catch up?"
-
-This is the comparison trap — and it hurts everyone involved.
-
----
-
-## Why We Compare
-
-Comparison is natural. Our brains look for patterns, benchmarks, and reassurance. We compare to:
-- Understand where our child stands
-- Find motivation
-- Seek validation that we're doing okay
-
-But when the comparison is between a neurotypical child and an autistic one, the benchmarks don't apply.
-
----
-
-## How Comparison Hurts
-
-### It Hurts You
-Comparison creates:
-- Shame ("I'm not doing enough")
-- Grief ("This isn't what I expected")
-- Exhaustion (chasing impossible standards)
-
-You end up parenting from a place of fear instead of connection.
-
-### It Hurts Your Child
-Children feel the weight of unspoken disappointment. When we focus on what they *can't* do, we miss what they *can* do. They sense when they're being measured against a standard they'll never meet.
-
-### It Hurts Your Relationships
-When you compare your child to their siblings or cousins, it creates tension. Siblings may feel guilty for their abilities. The compared child feels like a burden.
-
----
-
-## The Flawed Logic of Comparison
-
-When we compare, we assume:
-- Development is a race (it's not)
-- All children follow the same path (they don't)
-- Earlier is better (not for everything)
-- Milestones = worth (they absolutely don't)
-
-An autistic child's development is different, not deficient. They are on their own timeline, learning in their own way.
-
----
-
-## Real-Life Example
-
-Mei's daughter, Lin, is 4 and nonverbal. At a family dinner, her sister-in-law mentioned that her 2-year-old was already counting to 20. Mei felt her chest tighten.
-
-Later, she sat with Lin, who was arranging blocks in a perfect pattern she'd never been taught. Lin looked up and smiled — a connection they'd been working on for a year.
-
-Mei realized: her sister-in-law's child was hitting milestones. But so was Lin — just different ones.
-
----
-
-## How to Break the Cycle
-
-### 1. Notice the Trigger
-When you feel the spiral starting, pause. Ask: "Am I comparing right now? Is it helpful?"
-
-### 2. Reframe
-Instead of "Why can't my child do that?", ask:
-- "What *can* my child do?"
-- "What progress have *we* made?"
-- "What does my child need from me right now?"
-
-### 3. Curate Your Environment
-Unfollow accounts that trigger comparison. Seek out neurodiversity-affirming communities where progress looks different — and that's celebrated.
-
-### 4. Compare to the Past, Not to Others
-The only fair comparison is your child to their previous self. Last year. Last month. Even yesterday.
-
-### 5. Celebrate Different
-Your child may not speak, but they communicate. They may not play "normally," but they explore deeply. They may not hit milestones "on time," but they hit *their* milestones.
-
----
-
-## What to Say to Yourself
-
-- "My child is on their own path, and that's okay."
-- "I am not a failure because my child is different."
-- "Progress looks different for us, and that's still progress."
-- "I choose connection over comparison."
-
----
-
-## What to Say to Others
-
-When someone compares:
-- "Every child develops differently. We're proud of [child's name]'s progress."
-- "We focus on their journey, not on milestones."
-- "They're doing great in their own way."
-
-You don't owe anyone an explanation. And you don't have to defend your child.
-
----
-
-> *"Comparison steals your joy and your child's dignity. Choose presence instead."*
-`,
-  },
-
-  // ============================================================
-  // ARTICLE 10: When Parents Feel Burnt Out — And Why It's Okay
-  // ============================================================
-  {
-    id: 'parent-burnout-its-okay',
-    title: 'When Parents Feel Burnt Out — And Why It\'s Okay',
-    summary: 'Acknowledging the exhaustion of caregiving, and why self-compassion is essential.',
-    level: 'intermediate',
     educationLevel: 'community',
     moduleId: 'general',
-    language: 'en',
     disclaimer: DEFAULT_DISCLAIMER,
-    content: `## The Weight No One Talks About
+    content: {
+      en: `## The Weight You Carry
 
-You love your child fiercely. You would do anything for them. And yet — you're exhausted. Deeply, bone-weary exhausted.
+Parenting any child is demanding. Parenting a child with additional needs — sensory sensitivities, meltdowns, communication differences, constant advocacy — is a marathon with no finish line in sight.
 
-You've thought things you feel guilty for:
-- "I can't do this anymore"
-- "I wish I could just have a break"
-- "Sometimes I resent my own child"
-
-These thoughts don't make you a bad parent. They make you a human being under extraordinary pressure.
+If you're exhausted, you're not weak. You're human.
 
 ---
 
-## What Is Caregiver Burnout?
+## What Burnout Looks Like
 
-Burnout is not about laziness or lack of love. It's a state of chronic stress that leads to:
-- **Physical exhaustion** — fatigue that sleep doesn't fix
-- **Emotional exhaustion** — feeling numb, irritable, or hopeless
-- **Reduced effectiveness** — struggling to cope with things you used to handle
-- **Detachment** — going through the motions without connection
-
-Burnout is what happens when you give more than you have, for too long, without refilling.
-
----
-
-## Why Autism Parents Are at Higher Risk
-
-Parenting any child is demanding. Parenting an autistic child adds layers:
-
-- **Constant vigilance** — sensory needs, safety concerns, meltdown prevention
-- **Emotional labor** — managing your child's regulation and your own
-- **Advocacy burden** — fighting for services, education, and understanding
-- **Social isolation** — fewer playdates, canceled plans, judgment from others
-- **Lack of respite** — caregivers for autistic children are hard to find and expensive
-- **Grief cycles** — mourning the life you imagined while loving the life you have
-
-This isn't weakness. This is reality.
+Burnout doesn't always look like collapse. Sometimes it's:
+- Feeling numb instead of stressed
+- Dreading each day instead of looking forward
+- Losing patience more easily than before
+- Withdrawing from friends and support
+- Neglecting your own health
+- Feeling guilty for wanting a break
 
 ---
 
-## Signs You're Burning Out
+## Why It Happens
 
-- Feeling dread about the day ahead
-- Snapping at your child (and then feeling guilty)
-- Losing interest in things you used to enjoy
-- Crying without warning
-- Physical symptoms: headaches, stomach issues, back pain
-- Thinking "I just want to run away"
-- Numbness where there used to be joy
-
-If you recognize yourself here, you're not alone — and you're not failing.
+You're likely running on empty because:
+- Your child's needs are constant and unpredictable
+- You're navigating systems that weren't built for your family
+- You're processing your own emotions about your child's journey
+- You have little time for yourself
+- Support is hard to find or accept
 
 ---
 
-## Why It's Okay to Feel This Way
+## Why Self-Care Isn't Selfish
 
-### Your Feelings Are Valid
-You can love your child completely and still feel overwhelmed. These are not contradictions.
+When you're depleted, you can't show up the way you want to. Taking care of yourself isn't a luxury — it's a necessity for your child's wellbeing too.
 
-### Burnout Is Not a Character Flaw
-You're not burnt out because you're weak. You're burnt out because the demands are extraordinary and the support is often inadequate.
-
-### Acknowledging Exhaustion Is the First Step
-Pretending you're fine doesn't help anyone. Admitting you're struggling is the beginning of getting help.
+You matter. Not just as a parent, but as a person.
 
 ---
 
-## What You Can Do
+## Small Steps That Help
 
-### 1. Accept That You Need Support
-You cannot pour from an empty cup. Asking for help is not failure — it's wisdom.
-
-### 2. Find Your People
-Seek out other autism parents — online or in person. No one understands like someone living it. They won't judge you for the thoughts you're afraid to say out loud.
-
-### 3. Take Micro-Breaks
-You may not be able to take a vacation. But can you:
-- Sit in the car alone for 10 minutes?
-- Take a shower without rushing?
-- Watch one episode of something mindless?
-
-Small moments of rest add up.
-
-### 4. Lower the Bar
-Not every day has to be therapeutic. Sometimes survival is enough. Frozen dinners, extra screen time, skipping the activity — these are not failures.
-
-### 5. Seek Professional Support
-A therapist who understands caregiver burnout can help. You are not being selfish by prioritizing your mental health.
-
-### 6. Let Go of Guilt
-Guilt is a constant companion for autism parents. But guilt doesn't help your child — it just drains you. Forgive yourself, daily if necessary.
+You don't need a spa day (though you deserve one). Try:
+- **5 minutes of silence** — even in the bathroom
+- **One thing you enjoy** — a song, a coffee, a page of a book
+- **Saying no** — to one extra demand this week
+- **Asking for help** — from anyone, even imperfectly
+- **Lowering the bar** — done is better than perfect
 
 ---
 
-## A Message to You
+## You're Not Alone
 
-You are not a bad parent.  
-You are a tired parent, carrying a heavy load, often alone.
+Other parents feel this way too. Finding community — online or in person — can remind you that your struggles are valid and shared.
 
-Your child needs you — but they need you whole. Taking care of yourself is not selfish. It's necessary.
-
----
-
-## What NOT to Do
-
-- Ignore the signs until you crash
-- Compare yourself to parents with more resources
-- Believe you should be able to "handle it all"
-- Feel guilty for being human
+You're doing something incredibly hard, every single day.
 
 ---
 
-> *"You are doing something incredibly hard, every single day. You deserve rest, grace, and support. You are enough — even when you feel empty."*
+> *"You deserve rest, grace, and support. You are enough — even when you feel empty."*
 `,
-  },
+      ms: `## Beban yang Anda Tanggung
+
+Menjadi ibu bapa kepada mana-mana kanak-kanak adalah mencabar. Menjadi ibu bapa kepada kanak-kanak dengan keperluan tambahan — sensitiviti sensori, meltdown, perbezaan komunikasi, advokasi berterusan — adalah maraton tanpa garis penamat yang kelihatan.
+
+Jika anda keletihan, anda bukan lemah. Anda manusia.
+
+---
+
+## Rupa Keletihan
+
+Keletihan tidak selalu kelihatan seperti runtuh. Kadang-kadang ia adalah:
+- Berasa kebas daripada tertekan
+- Takut setiap hari daripada menanti dengan gembira
+- Kehilangan kesabaran lebih mudah daripada sebelumnya
+- Menarik diri dari kawan dan sokongan
+- Mengabaikan kesihatan sendiri
+- Berasa bersalah kerana mahukan rehat
+
+---
+
+## Mengapa Ia Berlaku
+
+Anda mungkin berjalan dengan kosong kerana:
+- Keperluan anak anda adalah berterusan dan tidak dapat diramal
+- Anda menavigasi sistem yang tidak dibina untuk keluarga anda
+- Anda memproses emosi anda sendiri tentang perjalanan anak anda
+- Anda mempunyai sedikit masa untuk diri sendiri
+- Sokongan sukar dicari atau diterima
+
+---
+
+## Mengapa Penjagaan Diri Bukan Mementingkan Diri
+
+Apabila anda kehabisan tenaga, anda tidak boleh hadir seperti yang anda mahu. Menjaga diri bukan kemewahan — ia adalah keperluan untuk kesejahteraan anak anda juga.
+
+Anda penting. Bukan hanya sebagai ibu bapa, tetapi sebagai seorang manusia.
+
+---
+
+## Langkah Kecil yang Membantu
+
+Anda tidak perlu hari spa (walaupun anda layak). Cuba:
+- **5 minit kesunyian** — walaupun di bilik air
+- **Satu perkara yang anda nikmati** — lagu, kopi, satu halaman buku
+- **Kata tidak** — kepada satu tuntutan tambahan minggu ini
+- **Minta bantuan** — daripada sesiapa, walaupun tidak sempurna
+- **Turunkan standard** — selesai lebih baik daripada sempurna
+
+---
+
+## Anda Tidak Bersendirian
+
+Ibu bapa lain juga berasa seperti ini. Mencari komuniti — dalam talian atau secara peribadi — boleh mengingatkan anda bahawa perjuangan anda adalah sah dan dikongsi.
+
+Anda melakukan sesuatu yang sangat susah, setiap hari.
+
+---
+
+> *"Anda layak mendapat rehat, kasih sayang, dan sokongan. Anda cukup — walaupun anda berasa kosong."*
+`
+    }
+  }
 ];
 
 // ============================================================
@@ -1145,10 +1456,11 @@ export const getArticlesByEducationLevel = (level: EducationalLevel): Educationa
   return educationalModules.filter(m => m.educationLevel === level);
 };
 
-export const searchArticles = (query: string): EducationalArticle[] => {
+export const searchArticles = (query: string, language: 'en' | 'bm' = 'en'): EducationalArticle[] => {
   const q = query.toLowerCase();
-  return educationalModules.filter(m => 
-    m.title.toLowerCase().includes(q) || 
-    m.summary.toLowerCase().includes(q)
-  );
+  return educationalModules.filter(m => {
+    const title = language === 'bm' ? m.title.ms : m.title.en;
+    const summary = language === 'bm' ? m.summary.ms : m.summary.en;
+    return title.toLowerCase().includes(q) || summary.toLowerCase().includes(q);
+  });
 };

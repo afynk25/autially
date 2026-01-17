@@ -23,6 +23,7 @@ import {
   educationalModules, 
   getModuleById,
   searchArticles,
+  getText,
   type EducationalLevel,
   type EducationalArticle as ArticleType
 } from '@/data/educationalModules';
@@ -138,7 +139,7 @@ const EducationHub: React.FC = () => {
   // Filter articles by search
   const getFilteredArticles = (): ArticleType[] => {
     if (!searchQuery.trim()) return [];
-    return searchArticles(searchQuery);
+    return searchArticles(searchQuery, language);
   };
 
   // Get saved articles list
@@ -148,8 +149,9 @@ const EducationHub: React.FC = () => {
 
   // Calculate read time
   const getReadTime = (article: ArticleType): number => {
-    const wordCount = article.content?.split(/\s+/).length || 0;
-    return Math.max(3, Math.ceil(wordCount / 200));
+    const contentText = getText(article.content, language);
+    const wordCount = contentText?.split(/\s+/).length || 0;
+    return article.readTimeMinutes || Math.max(2, Math.ceil(wordCount / 200));
   };
 
   // If viewing an article
@@ -213,50 +215,55 @@ const EducationHub: React.FC = () => {
           {/* Articles List */}
           <div className="space-y-3">
             {articles.length > 0 ? (
-              articles.map((article) => (
-                <Card 
-                  key={article.id}
-                  className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
-                  onClick={() => setSelectedArticle(article.id)}
-                >
-                  <CardContent className="p-4">
-                    <div className="flex items-start justify-between gap-3">
-                      <div className="flex-1 min-w-0">
-                        <h3 className="font-semibold text-foreground mb-1 leading-tight">
-                          {article.title}
-                        </h3>
-                        <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
-                          {article.summary}
-                        </p>
-                        <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                          <span className="flex items-center gap-1">
-                            <Clock className="w-3 h-3" />
-                            {getReadTime(article)} min
-                          </span>
+              articles.map((article) => {
+                const title = getText(article.title, language);
+                const summary = getText(article.summary, language);
+                
+                return (
+                  <Card 
+                    key={article.id}
+                    className="overflow-hidden hover:shadow-md transition-shadow cursor-pointer"
+                    onClick={() => setSelectedArticle(article.id)}
+                  >
+                    <CardContent className="p-4">
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-semibold text-foreground mb-1 leading-tight">
+                            {title}
+                          </h3>
+                          <p className="text-sm text-muted-foreground line-clamp-2 mb-2">
+                            {summary}
+                          </p>
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground">
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {getReadTime(article)} min
+                            </span>
+                          </div>
+                        </div>
+                        <div className="flex flex-col items-center gap-2">
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            className="h-8 w-8"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleSaveArticle(article.id);
+                            }}
+                          >
+                            {savedArticles.includes(article.id) ? (
+                              <BookmarkCheck className="w-4 h-4 text-primary" />
+                            ) : (
+                              <Bookmark className="w-4 h-4 text-muted-foreground" />
+                            )}
+                          </Button>
+                          <ChevronRight className="w-4 h-4 text-muted-foreground" />
                         </div>
                       </div>
-                      <div className="flex flex-col items-center gap-2">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="h-8 w-8"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            toggleSaveArticle(article.id);
-                          }}
-                        >
-                          {savedArticles.includes(article.id) ? (
-                            <BookmarkCheck className="w-4 h-4 text-primary" />
-                          ) : (
-                            <Bookmark className="w-4 h-4 text-muted-foreground" />
-                          )}
-                        </Button>
-                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                    </div>
-                  </CardContent>
-                </Card>
-              ))
+                    </CardContent>
+                  </Card>
+                );
+              })
             ) : (
               <Card className="p-6 text-center">
                 <p className="text-muted-foreground">
@@ -317,18 +324,21 @@ const EducationHub: React.FC = () => {
             </h2>
             <div className="space-y-2">
               {getFilteredArticles().length > 0 ? (
-                getFilteredArticles().map((article) => (
-                  <Card 
-                    key={article.id}
-                    className="cursor-pointer hover:bg-muted/50 transition-colors"
-                    onClick={() => setSelectedArticle(article.id)}
-                  >
-                    <CardContent className="p-3 flex items-center justify-between">
-                      <span className="text-sm font-medium">{article.title}</span>
-                      <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                    </CardContent>
-                  </Card>
-                ))
+                getFilteredArticles().map((article) => {
+                  const title = getText(article.title, language);
+                  return (
+                    <Card 
+                      key={article.id}
+                      className="cursor-pointer hover:bg-muted/50 transition-colors"
+                      onClick={() => setSelectedArticle(article.id)}
+                    >
+                      <CardContent className="p-3 flex items-center justify-between">
+                        <span className="text-sm font-medium">{title}</span>
+                        <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                      </CardContent>
+                    </Card>
+                  );
+                })
               ) : (
                 <p className="text-sm text-muted-foreground text-center py-4">
                   {language === 'bm' ? 'Tiada hasil dijumpai' : 'No results found'}
@@ -363,26 +373,29 @@ const EducationHub: React.FC = () => {
                 </h2>
               </div>
               <div className="space-y-2">
-                {getRecommendedArticles().map((article) => (
-                  <Card 
-                    key={article.id}
-                    className="cursor-pointer hover:shadow-md transition-all border-primary/20 bg-primary/5"
-                    onClick={() => setSelectedArticle(article.id)}
-                  >
-                    <CardContent className="p-3 flex items-center justify-between">
-                      <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-foreground truncate">
-                          {article.title}
-                        </p>
-                        <p className="text-xs text-muted-foreground flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {getReadTime(article)} min
-                        </p>
-                      </div>
-                      <ChevronRight className="w-4 h-4 text-primary flex-shrink-0" />
-                    </CardContent>
-                  </Card>
-                ))}
+                {getRecommendedArticles().map((article) => {
+                  const title = getText(article.title, language);
+                  return (
+                    <Card 
+                      key={article.id}
+                      className="cursor-pointer hover:shadow-md transition-all border-primary/20 bg-primary/5"
+                      onClick={() => setSelectedArticle(article.id)}
+                    >
+                      <CardContent className="p-3 flex items-center justify-between">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-sm font-medium text-foreground truncate">
+                            {title}
+                          </p>
+                          <p className="text-xs text-muted-foreground flex items-center gap-1">
+                            <Clock className="w-3 h-3" />
+                            {getReadTime(article)} min
+                          </p>
+                        </div>
+                        <ChevronRight className="w-4 h-4 text-primary flex-shrink-0" />
+                      </CardContent>
+                    </Card>
+                  );
+                })}
               </div>
             </div>
 
@@ -407,31 +420,34 @@ const EducationHub: React.FC = () => {
                 </Button>
                 {showSaved && (
                   <div className="space-y-2">
-                    {getSavedArticlesList().map((article) => (
-                      <Card 
-                        key={article.id}
-                        className="cursor-pointer hover:bg-muted/50 transition-colors"
-                        onClick={() => setSelectedArticle(article.id)}
-                      >
-                        <CardContent className="p-3 flex items-center justify-between">
-                          <span className="text-sm">{article.title}</span>
-                          <div className="flex items-center gap-2">
-                            <Button
-                              variant="ghost"
-                              size="icon"
-                              className="h-6 w-6"
-                              onClick={(e) => {
-                                e.stopPropagation();
-                                toggleSaveArticle(article.id);
-                              }}
-                            >
-                              <BookmarkCheck className="w-3 h-3 text-primary" />
-                            </Button>
-                            <ChevronRight className="w-4 h-4 text-muted-foreground" />
-                          </div>
-                        </CardContent>
-                      </Card>
-                    ))}
+                    {getSavedArticlesList().map((article) => {
+                      const title = getText(article.title, language);
+                      return (
+                        <Card 
+                          key={article.id}
+                          className="cursor-pointer hover:bg-muted/50 transition-colors"
+                          onClick={() => setSelectedArticle(article.id)}
+                        >
+                          <CardContent className="p-3 flex items-center justify-between">
+                            <span className="text-sm">{title}</span>
+                            <div className="flex items-center gap-2">
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                className="h-6 w-6"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  toggleSaveArticle(article.id);
+                                }}
+                              >
+                                <BookmarkCheck className="w-3 h-3 text-primary" />
+                              </Button>
+                              <ChevronRight className="w-4 h-4 text-muted-foreground" />
+                            </div>
+                          </CardContent>
+                        </Card>
+                      );
+                    })}
                   </div>
                 )}
               </div>
@@ -454,43 +470,31 @@ const EducationHub: React.FC = () => {
                       )}
                       onClick={() => setSelectedLevel(level.id)}
                     >
-                      <CardContent className="p-4 flex items-center gap-4">
-                        <div className={cn(
-                          "w-12 h-12 rounded-full flex items-center justify-center",
-                          level.bgColor,
-                          level.color
-                        )}>
-                          {level.icon}
+                      <CardContent className="p-4">
+                        <div className="flex items-center gap-3">
+                          <div className={cn(
+                            "w-10 h-10 rounded-full flex items-center justify-center",
+                            level.bgColor,
+                            level.color
+                          )}>
+                            {level.icon}
+                          </div>
+                          <div className="flex-1">
+                            <h3 className="font-semibold text-foreground">
+                              {level.title[language]}
+                            </h3>
+                            <p className="text-xs text-muted-foreground">
+                              {level.description[language]} • {articleCount} {language === 'bm' ? 'artikel' : 'articles'}
+                            </p>
+                          </div>
+                          <ChevronRight className="w-5 h-5 text-muted-foreground" />
                         </div>
-                        <div className="flex-1 min-w-0">
-                          <h3 className="font-semibold text-foreground">
-                            {level.title[language]}
-                          </h3>
-                          <p className="text-xs text-muted-foreground">
-                            {level.description[language]}
-                          </p>
-                          <p className="text-xs text-muted-foreground mt-1">
-                            {articleCount} {language === 'bm' ? 'artikel' : 'articles'}
-                          </p>
-                        </div>
-                        <ChevronRight className="w-5 h-5 text-muted-foreground" />
                       </CardContent>
                     </Card>
                   );
                 })}
               </div>
             </div>
-
-            {/* Footer Message */}
-            <Card className="bg-muted/30 border-none">
-              <CardContent className="p-4 text-center">
-                <p className="text-xs text-muted-foreground italic">
-                  {language === 'bm' 
-                    ? '"Anda sedang melakukan yang terbaik. Fakta bahawa anda sedang belajar mengatakan segalanya."'
-                    : '"You\'re doing better than you think. The fact that you\'re learning says everything."'}
-                </p>
-              </CardContent>
-            </Card>
           </>
         )}
       </div>
