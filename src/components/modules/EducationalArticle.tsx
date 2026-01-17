@@ -3,7 +3,8 @@ import { ChevronRight, BookOpen, Clock, Shield } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
-import { type EducationalArticle as ArticleType } from '@/data/educationalModules';
+import { useLanguage } from '@/contexts/LanguageContext';
+import { type EducationalArticle as ArticleType, getText } from '@/data/educationalModules';
 
 interface EducationalArticleProps {
   content: ArticleType;
@@ -206,10 +207,12 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
   onBack,
   onNavigateToModule,
 }) => {
+  const { language } = useLanguage();
+  
   const levelLabels = {
-    beginner: 'Beginner',
-    intermediate: 'Intermediate',
-    advanced: 'Advanced',
+    beginner: language === 'bm' ? 'Permulaan' : 'Beginner',
+    intermediate: language === 'bm' ? 'Pertengahan' : 'Intermediate',
+    advanced: language === 'bm' ? 'Lanjutan' : 'Advanced',
   };
 
   const levelColors = {
@@ -218,12 +221,18 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
     advanced: 'bg-pastel-peach text-soft-coral',
   };
 
+  // Get text based on current language
+  const title = getText(content.title, language);
+  const summary = getText(content.summary, language);
+  const articleContent = getText(content.content, language);
+  const disclaimer = getText(content.disclaimer, language);
+
   // Calculate read time
-  const wordCount = content.content?.split(/\s+/).length || 0;
-  const readTime = Math.max(3, Math.ceil(wordCount / 200));
+  const wordCount = articleContent?.split(/\s+/).length || 0;
+  const readTime = content.readTimeMinutes || Math.max(2, Math.ceil(wordCount / 200));
 
   // Check for empty content
-  const hasContent = content.content && content.content.trim().length > 0;
+  const hasContent = articleContent && articleContent.trim().length > 0;
 
   return (
     <div className="space-y-4 animate-fade-in">
@@ -236,7 +245,7 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
           className="gap-2 -ml-2"
         >
           <ChevronRight className="w-4 h-4 rotate-180" />
-          Back
+          {language === 'bm' ? 'Kembali' : 'Back'}
         </Button>
       )}
 
@@ -254,11 +263,11 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
                 </span>
                 <span className="flex items-center gap-1 text-xs text-muted-foreground">
                   <Clock className="w-3 h-3" />
-                  {readTime} min read
+                  {readTime} {language === 'bm' ? 'min baca' : 'min read'}
                 </span>
               </div>
               <CardTitle className="text-xl font-bold text-foreground leading-tight">
-                {content.title}
+                {title}
               </CardTitle>
             </div>
             <div className="w-12 h-12 rounded-full bg-white/50 flex items-center justify-center flex-shrink-0">
@@ -268,7 +277,7 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
         </CardHeader>
         <CardContent className="pt-0">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {content.summary}
+            {summary}
           </p>
         </CardContent>
       </Card>
@@ -277,10 +286,13 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
       <Card>
         <CardContent className="p-5">
           {hasContent ? (
-            renderMarkdown(content.content)
+            renderMarkdown(articleContent)
           ) : (
             <div className="p-6 text-center text-muted-foreground">
-              <p>This article is being prepared. Please check back shortly.</p>
+              <p>{language === 'bm' 
+                ? 'Artikel ini sedang disediakan. Sila semak semula tidak lama lagi.' 
+                : 'This article is being prepared. Please check back shortly.'}
+              </p>
             </div>
           )}
         </CardContent>
@@ -293,10 +305,10 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
             <Shield className="w-5 h-5 text-amber-600 dark:text-amber-400 flex-shrink-0 mt-0.5" />
             <div>
               <p className="text-xs font-semibold text-amber-800 dark:text-amber-300 mb-1">
-                Important Note
+                {language === 'bm' ? 'Nota Penting' : 'Important Note'}
               </p>
               <p className="text-xs text-amber-700/80 dark:text-amber-400/80 leading-relaxed">
-                {content.disclaimer}
+                {disclaimer}
               </p>
             </div>
           </div>
@@ -305,7 +317,7 @@ const EducationalArticle: React.FC<EducationalArticleProps> = ({
 
       {/* Footer */}
       <p className="text-[10px] text-center text-muted-foreground pt-2">
-        © AutiAlly — Educational content, not medical advice.
+        © AutiAlly — {language === 'bm' ? 'Kandungan pendidikan, bukan nasihat perubatan.' : 'Educational content, not medical advice.'}
       </p>
     </div>
   );
