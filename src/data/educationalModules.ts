@@ -2376,6 +2376,1021 @@ Anda melakukan sesuatu yang sangat susah, setiap hari.
 > *"Anda layak mendapat rehat, kasih sayang, dan sokongan. Anda cukup — walaupun anda berasa kosong."*
 `
     }
+  },
+
+  // ============================================================
+  // FOCUS SECTION - 5 BILINGUAL ARTICLES
+  // ============================================================
+
+  // FOCUS ARTICLE 1
+  {
+    id: 'focus-why-child-cant-focus-long',
+    title: {
+      en: 'Why My Child Can\'t Focus for Long Periods',
+      ms: 'Kenapa Anak Saya Sukar Fokus Lama'
+    },
+    summary: {
+      en: 'Understanding why focus challenges are common in neurodivergent children and how to support them gently.',
+      ms: 'Memahami kenapa masalah fokus biasa berlaku pada anak neurodivergen dan bagaimana menyokong mereka dengan lembut.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'focus',
+    disclaimer: {
+      en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
+      ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
+    },
+    readTimeMinutes: 4,
+    content: {
+      en: `## Understanding Your Child's Focus
+
+When your child struggles to pay attention, it can feel frustrating — for both of you. But before we think of it as a problem to fix, let's understand what's happening beneath the surface.
+
+---
+
+## Attention Works Differently in Every Brain
+
+The brain is like a radio. Some children can easily tune into one station and stay there. Others have a radio that picks up many stations at once — which makes focusing on just one very hard.
+
+This isn't laziness. This isn't defiance. It's simply how their brain is wired.
+
+Neurodivergent children often experience:
+- **Difficulty filtering distractions** — every sound, movement, or thought competes for attention
+- **Interest-based focus** — they can focus deeply on things they love, but struggle with other tasks
+- **Faster mental fatigue** — sustained attention uses more energy for them
+
+---
+
+## What Overstimulation Looks Like
+
+Sometimes what looks like "not paying attention" is actually a brain that's overwhelmed:
+- Staring blankly or zoning out
+- Fidgeting or moving constantly
+- Becoming irritable or emotional suddenly
+- Asking to leave or take breaks
+
+When the brain receives too much input, it shuts down to protect itself.
+
+---
+
+## Why It's Not Laziness
+
+Lazy is a choice. Your child isn't choosing to struggle. They're doing their best with the brain they have.
+
+Think of it like running a marathon with a heavier backpack than everyone else. They're not slower because they're not trying — they're slower because their load is heavier.
+
+---
+
+## Practical Tips You Can Try Today
+
+1. **Shorten tasks** — Break activities into smaller chunks with breaks in between
+2. **Reduce distractions** — Lower background noise, declutter the workspace
+3. **Use timers** — Visual timers help children see how much time is left
+4. **Allow movement** — Standing desks, wobble cushions, or stretch breaks help
+5. **Connect before directing** — Get their attention gently before giving instructions
+
+---
+
+## Patience Is Your Greatest Tool
+
+Your child isn't broken. They don't need to be "fixed." With patience, understanding, and small adjustments, you can help them thrive — in their own way, at their own pace.
+
+You're doing better than you think.
+
+---
+
+> *"Focus isn't about willpower. It's about a brain that works differently."*
+
+---
+
+This content is for educational support only and does not replace professional medical or therapeutic advice.
+`,
+      ms: `## Memahami Fokus Anak Anda
+
+Bila anak anda susah nak beri perhatian, ia boleh jadi mengecewakan — untuk anda berdua. Tapi sebelum kita anggap ia sebagai masalah yang perlu diperbaiki, mari kita fahami apa yang berlaku di sebalik tabir.
+
+---
+
+## Perhatian Berfungsi Berbeza dalam Setiap Otak
+
+Otak ibarat radio. Sesetengah kanak-kanak boleh dengan mudah tune ke satu stesen dan kekal di situ. Yang lain pula ada radio yang menangkap banyak stesen serentak — yang menjadikan fokus pada satu sahaja sangat susah.
+
+Ini bukan malas. Ini bukan degil. Ini hanyalah cara otak mereka berfungsi.
+
+Kanak-kanak neurodivergen sering mengalami:
+- **Kesukaran menapis gangguan** — setiap bunyi, pergerakan, atau fikiran berebut untuk perhatian
+- **Fokus berdasarkan minat** — mereka boleh fokus mendalam pada perkara yang diminati, tapi bergelut dengan tugas lain
+- **Keletihan mental lebih cepat** — perhatian berterusan menggunakan lebih banyak tenaga untuk mereka
+
+---
+
+## Rupa Rangsangan Berlebihan
+
+Kadang-kadang apa yang kelihatan seperti "tidak memberi perhatian" sebenarnya adalah otak yang terlalu tertekan:
+- Merenung kosong atau melamun
+- Bergerak-gerak atau tidak duduk diam
+- Tiba-tiba jadi marah atau emosional
+- Minta keluar atau minta rehat
+
+Bila otak menerima terlalu banyak input, ia akan tutup untuk melindungi diri.
+
+---
+
+## Kenapa Ia Bukan Malas
+
+Malas adalah pilihan. Anak anda tidak memilih untuk bergelut. Mereka sedang buat yang terbaik dengan otak yang mereka ada.
+
+Bayangkan seperti berlari maraton dengan beg yang lebih berat daripada semua orang. Mereka bukan lambat sebab tidak cuba — mereka lambat sebab beban mereka lebih berat.
+
+---
+
+## Tips Praktikal yang Boleh Cuba Hari Ini
+
+1. **Pendekkan tugas** — Pecahkan aktiviti kepada bahagian kecil dengan rehat di antara
+2. **Kurangkan gangguan** — Rendahkan bunyi latar, kemaskan ruang kerja
+3. **Guna pemasa** — Pemasa visual bantu anak nampak berapa banyak masa yang tinggal
+4. **Benarkan pergerakan** — Meja berdiri, kusyen goyang, atau rehat regangan membantu
+5. **Berhubung sebelum mengarah** — Dapatkan perhatian mereka dengan lembut sebelum beri arahan
+
+---
+
+## Kesabaran Adalah Alat Terbaik Anda
+
+Anak anda tidak rosak. Mereka tidak perlu "diperbaiki." Dengan kesabaran, kefahaman, dan penyesuaian kecil, anda boleh bantu mereka berkembang — dengan cara mereka sendiri, pada kadar mereka sendiri.
+
+Anda sedang buat lebih baik daripada yang anda sangka.
+
+---
+
+> *"Fokus bukan tentang kekuatan tekad. Ia tentang otak yang berfungsi berbeza."*
+
+---
+
+Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional.
+`
+    }
+  },
+
+  // FOCUS ARTICLE 2
+  {
+    id: 'focus-attention-vs-sensory-overload',
+    title: {
+      en: 'Short Attention Span vs Sensory Overload',
+      ms: 'Fokus Pendek atau Terlebih Rangsangan Sensori?'
+    },
+    summary: {
+      en: 'Learning the difference between attention difficulties and sensory overload.',
+      ms: 'Belajar membezakan antara masalah fokus dan terlebih rangsangan sensori.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'focus',
+    disclaimer: {
+      en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
+      ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
+    },
+    readTimeMinutes: 3,
+    content: {
+      en: `## Two Different Things That Look the Same
+
+When a child loses focus, parents often wonder: Is this an attention problem? Or is something else going on?
+
+Sometimes, what looks like a short attention span is actually sensory overload — and knowing the difference helps you support your child better.
+
+---
+
+## What Is Short Attention Span?
+
+A short attention span means difficulty staying focused on a task, even in calm environments.
+
+**Signs include:**
+- Quickly moving from one activity to another
+- Forgetting what they were doing
+- Getting distracted by their own thoughts
+- Difficulty finishing tasks, even fun ones
+
+This is about how the brain manages focus.
+
+---
+
+## What Is Sensory Overload?
+
+Sensory overload happens when the brain receives more information than it can process — too much sound, light, movement, or touch.
+
+**Signs include:**
+- Covering ears or eyes
+- Becoming irritable or shutting down
+- Trying to escape the situation
+- Physical discomfort (headaches, stomach aches)
+
+This is about how the brain handles input from the environment.
+
+---
+
+## How to Tell the Difference
+
+Ask yourself these questions:
+
+| Question | Attention Issue | Sensory Overload |
+|----------|-----------------|------------------|
+| Does it happen in calm, quiet spaces too? | Yes | Less often |
+| Does my child seem overwhelmed or uncomfortable? | Not always | Usually |
+| Does rest help them recover? | Sometimes | Yes |
+| Are certain environments worse? | Not really | Yes, loud/busy places |
+
+---
+
+## Examples from Daily Life
+
+**Attention difficulty:**
+- Your child starts drawing but wanders off after 2 minutes in a quiet room
+
+**Sensory overload:**
+- Your child is fine at home but loses focus completely at the shopping mall
+
+**Both:**
+- Your child gets distracted AND becomes stressed in busy environments
+
+---
+
+## Why This Matters
+
+If it's an attention issue, strategies like shorter tasks and timers help.
+
+If it's sensory overload, reducing input (quieter spaces, sunglasses, headphones) makes a difference.
+
+Sometimes it's both — and that's okay. Observe patterns over time without pressure.
+
+---
+
+## A Gentle Approach
+
+You don't need to diagnose your child. You just need to notice what helps them and what doesn't.
+
+Watch, learn, adjust. That's all you need to do.
+
+---
+
+> *"Understanding the why helps you find the how."*
+
+---
+
+This content is for educational support only and does not replace professional medical or therapeutic advice.
+`,
+      ms: `## Dua Perkara Berbeza yang Nampak Sama
+
+Bila anak hilang fokus, ibu bapa sering tertanya: Ini masalah perhatian? Atau ada sesuatu yang lain?
+
+Kadang-kadang, apa yang kelihatan seperti tumpuan pendek sebenarnya adalah rangsangan sensori berlebihan — dan tahu perbezaannya membantu anda menyokong anak dengan lebih baik.
+
+---
+
+## Apa Itu Tumpuan Pendek?
+
+Tumpuan pendek bermaksud kesukaran kekal fokus pada tugas, walaupun dalam persekitaran tenang.
+
+**Tanda-tanda termasuk:**
+- Cepat berpindah dari satu aktiviti ke aktiviti lain
+- Lupa apa yang sedang dibuat
+- Terganggu oleh fikiran sendiri
+- Susah habiskan tugas, walaupun yang menyeronokkan
+
+Ini tentang bagaimana otak menguruskan fokus.
+
+---
+
+## Apa Itu Rangsangan Sensori Berlebihan?
+
+Rangsangan sensori berlebihan berlaku bila otak menerima lebih banyak maklumat daripada yang boleh diproses — terlalu banyak bunyi, cahaya, pergerakan, atau sentuhan.
+
+**Tanda-tanda termasuk:**
+- Menutup telinga atau mata
+- Menjadi marah atau menutup diri
+- Cuba melarikan diri dari situasi
+- Ketidakselesaan fizikal (sakit kepala, sakit perut)
+
+Ini tentang bagaimana otak mengendalikan input dari persekitaran.
+
+---
+
+## Cara Bezakan
+
+Tanya diri anda soalan ini:
+
+| Soalan | Isu Perhatian | Rangsangan Berlebihan |
+|--------|---------------|----------------------|
+| Berlaku dalam ruang tenang juga? | Ya | Kurang kerap |
+| Anak nampak tertekan atau tak selesa? | Tidak selalu | Biasanya |
+| Rehat bantu mereka pulih? | Kadang-kadang | Ya |
+| Persekitaran tertentu lebih teruk? | Tidak juga | Ya, tempat bising/sibuk |
+
+---
+
+## Contoh dari Kehidupan Harian
+
+**Kesukaran perhatian:**
+- Anak anda mula melukis tapi merayau pergi selepas 2 minit dalam bilik yang tenang
+
+**Rangsangan sensori berlebihan:**
+- Anak anda okay di rumah tapi hilang fokus sepenuhnya di pusat membeli-belah
+
+**Kedua-dua:**
+- Anak anda terganggu DAN menjadi tertekan dalam persekitaran sibuk
+
+---
+
+## Kenapa Ini Penting
+
+Kalau isu perhatian, strategi seperti tugas pendek dan pemasa membantu.
+
+Kalau rangsangan sensori berlebihan, kurangkan input (ruang lebih tenang, cermin mata hitam, fon kepala) buat perbezaan.
+
+Kadang-kadang kedua-dua — dan itu okay. Perhatikan corak dari masa ke masa tanpa tekanan.
+
+---
+
+## Pendekatan Lembut
+
+Anda tidak perlu diagnosa anak anda. Anda cuma perlu perhatikan apa yang membantu mereka dan apa yang tidak.
+
+Perhatikan, belajar, sesuaikan. Itu sahaja yang anda perlu buat.
+
+---
+
+> *"Memahami kenapa membantu anda cari caranya."*
+
+---
+
+Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional.
+`
+    }
+  },
+
+  // FOCUS ARTICLE 3
+  {
+    id: 'focus-helping-without-pressure',
+    title: {
+      en: 'Helping Your Child Focus Without Pressure',
+      ms: 'Membantu Anak Fokus Tanpa Tekanan'
+    },
+    summary: {
+      en: 'How to support focus without forcing, scolding, or comparing.',
+      ms: 'Cara menyokong fokus anak tanpa memaksa, memarahi, atau membandingkan.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'focus',
+    disclaimer: {
+      en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
+      ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
+    },
+    readTimeMinutes: 4,
+    content: {
+      en: `## The Power of Gentle Support
+
+When your child struggles to focus, your first instinct might be to push harder. To remind. To insist. To compare them to others.
+
+But pressure rarely helps. In fact, it often makes focus harder.
+
+What works better? Connection, patience, and small steps.
+
+---
+
+## Why Pressure Doesn't Work
+
+When a child feels stressed or pressured, their brain goes into "survival mode." This makes it even harder to:
+- Process information
+- Stay calm
+- Focus on tasks
+
+Pressure creates anxiety. Anxiety blocks focus. It's a cycle that doesn't help anyone.
+
+---
+
+## What Helps Instead
+
+### 1. Emotional Safety First
+
+Before your child can focus, they need to feel safe. This means:
+- Calm voice, not raised
+- No threats or ultimatums
+- Reassurance that mistakes are okay
+
+When they feel safe, their brain can learn.
+
+### 2. Build Trust
+
+Children focus better when they trust you:
+- Keep your promises
+- Be consistent with routines
+- Avoid sudden changes without warning
+
+Trust creates stability. Stability supports focus.
+
+### 3. Take Small Steps
+
+Don't aim for 30 minutes of homework right away. Start with 5 minutes, then take a break. Slowly increase as your child builds tolerance.
+
+Success breeds confidence. Confidence helps focus.
+
+### 4. Realistic Expectations
+
+Compare your child to themselves — not to siblings, classmates, or other children.
+
+Ask: "What could they do last month? What can they do now?"
+
+Progress is personal.
+
+---
+
+## Phrases That Help
+
+Instead of this | Try this
+---------------|----------
+"Focus!" | "Let's take a breath first."
+"Why can't you just pay attention?" | "This is hard. How can I help?"
+"Your sister can do it, why can't you?" | "You're doing your best, and that's enough."
+"Hurry up!" | "We have time. Let's take one step at a time."
+
+---
+
+## Creating a Focus-Friendly Environment
+
+- **Minimize distractions** — Turn off the TV, put away phones
+- **Use routines** — Predictable schedules help children feel prepared
+- **Offer choices** — "Do you want to start with reading or math?"
+- **Include movement** — Short movement breaks between tasks help
+
+---
+
+## Remember
+
+Your child wants to do well. They're not being difficult on purpose. 
+
+When you support without pressure, you give them space to grow at their own pace — and that's the best gift you can give.
+
+---
+
+> *"Gentle support builds strong focus over time."*
+
+---
+
+This content is for educational support only and does not replace professional medical or therapeutic advice.
+`,
+      ms: `## Kuasa Sokongan Lembut
+
+Bila anak anda bergelut untuk fokus, naluri pertama anda mungkin untuk tekan lebih kuat. Untuk ingatkan. Untuk desak. Untuk bandingkan dengan orang lain.
+
+Tapi tekanan jarang membantu. Malah, ia sering menjadikan fokus lebih susah.
+
+Apa yang lebih berkesan? Hubungan, kesabaran, dan langkah kecil.
+
+---
+
+## Kenapa Tekanan Tidak Berkesan
+
+Bila anak berasa tertekan, otak mereka masuk ke "mod kelangsungan." Ini menjadikan ia lebih susah untuk:
+- Memproses maklumat
+- Kekal tenang
+- Fokus pada tugas
+
+Tekanan mencipta kebimbangan. Kebimbangan menyekat fokus. Ia adalah kitaran yang tidak membantu sesiapa.
+
+---
+
+## Apa yang Membantu Sebaliknya
+
+### 1. Keselamatan Emosi Dahulu
+
+Sebelum anak anda boleh fokus, mereka perlu rasa selamat. Ini bermakna:
+- Suara tenang, bukan tinggi
+- Tiada ugutan atau ultimatum
+- Jaminan bahawa kesilapan adalah okay
+
+Bila mereka rasa selamat, otak mereka boleh belajar.
+
+### 2. Bina Kepercayaan
+
+Anak fokus lebih baik bila mereka percaya anda:
+- Tunaikan janji anda
+- Konsisten dengan rutin
+- Elakkan perubahan tiba-tiba tanpa amaran
+
+Kepercayaan mencipta kestabilan. Kestabilan menyokong fokus.
+
+### 3. Ambil Langkah Kecil
+
+Jangan sasarkan 30 minit kerja rumah terus. Mula dengan 5 minit, kemudian ambil rehat. Tingkatkan perlahan-lahan bila anak membina toleransi.
+
+Kejayaan melahirkan keyakinan. Keyakinan membantu fokus.
+
+### 4. Jangkaan Realistik
+
+Bandingkan anak anda dengan diri mereka sendiri — bukan dengan adik-beradik, rakan sekelas, atau kanak-kanak lain.
+
+Tanya: "Apa yang mereka boleh buat bulan lepas? Apa yang mereka boleh buat sekarang?"
+
+Kemajuan adalah peribadi.
+
+---
+
+## Frasa yang Membantu
+
+Daripada ini | Cuba ini
+-------------|----------
+"Fokus!" | "Jom tarik nafas dulu."
+"Kenapa tak boleh beri perhatian?" | "Ini susah. Macam mana mama boleh bantu?"
+"Kakak boleh buat, kenapa awak tak boleh?" | "Awak sedang buat yang terbaik, dan itu dah cukup."
+"Cepat sikit!" | "Kita ada masa. Jom buat satu langkah pada satu masa."
+
+---
+
+## Mewujudkan Persekitaran Mesra Fokus
+
+- **Kurangkan gangguan** — Tutup TV, simpan telefon
+- **Guna rutin** — Jadual yang boleh dijangka bantu anak rasa bersedia
+- **Tawarkan pilihan** — "Nak mula dengan bacaan atau matematik?"
+- **Masukkan pergerakan** — Rehat pergerakan pendek antara tugas membantu
+
+---
+
+## Ingat
+
+Anak anda mahu buat dengan baik. Mereka bukan sengaja menyusahkan.
+
+Bila anda sokong tanpa tekanan, anda beri mereka ruang untuk berkembang pada kadar mereka sendiri — dan itu adalah hadiah terbaik yang boleh anda beri.
+
+---
+
+> *"Sokongan lembut membina fokus kukuh dari masa ke masa."*
+
+---
+
+Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional.
+`
+    }
+  },
+
+  // FOCUS ARTICLE 4
+  {
+    id: 'focus-screen-time-what-parents-should-know',
+    title: {
+      en: 'Screen Time and Focus: What Parents Should Know',
+      ms: 'Skrin dan Fokus: Apa Ibu Bapa Perlu Tahu'
+    },
+    summary: {
+      en: 'Understanding how screens affect focus and how to manage them gently.',
+      ms: 'Memahami kesan skrin terhadap fokus dan cara menguruskannya dengan lembut.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'focus',
+    disclaimer: {
+      en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
+      ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
+    },
+    readTimeMinutes: 4,
+    content: {
+      en: `## A Balanced View on Screens
+
+Screens are often blamed for focus problems. And yes — too much screen time can affect attention. But screens aren't evil. They can also be tools for learning, calming, and connection.
+
+The key is balance, not elimination.
+
+---
+
+## How Screens Affect the Brain
+
+Screens provide fast-moving, high-stimulation content. This can make "slower" activities (like reading or homework) feel boring by comparison.
+
+Over time, this can:
+- Shorten attention for non-screen activities
+- Make transitions away from screens harder
+- Increase restlessness and irritability
+
+But this isn't permanent. With gentle boundaries, the brain adjusts.
+
+---
+
+## Why Neurodivergent Children May Be More Affected
+
+For some children, screens offer:
+- Predictable, comforting content
+- Stimulation that matches their brain's needs
+- An escape from overwhelming environments
+
+This isn't bad. But it can make it harder to transition to other activities. Understanding this helps you respond with compassion, not frustration.
+
+---
+
+## What Healthy Screen Use Looks Like
+
+Instead of strict rules, aim for healthy habits:
+
+| Guideline | Why It Helps |
+|-----------|--------------|
+| Set clear start and end times | Predictability reduces resistance |
+| Use visual timers | Helps children prepare for transitions |
+| Offer alternatives before taking screens away | Gives them something to look forward to |
+| Watch or play together sometimes | Builds connection and lets you monitor content |
+
+---
+
+## Transitions: The Hard Part
+
+Ending screen time is often the hardest moment. Children may:
+- Become upset or refuse
+- Have meltdowns
+- Negotiate or bargain
+
+**What helps:**
+- Give warnings: "5 more minutes, then we stop."
+- Stay calm. Don't match their big emotions with yours.
+- Have a routine: After screens comes snack, or outdoor play, or quiet time.
+- Acknowledge their feelings: "I know it's hard to stop. You really love this game."
+
+---
+
+## When Screens Are Helpful
+
+Screens aren't always the enemy. They can:
+- Calm an overwhelmed child
+- Provide educational content
+- Offer social connection with family or friends
+- Be a tool for learning new skills
+
+The goal isn't zero screen time. It's intentional screen time.
+
+---
+
+## Finding Your Family's Balance
+
+Every family is different. What matters is that screens don't replace:
+- Outdoor play
+- Human connection
+- Sleep
+- Physical movement
+
+Start small. Notice what works. Adjust as you go.
+
+---
+
+> *"Screens are a tool. Like any tool, it's about how you use them."*
+
+---
+
+This content is for educational support only and does not replace professional medical or therapeutic advice.
+`,
+      ms: `## Pandangan Seimbang tentang Skrin
+
+Skrin sering dipersalahkan untuk masalah fokus. Dan ya — terlalu banyak masa skrin boleh menjejaskan perhatian. Tapi skrin bukan jahat. Ia juga boleh menjadi alat untuk belajar, menenangkan, dan berhubung.
+
+Kuncinya adalah keseimbangan, bukan penghapusan.
+
+---
+
+## Bagaimana Skrin Mempengaruhi Otak
+
+Skrin memberikan kandungan yang bergerak pantas dan rangsangan tinggi. Ini boleh jadikan aktiviti "lebih perlahan" (seperti membaca atau kerja rumah) terasa membosankan berbanding.
+
+Dari masa ke masa, ini boleh:
+- Memendekkan perhatian untuk aktiviti bukan skrin
+- Menjadikan peralihan dari skrin lebih susah
+- Meningkatkan kegelisahan dan kerengsaan
+
+Tapi ini bukan kekal. Dengan had yang lembut, otak menyesuaikan diri.
+
+---
+
+## Kenapa Anak Neurodivergen Mungkin Lebih Terjejas
+
+Bagi sesetengah kanak-kanak, skrin menawarkan:
+- Kandungan yang boleh dijangka dan menenangkan
+- Rangsangan yang sepadan dengan keperluan otak mereka
+- Pelarian dari persekitaran yang membebankan
+
+Ini bukan buruk. Tapi ia boleh jadikan peralihan ke aktiviti lain lebih susah. Memahami ini membantu anda bertindak balas dengan belas kasihan, bukan kekecewaan.
+
+---
+
+## Rupa Penggunaan Skrin yang Sihat
+
+Daripada peraturan ketat, sasarkan tabiat sihat:
+
+| Panduan | Kenapa Ia Membantu |
+|---------|-------------------|
+| Tetapkan masa mula dan tamat yang jelas | Kebolehramalan mengurangkan penentangan |
+| Guna pemasa visual | Bantu anak bersedia untuk peralihan |
+| Tawarkan alternatif sebelum ambil skrin | Beri mereka sesuatu untuk ditunggu |
+| Tonton atau main bersama kadang-kadang | Bina hubungan dan biar anda pantau kandungan |
+
+---
+
+## Peralihan: Bahagian Susah
+
+Mengakhiri masa skrin selalunya saat paling susah. Anak mungkin:
+- Jadi marah atau menolak
+- Mengamuk
+- Berunding atau tawar-menawar
+
+**Apa yang membantu:**
+- Beri amaran: "5 minit lagi, lepas tu kita berhenti."
+- Kekal tenang. Jangan padankan emosi besar mereka dengan emosi anda.
+- Ada rutin: Selepas skrin adalah snek, atau main luar, atau masa tenang.
+- Akui perasaan mereka: "Mama tahu susah nak berhenti. Awak memang suka game ni."
+
+---
+
+## Bila Skrin Membantu
+
+Skrin tidak selalu musuh. Ia boleh:
+- Menenangkan anak yang tertekan
+- Menyediakan kandungan pendidikan
+- Menawarkan hubungan sosial dengan keluarga atau kawan
+- Menjadi alat untuk belajar kemahiran baru
+
+Matlamatnya bukan sifar masa skrin. Ia adalah masa skrin yang disengajakan.
+
+---
+
+## Mencari Keseimbangan Keluarga Anda
+
+Setiap keluarga berbeza. Yang penting adalah skrin tidak menggantikan:
+- Main di luar
+- Hubungan manusia
+- Tidur
+- Pergerakan fizikal
+
+Mula kecil. Perhatikan apa yang berkesan. Sesuaikan sambil berjalan.
+
+---
+
+> *"Skrin adalah alat. Seperti mana-mana alat, ia tentang bagaimana anda menggunakannya."*
+
+---
+
+Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional.
+`
+    }
+  },
+
+  // FOCUS ARTICLE 5
+  {
+    id: 'focus-building-simple-routines',
+    title: {
+      en: 'Building Simple Focus Routines at Home',
+      ms: 'Membina Rutin Fokus Ringkas di Rumah'
+    },
+    summary: {
+      en: 'Simple routines that help children feel safe, structured, and focused.',
+      ms: 'Rutin ringkas yang membantu anak rasa selamat, teratur, dan lebih fokus.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'focus',
+    disclaimer: {
+      en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
+      ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
+    },
+    readTimeMinutes: 4,
+    content: {
+      en: `## Why Routines Help Focus
+
+When children know what to expect, their brains can relax. They spend less energy worrying about "what's next" and more energy focusing on "what's now."
+
+Routines create predictability. Predictability builds security. Security supports focus.
+
+---
+
+## The Brain Loves Patterns
+
+The brain is wired to look for patterns. When activities follow a predictable order, the brain can "automate" some of the thinking, freeing up space for focus.
+
+This is especially helpful for neurodivergent children, who may find unexpected changes stressful.
+
+---
+
+## Starting Simple
+
+You don't need a complicated schedule. Start with one or two routines:
+
+**Morning routine example:**
+1. Wake up
+2. Use the bathroom
+3. Get dressed
+4. Eat breakfast
+5. Brush teeth
+
+**Homework routine example:**
+1. Snack first
+2. Set up workspace
+3. Work for 10 minutes
+4. Take a movement break
+5. Continue or finish
+
+---
+
+## Making Routines Visual
+
+Children (especially younger ones or those who struggle with language) benefit from seeing the routine, not just hearing it.
+
+**Ideas:**
+- Picture charts with simple images
+- Checklists they can tick off
+- A visual timer showing how much time each step takes
+
+This gives them ownership and reduces the need for constant reminders.
+
+---
+
+## Being Flexible
+
+Routines should help, not stress. If something isn't working, change it.
+
+**Signs a routine needs adjusting:**
+- Constant battles or resistance
+- The child seems overwhelmed
+- It takes too long and causes stress
+
+Good routines feel natural over time, not forced.
+
+---
+
+## Sample Daily Routine
+
+| Time | Activity |
+|------|----------|
+| 7:00 AM | Wake up, bathroom, get dressed |
+| 7:30 AM | Breakfast |
+| 8:00 AM | Calm activity (reading, drawing) |
+| 12:00 PM | Lunch |
+| 1:00 PM | Rest or quiet time |
+| 3:00 PM | Homework (with breaks) |
+| 5:00 PM | Outdoor play or movement |
+| 6:00 PM | Dinner |
+| 7:00 PM | Bath and wind-down |
+| 8:00 PM | Bedtime routine |
+
+Adjust to your family's schedule. Consistency matters more than exact timing.
+
+---
+
+## Transitions in Routines
+
+Moving between activities can be hard. Help by:
+- Giving warnings: "In 5 minutes, we'll stop playing."
+- Using songs or sounds: A special tune that signals transition
+- Keeping transitions calm: No rushing, no shouting
+
+Smooth transitions = less stress = better focus.
+
+---
+
+## Celebrate Small Wins
+
+When your child follows the routine, notice it.
+
+- "You got dressed all by yourself today!"
+- "You sat at the table for the whole meal — great job!"
+- "Look how you finished your homework with only one break!"
+
+Positive reinforcement builds motivation.
+
+---
+
+## Remember
+
+Routines aren't about control. They're about creating safety and structure so your child's brain can do its best work.
+
+Start small. Stay patient. Adjust as needed. You've got this.
+
+---
+
+> *"Routines are the invisible scaffolding that holds focus in place."*
+
+---
+
+This content is for educational support only and does not replace professional medical or therapeutic advice.
+`,
+      ms: `## Kenapa Rutin Membantu Fokus
+
+Bila kanak-kanak tahu apa yang akan berlaku, otak mereka boleh berehat. Mereka guna kurang tenaga untuk risau tentang "apa seterusnya" dan lebih tenaga untuk fokus pada "apa sekarang."
+
+Rutin mencipta kebolehramalan. Kebolehramalan membina keselamatan. Keselamatan menyokong fokus.
+
+---
+
+## Otak Suka Corak
+
+Otak dicipta untuk mencari corak. Bila aktiviti mengikut susunan yang boleh dijangka, otak boleh "automatikkan" sebahagian pemikiran, membebaskan ruang untuk fokus.
+
+Ini sangat membantu untuk kanak-kanak neurodivergen, yang mungkin mendapati perubahan mengejut memberi tekanan.
+
+---
+
+## Mula dengan Mudah
+
+Anda tidak perlu jadual yang rumit. Mula dengan satu atau dua rutin:
+
+**Contoh rutin pagi:**
+1. Bangun tidur
+2. Pergi tandas
+3. Berpakaian
+4. Makan sarapan
+5. Gosok gigi
+
+**Contoh rutin kerja rumah:**
+1. Makan snek dulu
+2. Sediakan ruang kerja
+3. Kerja selama 10 minit
+4. Ambil rehat pergerakan
+5. Sambung atau habiskan
+
+---
+
+## Jadikan Rutin Visual
+
+Kanak-kanak (terutama yang lebih muda atau yang bergelut dengan bahasa) mendapat manfaat dari melihat rutin, bukan hanya mendengar.
+
+**Idea:**
+- Carta gambar dengan imej mudah
+- Senarai semak yang mereka boleh tanda
+- Pemasa visual menunjukkan berapa lama setiap langkah ambil
+
+Ini memberi mereka pemilikan dan mengurangkan keperluan untuk peringatan berterusan.
+
+---
+
+## Bersikap Fleksibel
+
+Rutin harus membantu, bukan menekan. Kalau sesuatu tidak berkesan, ubah.
+
+**Tanda rutin perlu disesuaikan:**
+- Pertengkaran atau penentangan berterusan
+- Anak nampak tertekan
+- Ia ambil terlalu lama dan menyebabkan stres
+
+Rutin yang baik terasa natural dari masa ke masa, bukan dipaksa.
+
+---
+
+## Contoh Rutin Harian
+
+| Masa | Aktiviti |
+|------|----------|
+| 7:00 AM | Bangun, tandas, berpakaian |
+| 7:30 AM | Sarapan |
+| 8:00 AM | Aktiviti tenang (membaca, melukis) |
+| 12:00 PM | Makan tengah hari |
+| 1:00 PM | Rehat atau masa tenang |
+| 3:00 PM | Kerja rumah (dengan rehat) |
+| 5:00 PM | Main luar atau pergerakan |
+| 6:00 PM | Makan malam |
+| 7:00 PM | Mandi dan masa santai |
+| 8:00 PM | Rutin tidur |
+
+Sesuaikan dengan jadual keluarga anda. Konsistensi lebih penting daripada masa yang tepat.
+
+---
+
+## Peralihan dalam Rutin
+
+Berpindah antara aktiviti boleh jadi susah. Bantu dengan:
+- Beri amaran: "Dalam 5 minit, kita akan berhenti main."
+- Guna lagu atau bunyi: Lagu khas yang menandakan peralihan
+- Kekalkan peralihan tenang: Tiada tergesa-gesa, tiada menjerit
+
+Peralihan lancar = kurang stres = fokus lebih baik.
+
+---
+
+## Raikan Kemenangan Kecil
+
+Bila anak anda ikut rutin, perhatikan.
+
+- "Awak pakai baju sendiri hari ni!"
+- "Awak duduk di meja untuk seluruh waktu makan — bagus!"
+- "Tengok macam mana awak habiskan kerja rumah dengan hanya satu rehat!"
+
+Peneguhan positif membina motivasi.
+
+---
+
+## Ingat
+
+Rutin bukan tentang kawalan. Ia tentang mencipta keselamatan dan struktur supaya otak anak anda boleh buat kerja terbaiknya.
+
+Mula kecil. Kekal sabar. Sesuaikan bila perlu. Anda boleh buat ini.
+
+---
+
+> *"Rutin adalah perancah yang tidak kelihatan yang memegang fokus di tempat."*
+
+---
+
+Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional.
+`
+    }
   }
 ];
 
