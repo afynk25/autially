@@ -2395,7 +2395,7 @@ Anda melakukan sesuatu yang sangat susah, setiap hari.
     },
     level: 'beginner',
     educationLevel: 'awareness',
-    moduleId: 'focus',
+    moduleId: 'adhd',
     disclaimer: {
       en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
       ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
@@ -2544,7 +2544,7 @@ Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nas
     },
     level: 'beginner',
     educationLevel: 'awareness',
-    moduleId: 'focus',
+    moduleId: 'adhd',
     disclaimer: {
       en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
       ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
@@ -2739,7 +2739,7 @@ Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nas
     },
     level: 'beginner',
     educationLevel: 'daily-life',
-    moduleId: 'focus',
+    moduleId: 'adhd',
     disclaimer: {
       en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
       ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
@@ -2944,7 +2944,7 @@ Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nas
     },
     level: 'beginner',
     educationLevel: 'daily-life',
-    moduleId: 'focus',
+    moduleId: 'adhd',
     disclaimer: {
       en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
       ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
@@ -3147,7 +3147,7 @@ Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nas
     },
     level: 'beginner',
     educationLevel: 'daily-life',
-    moduleId: 'focus',
+    moduleId: 'adhd',
     disclaimer: {
       en: "This content is for educational support only and does not replace professional medical or therapeutic advice.",
       ms: "Kandungan ini adalah untuk sokongan pendidikan sahaja dan tidak menggantikan nasihat perubatan atau terapi profesional."
