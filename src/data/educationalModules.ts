@@ -869,6 +869,953 @@ Setiap keluar adalah latihan. Setiap percubaan adalah keberanian.
   },
 
   // ============================================================
+  // SPEECH SECTION - 5 BILINGUAL ARTICLES
+  // ============================================================
+
+  // SPEECH ARTICLE 1
+  {
+    id: 'speech-understanding-speech-development',
+    title: {
+      en: 'Understanding Speech Development in Young Children',
+      ms: 'Memahami Perkembangan Pertuturan Kanak-kanak'
+    },
+    summary: {
+      en: 'Learn what typical speech milestones look like and when some children may develop differently.',
+      ms: 'Ketahui bagaimana pencapaian pertuturan biasa dan bila sesetengah kanak-kanak berkembang secara berbeza.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'speech',
+    disclaimer: {
+      en: "This content is for educational and supportive purposes only, not medical advice.",
+      ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan diagnosis atau nasihat perubatan."
+    },
+    readTimeMinutes: 3,
+    content: {
+      en: `## Every Child Has Their Own Timeline
+
+When it comes to speech, every child is unique. Some children start talking early and never stop. Others take their time, observing the world quietly before they share their voice.
+
+As parents, we naturally compare — but speech development isn't a race. It's a journey.
+
+---
+
+## What Parents Often Notice
+
+Some parents notice that their child:
+- Uses fewer words than other children their age
+- Prefers gestures or pointing over words
+- Has clear thoughts but struggles to express them
+- Understands everything but speaks very little
+
+These observations don't mean something is "wrong." They simply mean your child may benefit from extra support and patience.
+
+---
+
+## General Speech Milestones
+
+While every child is different, here are some general patterns:
+
+| Age | What You Might See |
+|-----|-------------------|
+| 12 months | First words like "mama" or "dada" |
+| 18 months | Around 10-20 words |
+| 2 years | Simple two-word phrases |
+| 3 years | Sentences and questions |
+
+Remember: These are averages, not rules.
+
+---
+
+## When Children Develop Differently
+
+Some children follow a different path:
+- **Late talkers** may catch up on their own
+- Some children have **speech sound differences** — they talk but are hard to understand
+- Others may have **language differences** — understanding or using words is challenging
+
+These differences are part of who they are, not a reflection of parenting.
+
+---
+
+## What You Can Do Today
+
+1. **Talk to your child constantly** — narrate daily activities
+2. **Read together** — even if they don't respond yet
+3. **Pause and wait** — give them time to respond
+4. **Celebrate all communication** — gestures, sounds, and attempts count
+
+---
+
+## A Gentle Reminder
+
+Your child's voice will come. It may sound different from what you expected, but it will be theirs — and it will be beautiful.
+
+---
+
+> *"Speech is just one way to communicate. Connection comes first."*
+`,
+      ms: `## Setiap Kanak-kanak Ada Garis Masa Sendiri
+
+Dalam hal pertuturan, setiap anak adalah unik. Ada yang mula bercakap awal dan tak pernah berhenti. Ada yang mengambil masa, memerhati dunia dengan senyap sebelum berkongsi suara mereka.
+
+Sebagai ibu bapa, kita memang suka membanding — tapi perkembangan pertuturan bukan satu perlumbaan. Ia adalah satu perjalanan.
+
+---
+
+## Apa yang Ibu Bapa Biasa Perhatikan
+
+Sesetengah ibu bapa perhatikan anak mereka:
+- Menggunakan kurang perkataan berbanding kanak-kanak sebaya
+- Lebih suka menggunakan isyarat atau menunding daripada berkata-kata
+- Ada fikiran yang jelas tapi susah nak luahkan
+- Faham semua tapi sangat sedikit bercakap
+
+Pemerhatian ini bukan bermaksud ada yang "salah." Ia hanya bermakna anak anda mungkin perlukan sokongan dan kesabaran tambahan.
+
+---
+
+## Pencapaian Pertuturan Umum
+
+Walaupun setiap anak berbeza, ini adalah corak umum:
+
+| Umur | Apa yang Mungkin Anda Lihat |
+|------|---------------------------|
+| 12 bulan | Perkataan pertama seperti "mama" atau "ayah" |
+| 18 bulan | Sekitar 10-20 perkataan |
+| 2 tahun | Frasa dua perkataan yang mudah |
+| 3 tahun | Ayat dan soalan |
+
+Ingat: Ini adalah purata, bukan peraturan.
+
+---
+
+## Bila Kanak-kanak Berkembang Secara Berbeza
+
+Sesetengah kanak-kanak mengikut laluan berbeza:
+- **Bercakap lambat** mungkin akan mengejar kemudian
+- Ada yang mempunyai **perbezaan bunyi pertuturan** — mereka bercakap tapi susah difahami
+- Ada yang mempunyai **perbezaan bahasa** — memahami atau menggunakan perkataan adalah mencabar
+
+Perbezaan ini adalah sebahagian daripada siapa mereka, bukan cerminan keibubapaan.
+
+---
+
+## Apa yang Boleh Anda Buat Hari Ini
+
+1. **Bercakap dengan anak anda selalu** — ceritakan aktiviti harian
+2. **Baca bersama** — walaupun mereka belum membalas
+3. **Berhenti sebentar dan tunggu** — beri mereka masa untuk menjawab
+4. **Raikan semua komunikasi** — isyarat, bunyi, dan percubaan dikira
+
+---
+
+## Peringatan Lembut
+
+Suara anak anda akan datang. Ia mungkin berbunyi berbeza daripada apa yang anda jangkakan, tapi ia akan menjadi milik mereka — dan ia akan indah.
+
+---
+
+> *"Pertuturan hanyalah satu cara untuk berkomunikasi. Hubungan datang dahulu."*
+`
+    }
+  },
+
+  // SPEECH ARTICLE 2
+  {
+    id: 'speech-daily-activities-build-language',
+    title: {
+      en: 'How Daily Activities Build Language Skills',
+      ms: 'Bagaimana Aktiviti Harian Membina Kemahiran Bahasa'
+    },
+    summary: {
+      en: 'Simple everyday moments that naturally encourage speech and communication.',
+      ms: 'Momen harian mudah yang secara semula jadi menggalakkan pertuturan dan komunikasi.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'speech',
+    disclaimer: {
+      en: "This content is for educational and supportive purposes only, not medical advice.",
+      ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan diagnosis atau nasihat perubatan."
+    },
+    readTimeMinutes: 3,
+    content: {
+      en: `## Language Learning Happens All Day
+
+You don't need flashcards or special programs to help your child's language grow. The most powerful speech therapy happens during ordinary moments — mealtime, bath time, and play.
+
+Every interaction is an opportunity.
+
+---
+
+## Mealtime Language
+
+The kitchen and dining table are rich learning environments:
+
+**What you can do:**
+- Name foods as you prepare them: "Apple. Red apple. We're cutting the apple."
+- Offer choices: "Do you want rice or noodles?"
+- Describe tastes and textures: "Crunchy! Hot! Yummy!"
+- Wait before giving seconds to encourage requests
+
+**Keep it natural** — don't turn meals into lessons. Just talk.
+
+---
+
+## Bath Time Words
+
+Water play is calming and language-rich:
+
+**Simple scripts:**
+- "Water on! Water off!"
+- "Splash, splash!"
+- "Wash your tummy. Wash your feet."
+- "The duck is swimming!"
+
+**Add songs** — "Row, Row, Row Your Boat" or simple rhymes work wonderfully.
+
+---
+
+## Getting Dressed
+
+This daily routine teaches body parts and clothing words:
+
+**Try this:**
+- "Arm in. Other arm in. Pull!"
+- "Red shirt or blue shirt today?"
+- "Shoes on. Let's go!"
+
+**Use the same phrases daily** — repetition builds understanding.
+
+---
+
+## Going for Walks
+
+The outside world is a vocabulary goldmine:
+
+**Point and name:**
+- "Look! A bird. The bird is flying."
+- "Big truck! Loud!"
+- "Tree. Leaves. Green leaves."
+
+**Follow their interest** — if they stop to look at something, talk about it.
+
+---
+
+## The Power of Narration
+
+Simply describing what you're doing helps your child connect words to actions:
+
+- "I'm opening the door."
+- "Now we're going upstairs."
+- "I'm pouring water into your cup."
+
+This is called **parallel talk** — and it's one of the simplest ways to build language.
+
+---
+
+## Remember
+
+You are your child's first and best language teacher. You don't need special training. You just need to keep talking, keep connecting, and keep believing in their progress.
+
+---
+
+> *"Language isn't taught in lessons. It's caught in moments."*
+`,
+      ms: `## Pembelajaran Bahasa Berlaku Sepanjang Hari
+
+Anda tidak perlukan kad imbasan atau program khas untuk membantu perkembangan bahasa anak anda. Terapi pertuturan paling berkesan berlaku semasa momen biasa — waktu makan, mandi, dan bermain.
+
+Setiap interaksi adalah peluang.
+
+---
+
+## Bahasa Waktu Makan
+
+Dapur dan meja makan adalah persekitaran pembelajaran yang kaya:
+
+**Apa yang boleh anda buat:**
+- Namakan makanan semasa menyediakan: "Epal. Epal merah. Kita potong epal."
+- Tawarkan pilihan: "Nak nasi atau mee?"
+- Terangkan rasa dan tekstur: "Rangup! Panas! Sedap!"
+- Tunggu sebelum bagi tambahan untuk galakkan permintaan
+
+**Biarkan ia natural** — jangan jadikan makan sebagai sesi belajar. Cuma bercakap.
+
+---
+
+## Perkataan Waktu Mandi
+
+Main air menenangkan dan kaya dengan bahasa:
+
+**Skrip mudah:**
+- "Air buka! Air tutup!"
+- "Splash, splash!"
+- "Basuh perut. Basuh kaki."
+- "Itik tengah berenang!"
+
+**Tambah lagu** — "Row, Row, Row Your Boat" atau pantun mudah sangat berkesan.
+
+---
+
+## Berpakaian
+
+Rutin harian ini mengajar nama anggota badan dan pakaian:
+
+**Cuba ini:**
+- "Tangan masuk. Tangan lagi satu. Tarik!"
+- "Baju merah atau baju biru hari ini?"
+- "Kasut pakai. Jom pergi!"
+
+**Guna frasa sama setiap hari** — pengulangan membina kefahaman.
+
+---
+
+## Berjalan-jalan
+
+Dunia luar adalah khazanah perbendaharaan kata:
+
+**Tunjuk dan namakan:**
+- "Tengok! Burung. Burung tengah terbang."
+- "Lori besar! Bising!"
+- "Pokok. Daun. Daun hijau."
+
+**Ikut minat mereka** — kalau mereka berhenti tengok sesuatu, ceritakan tentangnya.
+
+---
+
+## Kuasa Penceritaan
+
+Hanya menerangkan apa yang anda buat membantu anak anda menghubungkan perkataan dengan tindakan:
+
+- "Mama buka pintu."
+- "Sekarang kita naik tangga."
+- "Mama tuang air dalam cawan awak."
+
+Ini dipanggil **cakap selari** — dan ia adalah salah satu cara paling mudah untuk membina bahasa.
+
+---
+
+## Ingat
+
+Anda adalah guru bahasa pertama dan terbaik untuk anak anda. Anda tidak perlu latihan khas. Anda hanya perlu terus bercakap, terus berhubung, dan terus percaya pada kemajuan mereka.
+
+---
+
+> *"Bahasa bukan diajar dalam pelajaran. Ia ditangkap dalam momen."*
+`
+    }
+  },
+
+  // SPEECH ARTICLE 3
+  {
+    id: 'speech-gestures-before-words',
+    title: {
+      en: 'Gestures Come Before Words',
+      ms: 'Isyarat Datang Sebelum Perkataan'
+    },
+    summary: {
+      en: 'Understanding why pointing, waving, and showing are important communication steps.',
+      ms: 'Memahami mengapa menunding, melambai, dan menunjukkan adalah langkah komunikasi yang penting.'
+    },
+    level: 'beginner',
+    educationLevel: 'awareness',
+    moduleId: 'speech',
+    disclaimer: {
+      en: "This content is for educational and supportive purposes only, not medical advice.",
+      ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan diagnosis atau nasihat perubatan."
+    },
+    readTimeMinutes: 2,
+    content: {
+      en: `## Communication Starts Before Speech
+
+Long before children say their first word, they're already communicating. Crying, reaching, pointing, waving — these are all forms of language.
+
+If your child uses gestures instead of words, they're not "behind." They're building the foundation for speech.
+
+---
+
+## Why Gestures Matter
+
+Gestures are the bridge between silence and speech:
+
+- **Pointing** shows they understand that things have names
+- **Waving** shows they understand social interaction
+- **Reaching** shows they can express wants
+- **Shaking head** shows they understand yes/no concepts
+
+Each gesture is a communication success.
+
+---
+
+## Common Pre-Speech Gestures
+
+Watch for these positive signs:
+
+| Gesture | What It Means |
+|---------|--------------|
+| Pointing at objects | "I want that" or "Look at that" |
+| Raising arms | "Pick me up" |
+| Waving bye-bye | Understanding social routines |
+| Clapping | Expressing joy |
+| Giving objects | Sharing attention with you |
+
+---
+
+## How to Encourage Gestures
+
+**Model gestures yourself:**
+- Wave when you say goodbye
+- Point to things as you name them
+- Clap when celebrating
+
+**Add words to their gestures:**
+- When they point to a ball, say: "Ball! You want the ball!"
+- When they reach up, say: "Up! You want up!"
+
+This teaches them that gestures can become words.
+
+---
+
+## Don't Rush the Transition
+
+Some parents worry that using gestures will delay speech. Research shows the opposite — **gestures support speech development**.
+
+When children feel understood through gestures, they feel safe to try words.
+
+---
+
+## Signs of Growing Communication
+
+Celebrate when your child:
+- Uses gestures to get your attention
+- Points to share experiences (not just to request)
+- Combines gestures with sounds
+- Looks at you while gesturing
+
+These show **intentional communication** — the heart of language.
+
+---
+
+## A Reassuring Truth
+
+Your child is communicating. Maybe not with words yet, but they're telling you what they need, what they see, and what they feel.
+
+Listen with more than your ears.
+
+---
+
+> *"Before words, there is reaching. Before sentences, there is pointing. It all counts."*
+`,
+      ms: `## Komunikasi Bermula Sebelum Pertuturan
+
+Lama sebelum kanak-kanak mengucapkan perkataan pertama, mereka sudah berkomunikasi. Menangis, meraih, menunding, melambai — semua ini adalah bentuk bahasa.
+
+Jika anak anda menggunakan isyarat berbanding perkataan, mereka bukan "ketinggalan." Mereka sedang membina asas untuk pertuturan.
+
+---
+
+## Mengapa Isyarat Penting
+
+Isyarat adalah jambatan antara senyap dan pertuturan:
+
+- **Menunding** menunjukkan mereka faham bahawa benda ada nama
+- **Melambai** menunjukkan mereka faham interaksi sosial
+- **Meraih** menunjukkan mereka boleh luahkan kehendak
+- **Geleng kepala** menunjukkan mereka faham konsep ya/tidak
+
+Setiap isyarat adalah kejayaan komunikasi.
+
+---
+
+## Isyarat Pra-Pertuturan Biasa
+
+Perhatikan tanda-tanda positif ini:
+
+| Isyarat | Maksudnya |
+|---------|----------|
+| Menunding objek | "Saya nak itu" atau "Tengok tu" |
+| Angkat tangan | "Dukung saya" |
+| Lambaikan tangan | Memahami rutin sosial |
+| Tepuk tangan | Meluahkan kegembiraan |
+| Beri objek | Berkongsi perhatian dengan anda |
+
+---
+
+## Cara Galakkan Isyarat
+
+**Tunjukkan isyarat sendiri:**
+- Lambai bila ucap selamat tinggal
+- Tunding ke benda bila namakan mereka
+- Tepuk tangan bila meraikan
+
+**Tambah perkataan pada isyarat mereka:**
+- Bila mereka tunding ke bola, kata: "Bola! Nak bola!"
+- Bila mereka raih ke atas, kata: "Dukung! Nak dukung!"
+
+Ini mengajar mereka bahawa isyarat boleh jadi perkataan.
+
+---
+
+## Jangan Tergesa-gesa Peralihan
+
+Sesetengah ibu bapa risau menggunakan isyarat akan melambatkan pertuturan. Kajian menunjukkan sebaliknya — **isyarat menyokong perkembangan pertuturan**.
+
+Bila kanak-kanak rasa difahami melalui isyarat, mereka rasa selamat untuk cuba perkataan.
+
+---
+
+## Tanda-tanda Komunikasi Berkembang
+
+Raikan bila anak anda:
+- Guna isyarat untuk dapatkan perhatian anda
+- Tunding untuk berkongsi pengalaman (bukan hanya untuk minta)
+- Gabungkan isyarat dengan bunyi
+- Pandang anda semasa berisyarat
+
+Ini menunjukkan **komunikasi sengaja** — jantung bahasa.
+
+---
+
+## Kebenaran yang Menenangkan
+
+Anak anda sedang berkomunikasi. Mungkin bukan dengan perkataan lagi, tapi mereka memberitahu anda apa yang mereka perlu, apa yang mereka lihat, dan apa yang mereka rasa.
+
+Dengarlah dengan lebih daripada telinga anda.
+
+---
+
+> *"Sebelum perkataan, ada meraih. Sebelum ayat, ada menunding. Semuanya dikira."*
+`
+    }
+  },
+
+  // SPEECH ARTICLE 4
+  {
+    id: 'speech-screen-time-and-language',
+    title: {
+      en: 'Screen Time and Language Development',
+      ms: 'Masa Skrin dan Perkembangan Bahasa'
+    },
+    summary: {
+      en: 'A balanced look at how screens affect speech and how to use them wisely.',
+      ms: 'Pandangan seimbang tentang bagaimana skrin mempengaruhi pertuturan dan cara menggunakannya dengan bijak.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'speech',
+    disclaimer: {
+      en: "This content is for educational and supportive purposes only, not medical advice.",
+      ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan diagnosis atau nasihat perubatan."
+    },
+    readTimeMinutes: 3,
+    content: {
+      en: `## The Screen Question Every Parent Asks
+
+"Is screen time hurting my child's speech?"
+
+It's a question filled with worry — and often guilt. Let's look at this with balance, not judgment.
+
+---
+
+## What Research Tells Us
+
+Studies suggest that **how** screens are used matters more than **how much**:
+
+**Passive watching** (child watches alone, no interaction):
+- Less opportunity for back-and-forth conversation
+- May reduce time spent in real-world interaction
+
+**Active co-viewing** (watching together, talking about it):
+- Can support vocabulary learning
+- Creates connection and shared experiences
+
+---
+
+## The Real Issue: Replacement
+
+Screens don't directly cause speech delays. But they can replace:
+- Conversations with caregivers
+- Interactive play
+- Real-world exploration
+- The "serve and return" exchanges that build language
+
+It's not about the screen itself — it's about what's not happening while the screen is on.
+
+---
+
+## Practical Tips for Parents
+
+**You don't need to eliminate screens.** But you can use them wisely:
+
+1. **Watch together when possible**
+   - Ask questions: "What do you think will happen?"
+   - Name things on screen: "Look, a red bus!"
+
+2. **Choose quality content**
+   - Slow-paced shows with clear speech
+   - Programs that pause for responses
+
+3. **Create screen-free moments**
+   - Meals
+   - Before bedtime
+   - During car rides (talk instead!)
+
+4. **Balance with real interaction**
+   - For every 10 minutes of screen, try 10 minutes of talking or playing
+
+---
+
+## Let Go of Guilt
+
+If your child has had a lot of screen time, you haven't failed them. You've survived. Parenting is hard, and screens are sometimes necessary.
+
+What matters now is moving forward with intention — not looking back with regret.
+
+---
+
+## Signs to Watch For
+
+Consider reducing screens if your child:
+- Prefers screens over human interaction
+- Gets very upset when screens are turned off
+- Repeats phrases from videos but doesn't use language meaningfully
+- Shows less interest in books or toys
+
+These are signals, not sentences. Adjustment is always possible.
+
+---
+
+## A Gentle Approach
+
+Start small:
+- One meal without screens
+- One walk with conversation
+- One bedtime story
+
+Every moment of real connection counts.
+
+---
+
+> *"Screens are tools. Connection is the goal."*
+`,
+      ms: `## Soalan Skrin yang Setiap Ibu Bapa Tanya
+
+"Adakah masa skrin merosakkan pertuturan anak saya?"
+
+Ia adalah soalan penuh dengan kerisauan — dan selalunya rasa bersalah. Mari kita lihat dengan seimbang, bukan menghakimi.
+
+---
+
+## Apa Kajian Beritahu Kita
+
+Kajian menunjukkan bahawa **cara** skrin digunakan lebih penting daripada **berapa banyak**:
+
+**Menonton pasif** (anak menonton sendirian, tiada interaksi):
+- Kurang peluang untuk perbualan dua hala
+- Mungkin mengurangkan masa interaksi dunia sebenar
+
+**Menonton aktif bersama** (menonton bersama, bercakap tentangnya):
+- Boleh menyokong pembelajaran perbendaharaan kata
+- Mencipta hubungan dan pengalaman bersama
+
+---
+
+## Isu Sebenar: Penggantian
+
+Skrin tidak menyebabkan kelewatan pertuturan secara langsung. Tapi ia boleh menggantikan:
+- Perbualan dengan penjaga
+- Main interaktif
+- Penerokaan dunia sebenar
+- Pertukaran "beri dan balas" yang membina bahasa
+
+Ia bukan tentang skrin itu sendiri — ia tentang apa yang tidak berlaku semasa skrin terbuka.
+
+---
+
+## Tips Praktikal untuk Ibu Bapa
+
+**Anda tidak perlu hapuskan skrin.** Tapi anda boleh gunakan dengan bijak:
+
+1. **Tonton bersama bila boleh**
+   - Tanya soalan: "Apa yang kamu fikir akan jadi?"
+   - Namakan benda di skrin: "Tengok, bas merah!"
+
+2. **Pilih kandungan berkualiti**
+   - Rancangan perlahan dengan pertuturan jelas
+   - Program yang berhenti untuk respons
+
+3. **Cipta momen tanpa skrin**
+   - Waktu makan
+   - Sebelum tidur
+   - Semasa dalam kereta (bercakap sahaja!)
+
+4. **Seimbangkan dengan interaksi sebenar**
+   - Untuk setiap 10 minit skrin, cuba 10 minit bercakap atau bermain
+
+---
+
+## Lepaskan Rasa Bersalah
+
+Jika anak anda banyak tengok skrin, anda tidak gagalkan mereka. Anda telah bertahan. Menjadi ibu bapa itu susah, dan skrin kadang-kadang perlu.
+
+Apa yang penting sekarang adalah bergerak ke hadapan dengan niat — bukan melihat ke belakang dengan penyesalan.
+
+---
+
+## Tanda-tanda untuk Diperhatikan
+
+Pertimbangkan untuk kurangkan skrin jika anak anda:
+- Lebih suka skrin daripada interaksi manusia
+- Sangat sedih bila skrin ditutup
+- Ulang frasa dari video tapi tidak guna bahasa dengan bermakna
+- Kurang berminat dengan buku atau mainan
+
+Ini adalah isyarat, bukan hukuman. Penyesuaian sentiasa boleh dilakukan.
+
+---
+
+## Pendekatan Lembut
+
+Mulakan kecil:
+- Satu kali makan tanpa skrin
+- Satu jalan-jalan dengan perbualan
+- Satu cerita sebelum tidur
+
+Setiap momen hubungan sebenar dikira.
+
+---
+
+> *"Skrin adalah alat. Hubungan adalah matlamat."*
+`
+    }
+  },
+
+  // SPEECH ARTICLE 5
+  {
+    id: 'speech-supporting-late-talkers',
+    title: {
+      en: 'Supporting Late Talkers at Home',
+      ms: 'Menyokong Anak Lambat Bercakap di Rumah'
+    },
+    summary: {
+      en: 'Practical strategies parents can use every day to encourage speech in late-talking children.',
+      ms: 'Strategi praktikal yang ibu bapa boleh gunakan setiap hari untuk menggalakkan pertuturan anak lambat bercakap.'
+    },
+    level: 'beginner',
+    educationLevel: 'daily-life',
+    moduleId: 'speech',
+    disclaimer: {
+      en: "This content is for educational and supportive purposes only, not medical advice.",
+      ms: "Kandungan ini adalah untuk tujuan pendidikan dan sokongan, bukan diagnosis atau nasihat perubatan."
+    },
+    readTimeMinutes: 3,
+    content: {
+      en: `## You Are Your Child's Best Support
+
+If your child is talking less than expected for their age, you might feel helpless. But here's the truth: **you have more power to help than you realize**.
+
+The strategies below are used by speech therapists — and you can do them at home, every day, for free.
+
+---
+
+## Strategy 1: Get Face-to-Face
+
+Children learn speech by watching faces. Get down to their eye level:
+- Sit on the floor during play
+- Kneel when talking to them
+- Let them see your mouth move
+
+This simple change increases attention and learning.
+
+---
+
+## Strategy 2: Follow Their Lead
+
+Instead of directing play, **follow their interest**:
+- If they pick up a car, talk about cars
+- If they stare at a fan, say "Fan! Round and round!"
+- Let them choose the activity
+
+Children talk more about things they care about.
+
+---
+
+## Strategy 3: Use Simple Language
+
+Match your language to just above their level:
+- If they use single words, use two-word phrases
+- If they're silent, use single words with lots of repetition
+
+**Example:**
+Instead of: "Do you want to go outside and play with the ball?"
+Try: "Ball? Play ball? Let's go!"
+
+---
+
+## Strategy 4: Pause and Wait
+
+After you speak, **wait 5-10 seconds** before saying more. This gives your child time to:
+- Process what you said
+- Formulate a response
+- Feel less pressure
+
+Silence is not awkward — it's an invitation.
+
+---
+
+## Strategy 5: Expand Their Words
+
+When your child says something, add one word:
+- Child: "Car"
+- You: "Blue car!" or "Car go!"
+
+This models the next step without correcting them.
+
+---
+
+## Strategy 6: Celebrate All Attempts
+
+Every sound, every gesture, every attempt matters. Respond with enthusiasm:
+- "Yes! You said 'ba'! Ball!"
+- "You're pointing! You want up!"
+
+Positive reactions encourage more trying.
+
+---
+
+## What to Avoid
+
+- **Don't say "say this"** — it creates pressure
+- **Don't correct pronunciation** — just model the right way
+- **Don't test them** — questions like "What's this?" can feel like exams
+
+---
+
+## Create Opportunities
+
+Set up situations where they need to communicate:
+- Put favorite toys in sight but out of reach
+- Offer choices: "Banana or apple?"
+- Pause during familiar songs for them to fill in
+
+These moments gently encourage speech.
+
+---
+
+## Remember
+
+You are not a therapist — but you are with your child more than anyone else. Your patience, your voice, and your belief in them matters more than any technique.
+
+---
+
+> *"Every word you speak to your child plants a seed. Some bloom quickly. Some take time. Keep planting."*
+`,
+      ms: `## Anda Adalah Sokongan Terbaik Anak Anda
+
+Jika anak anda bercakap kurang daripada yang dijangka untuk umur mereka, anda mungkin rasa tidak berdaya. Tapi ini kebenarannya: **anda ada lebih kuasa untuk membantu daripada yang anda sedar**.
+
+Strategi di bawah digunakan oleh ahli terapi pertuturan — dan anda boleh lakukan di rumah, setiap hari, secara percuma.
+
+---
+
+## Strategi 1: Berada di Paras Mata
+
+Kanak-kanak belajar pertuturan dengan melihat muka. Turun ke paras mata mereka:
+- Duduk di lantai semasa bermain
+- Berlutut bila bercakap dengan mereka
+- Biar mereka lihat mulut anda bergerak
+
+Perubahan mudah ini meningkatkan perhatian dan pembelajaran.
+
+---
+
+## Strategi 2: Ikut Minat Mereka
+
+Daripada mengarahkan permainan, **ikut minat mereka**:
+- Jika mereka ambil kereta, bercakap tentang kereta
+- Jika mereka tengok kipas, kata "Kipas! Pusing pusing!"
+- Biar mereka pilih aktiviti
+
+Kanak-kanak lebih banyak bercakap tentang benda yang mereka minat.
+
+---
+
+## Strategi 3: Gunakan Bahasa Mudah
+
+Padankan bahasa anda ke tahap sedikit lebih tinggi daripada mereka:
+- Jika mereka guna satu perkataan, guna frasa dua perkataan
+- Jika mereka senyap, guna satu perkataan dengan banyak pengulangan
+
+**Contoh:**
+Daripada: "Awak nak pergi luar main bola tak?"
+Cuba: "Bola? Main bola? Jom!"
+
+---
+
+## Strategi 4: Berhenti dan Tunggu
+
+Selepas anda bercakap, **tunggu 5-10 saat** sebelum cakap lagi. Ini beri anak anda masa untuk:
+- Proses apa yang anda kata
+- Bentuk respons
+- Rasa kurang tekanan
+
+Senyap bukan janggal — ia adalah undangan.
+
+---
+
+## Strategi 5: Kembangkan Perkataan Mereka
+
+Bila anak anda kata sesuatu, tambah satu perkataan:
+- Anak: "Kereta"
+- Anda: "Kereta biru!" atau "Kereta jalan!"
+
+Ini tunjuk langkah seterusnya tanpa betulkan mereka.
+
+---
+
+## Strategi 6: Raikan Semua Percubaan
+
+Setiap bunyi, setiap isyarat, setiap percubaan penting. Respons dengan semangat:
+- "Ya! Awak kata 'ba'! Bola!"
+- "Awak tunding! Nak naik!"
+
+Reaksi positif galakkan lebih banyak percubaan.
+
+---
+
+## Apa yang Perlu Dielak
+
+- **Jangan kata "cakap ni"** — ia cipta tekanan
+- **Jangan betulkan sebutan** — hanya tunjuk cara betul
+- **Jangan uji mereka** — soalan macam "Apa ni?" boleh rasa macam peperiksaan
+
+---
+
+## Cipta Peluang
+
+Wujudkan situasi di mana mereka perlu berkomunikasi:
+- Letak mainan kegemaran di tempat nampak tapi tak sampai
+- Tawar pilihan: "Pisang atau epal?"
+- Berhenti semasa lagu biasa untuk mereka isi
+
+Momen ini galakkan pertuturan dengan lembut.
+
+---
+
+## Ingat
+
+Anda bukan ahli terapi — tapi anda bersama anak anda lebih daripada sesiapa pun. Kesabaran anda, suara anda, dan kepercayaan anda pada mereka lebih penting daripada apa-apa teknik.
+
+---
+
+> *"Setiap perkataan yang anda ucap kepada anak menanam benih. Ada yang berbunga cepat. Ada yang ambil masa. Terus menanam."*
+`
+    }
+  },
+
+  // ============================================================
   // GENERAL ARTICLES (kept for backwards compatibility)
   // ============================================================
   {
