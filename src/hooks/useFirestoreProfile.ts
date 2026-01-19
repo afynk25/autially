@@ -27,7 +27,7 @@ export interface ChildProfile {
 export interface FirestoreProfile {
   parent: ParentProfile;
   child: ChildProfile;
-  subscription: 'free' | 'basic' | 'expert';
+  subscription: 'free' | 'basic' | 'expert' | 'expert_plus';
   subscriptionStartDate?: Timestamp | null;
   subscriptionEndDate?: Timestamp | null;
   dailyCredits: number;

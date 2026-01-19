@@ -12,7 +12,16 @@ import MimiAvatar from '@/components/MimiAvatar';
 import { cn } from '@/lib/utils';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
-const PLAN_DETAILS = {
+// Active subscription plans - 'basic' is deprecated but kept for existing subscribers
+const PLAN_DETAILS: Record<string, {
+  name: string;
+  nameBm: string;
+  price: string;
+  icon: typeof Crown;
+  credits: number;
+  color: string;
+  bgColor: string;
+}> = {
   basic: {
     name: 'Mimi Basic',
     nameBm: 'Mimi Asas',
@@ -54,7 +63,7 @@ const PaymentSuccess: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [manualChecking, setManualChecking] = useState(false);
-  const [selectedPlan, setSelectedPlan] = useState<'basic' | 'expert' | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<'basic' | 'expert' | 'expert_plus' | null>(null);
 
   // Use ref to prevent duplicate verification calls
   const verificationAttempted = useRef(false);
@@ -66,8 +75,8 @@ const PaymentSuccess: React.FC = () => {
   useEffect(() => {
     const storedPlan = localStorage.getItem('selectedPlan');
     
-    if (storedPlan === 'basic' || storedPlan === 'expert') {
-      setSelectedPlan(storedPlan as 'basic' | 'expert');
+    if (storedPlan === 'basic' || storedPlan === 'expert' || storedPlan === 'expert_plus') {
+      setSelectedPlan(storedPlan as 'basic' | 'expert' | 'expert_plus');
     }
   }, [searchParams]);
 
@@ -127,9 +136,10 @@ const PaymentSuccess: React.FC = () => {
       await reloadProfile();
       
       // Check if subscription is already active (callback processed it)
-      if (profile.subscription === 'basic' || profile.subscription === 'expert') {
-        console.log('[PaymentSuccess] Subscription already active:', profile.subscription);
-        setSelectedPlan(profile.subscription);
+      const currentSub = profile.subscription;
+      if (currentSub === 'basic' || currentSub === 'expert' || currentSub === 'expert_plus') {
+        console.log('[PaymentSuccess] Subscription already active:', currentSub);
+        setSelectedPlan(currentSub);
         setStatus('success');
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
@@ -198,8 +208,9 @@ const PaymentSuccess: React.FC = () => {
       await reloadProfile();
       
       // Check if now active
-      if (profile.subscription === 'basic' || profile.subscription === 'expert') {
-        setSelectedPlan(profile.subscription);
+      const currentSub = profile.subscription;
+      if (currentSub === 'basic' || currentSub === 'expert' || currentSub === 'expert_plus') {
+        setSelectedPlan(currentSub);
         setStatus('success');
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',

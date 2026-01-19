@@ -318,7 +318,7 @@ async function getFirebaseAccessToken(serviceAccount: {
 // Create pending payment record in Firestore
 async function createPendingPayment(
   userId: string,
-  plan: 'basic' | 'expert',
+  plan: 'expert' | 'expert_plus',
   billCode: string,
   serviceAccount: FirebaseServiceAccount
 ): Promise<boolean> {
@@ -397,17 +397,22 @@ serve(async (req) => {
     const body = await req.json();
     const { plan } = body;
 
-    if (plan !== 'basic' && plan !== 'expert') {
+    // Only 'expert' and 'expert_plus' plans available for new subscriptions
+    if (plan !== 'expert' && plan !== 'expert_plus') {
       return new Response(
-        JSON.stringify({ success: false, error: "Invalid plan" }),
+        JSON.stringify({ success: false, error: "Invalid plan. Only 'expert' and 'expert_plus' are available." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }
 
     // Get the static bill code for this plan
-    const billCode = plan === 'basic' 
-      ? Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE")
-      : Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+    // Note: 'expert_plus' requires TOYYIBPAY_EXPERT_PLUS_BILL_CODE to be configured
+    let billCode: string | undefined;
+    if (plan === 'expert') {
+      billCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+    } else if (plan === 'expert_plus') {
+      billCode = Deno.env.get("TOYYIBPAY_EXPERT_PLUS_BILL_CODE");
+    }
 
     if (!billCode) {
       console.error(`[GET-PAYMENT-URL] Bill code not configured for plan: ${plan}`);
