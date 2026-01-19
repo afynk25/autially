@@ -42,7 +42,8 @@ export interface FirestoreProfile {
 const SUBSCRIPTION_CREDITS = {
   free: 3,
   basic: 20,
-  expert: 999, // Unlimited
+  expert: 999,      // Unlimited
+  expert_plus: 999, // Unlimited
 };
 
 const defaultProfile: FirestoreProfile = {

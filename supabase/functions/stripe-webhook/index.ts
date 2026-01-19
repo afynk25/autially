@@ -16,6 +16,7 @@ interface FirebaseServiceAccount {
 const PLAN_CREDITS: Record<string, number> = {
   basic: 20,
   expert: 999,
+  expert_plus: 999,
 };
 
 // Get Firebase access token for Firestore operations

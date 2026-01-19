@@ -24,13 +24,15 @@ function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
 
 // Expected prices in cents for each plan
 const EXPECTED_PLAN_PRICES: Record<string, number> = {
-  basic: 1900, // RM19.00
-  expert: 3900, // RM39.00
+  basic: 1900,       // RM19.00
+  expert: 3900,      // RM39.00
+  expert_plus: 6900, // RM69.00
 };
 
 const PLAN_CREDITS: Record<string, number> = {
   basic: 20,
   expert: 999,
+  expert_plus: 999,
 };
 
 // Firebase types

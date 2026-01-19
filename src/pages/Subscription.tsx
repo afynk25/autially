@@ -55,7 +55,7 @@ interface PlanFeature {
 }
 
 interface Plan {
-  id: 'free' | 'basic' | 'expert';
+  id: 'free' | 'basic' | 'expert' | 'expert_plus';
   nameKey: string;
   descKey: string;
   helperKey: string;
@@ -95,7 +95,6 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     price: prices?.expert.formatted || 'RM39',
     priceNote: language === 'bm' ? '/bulan' : '/month',
     icon: Crown,
-    bestValue: true,
     popular: true,
     ctaKey: 'sub.unlockExpert',
     features: [
@@ -105,6 +104,25 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
       { key: 'sub.feature.therapyAligned', included: true },
       { key: 'sub.feature.cloudSync', included: true },
       { key: 'sub.feature.priority', included: true },
+    ],
+  },
+  {
+    id: 'expert_plus',
+    nameKey: 'sub.expertPlusName',
+    descKey: 'sub.expertPlusDesc',
+    helperKey: 'sub.expertPlusHelper',
+    price: prices?.expert_plus.formatted || 'RM69',
+    priceNote: language === 'bm' ? '/bulan' : '/month',
+    icon: Crown,
+    bestValue: true,
+    ctaKey: 'sub.unlockExpertPlus',
+    features: [
+      { key: 'sub.feature.expertPlusAll', included: true },
+      { key: 'sub.feature.imageUpload', included: true },
+      { key: 'sub.feature.videoUpload', included: true },
+      { key: 'sub.feature.situationAnalysis', included: true },
+      { key: 'sub.feature.structuredResponse', included: true },
+      { key: 'sub.feature.longerResponses', included: true },
     ],
   },
 ];
@@ -172,8 +190,8 @@ const Subscription: React.FC = () => {
     }
   };
 
-  // NOTE: 'basic' plan is DEPRECATED - only 'expert' is available for new subscriptions
-  const handleSubscribe = async (planId: 'expert') => {
+  // NOTE: 'basic' plan is DEPRECATED - only 'expert' and 'expert_plus' available for new subscriptions
+  const handleSubscribe = async (planId: 'expert' | 'expert_plus') => {
     if (!authUser) {
       toast({
         title: language === 'bm' ? 'Sila log masuk' : 'Please log in',
@@ -500,7 +518,7 @@ const Subscription: React.FC = () => {
                         "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
                         plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
                       )}
-                      onClick={() => handleSubscribe(plan.id as 'expert')}
+                      onClick={() => handleSubscribe(plan.id as 'expert' | 'expert_plus')}
                       disabled={isLoading || loadingPlan !== null}
                     >
                       {isLoading ? (

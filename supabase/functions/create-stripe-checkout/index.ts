@@ -294,8 +294,9 @@ function getIncomeMultiplier(countryCode: string): number {
 
 // BASE PRICES IN MYR (cents) - Source of truth
 const BASE_PRICES_MYR = {
-  basic: 1900,   // RM19
-  expert: 3900,  // RM39
+  basic: 1900,       // RM19
+  expert: 3900,      // RM39
+  expert_plus: 6900, // RM69
 };
 
 // EU countries that use EUR
@@ -526,7 +527,7 @@ serve(async (req) => {
     const body = await req.json();
     const { plan, currency, country, successUrl, cancelUrl } = body;
 
-    if (plan !== 'basic' && plan !== 'expert') {
+    if (plan !== 'basic' && plan !== 'expert' && plan !== 'expert_plus') {
       return new Response(
         JSON.stringify({ success: false, error: "Invalid plan" }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }

@@ -106,6 +106,10 @@ export const translations: Translations = {
   'sub.expertName': { bm: 'Mimi Expert', en: 'Mimi Expert' },
   'sub.expertDesc': { bm: 'Pandangan mendalam untuk ibu bapa', en: 'Deeper insights for parents' },
   'sub.expertHelper': { bm: 'Digunakan sebagai sokongan, bukan pengganti doktor atau terapis.', en: 'Used as support, not a replacement for doctors or therapists.' },
+  'sub.expertPlus': { bm: 'Pakar Plus', en: 'Expert Plus' },
+  'sub.expertPlusName': { bm: 'Mimi Expert Plus', en: 'Mimi Expert Plus' },
+  'sub.expertPlusDesc': { bm: 'Analisis visual & respons mendalam', en: 'Visual analysis & deeper responses' },
+  'sub.expertPlusHelper': { bm: 'Sokongan lengkap dengan muat naik gambar dan video.', en: 'Complete support with image and video uploads.' },
   'sub.perMonth': { bm: '/ bulan', en: '/ month' },
   'sub.current': { bm: 'Pelan Semasa', en: 'Current Plan' },
   'sub.upgrade': { bm: 'Naik Taraf', en: 'Upgrade' },
@@ -114,6 +118,7 @@ export const translations: Translations = {
   'sub.tryFree': { bm: 'Cuba Percuma', en: 'Try Free' },
   'sub.upgradeBasic': { bm: 'Naik Taraf ke Mimi Basic', en: 'Upgrade to Mimi Basic' },
   'sub.unlockExpert': { bm: 'Buka Akses Mimi Expert', en: 'Unlock Mimi Expert' },
+  'sub.unlockExpertPlus': { bm: 'Buka Akses Expert Plus', en: 'Unlock Expert Plus' },
   // Free plan features
   'sub.feature.credits3': { bm: '3 kredit AI sehari', en: '3 AI credits per day' },
   'sub.feature.basicTips': { bm: 'Tips tingkah laku & pendidikan asas', en: 'Basic behaviour & education tips' },
@@ -133,6 +138,13 @@ export const translations: Translations = {
   'sub.feature.therapyAligned': { bm: 'Cadangan sejajar terapi', en: 'Therapy-aligned suggestions' },
   'sub.feature.cloudSync': { bm: 'Sejarah penuh & sinkronisasi awan', en: 'Full history & cloud sync' },
   'sub.feature.priority': { bm: 'Respons AI keutamaan', en: 'Priority AI responses' },
+  // Expert Plus plan features
+  'sub.feature.expertPlusAll': { bm: 'Semua ciri Mimi Expert', en: 'All Mimi Expert features' },
+  'sub.feature.imageUpload': { bm: 'Muat naik gambar situasi', en: 'Situation image upload' },
+  'sub.feature.videoUpload': { bm: 'Muat naik video pendek', en: 'Short video upload' },
+  'sub.feature.situationAnalysis': { bm: 'Analisis situasi mendalam', en: 'Situation-based analysis' },
+  'sub.feature.structuredResponse': { bm: 'Respons berstruktur lengkap', en: 'Complete structured responses' },
+  'sub.feature.longerResponses': { bm: 'Respons lebih panjang & empati', en: 'Longer & more empathetic responses' },
   // Safety disclaimer
   'sub.safety.title': { bm: 'Keselamatan Anak Adalah Keutamaan', en: 'Child Safety is Our Priority' },
   'sub.safety.desc': { bm: 'Mimi boleh membantu memberi panduan awal dan langkah segera. Untuk situasi seperti sawan, kecederaan serius, atau perubahan mendadak, sila dapatkan bantuan doktor atau hospital dengan segera.', en: 'Mimi can help provide early guidance and immediate steps. For situations like seizures, serious injuries, or sudden changes, please seek medical help immediately.' },
