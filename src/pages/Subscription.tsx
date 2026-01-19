@@ -68,13 +68,15 @@ interface Plan {
   ctaKey: string;
 }
 
+// NOTE: 'basic' plan is DEPRECATED - no longer shown to new users
+// Existing basic users are still supported in backend functions
 const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
   {
     id: 'free',
     nameKey: 'sub.freeName',
     descKey: 'sub.freeDesc',
     helperKey: 'sub.freeHelper',
-    price: prices?.basic.currencySymbol ? `${prices.basic.currencySymbol}0` : 'RM0',
+    price: prices?.expert.currencySymbol ? `${prices.expert.currencySymbol}0` : 'RM0',
     icon: Sparkles,
     ctaKey: 'sub.tryFree',
     features: [
@@ -86,24 +88,6 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     ],
   },
   {
-    id: 'basic',
-    nameKey: 'sub.basicName',
-    descKey: 'sub.basicDesc',
-    helperKey: 'sub.basicHelper',
-    price: prices?.basic.formatted || 'RM19',
-    priceNote: language === 'bm' ? '/bulan' : '/month',
-    icon: Zap,
-    popular: true,
-    ctaKey: 'sub.upgradeBasic',
-    features: [
-      { key: 'sub.feature.credits20', included: true },
-      { key: 'sub.feature.dailyGuidance', included: true },
-      { key: 'sub.feature.weeklySummary', included: true },
-      { key: 'sub.feature.bilingualAI', included: true },
-      { key: 'sub.feature.safeDiscussion', included: true },
-    ],
-  },
-  {
     id: 'expert',
     nameKey: 'sub.expertName',
     descKey: 'sub.expertDesc',
@@ -112,6 +96,7 @@ const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
     priceNote: language === 'bm' ? '/bulan' : '/month',
     icon: Crown,
     bestValue: true,
+    popular: true,
     ctaKey: 'sub.unlockExpert',
     features: [
       { key: 'sub.feature.chatUnlimited', included: true },
@@ -187,7 +172,8 @@ const Subscription: React.FC = () => {
     }
   };
 
-  const handleSubscribe = async (planId: 'basic' | 'expert') => {
+  // NOTE: 'basic' plan is DEPRECATED - only 'expert' is available for new subscriptions
+  const handleSubscribe = async (planId: 'expert') => {
     if (!authUser) {
       toast({
         title: language === 'bm' ? 'Sila log masuk' : 'Please log in',
@@ -514,7 +500,7 @@ const Subscription: React.FC = () => {
                         "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
                         plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
                       )}
-                      onClick={() => handleSubscribe(plan.id as 'basic' | 'expert')}
+                      onClick={() => handleSubscribe(plan.id as 'expert')}
                       disabled={isLoading || loadingPlan !== null}
                     >
                       {isLoading ? (

@@ -12,8 +12,9 @@ import {
 // BASE PRICES IN MYR (cents) - This is the source of truth
 // All other currencies are converted FROM these values
 // PPP adjustments are applied BEFORE currency conversion
+// NOTE: 'basic' is DEPRECATED but kept for existing subscribers
 export const BASE_PRICES_MYR = {
-  basic: 1900,   // RM19
+  basic: 1900,   // RM19 - DEPRECATED: kept for existing users only
   expert: 3900,  // RM39
 };
 
