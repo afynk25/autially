@@ -1,15 +1,16 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2, Phone, Building2, ShieldAlert } from 'lucide-react';
+import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2, Phone, Building2, ShieldAlert, Image, Video } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import MimiAvatar from '@/components/MimiAvatar';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
+import UpgradeToExpertPlusModal from '@/components/UpgradeToExpertPlusModal';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
-import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel } from '@/lib/subscription';
+import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel, getPlanCapabilities } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
 
 // Emergency keywords that trigger safety banner
@@ -53,7 +54,49 @@ const Mimi: React.FC = () => {
   });
   
   const [inputValue, setInputValue] = useState('');
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeModalTrigger, setUpgradeModalTrigger] = useState<'image' | 'video' | 'analysis'>('analysis');
   const messagesEndRef = useRef<HTMLDivElement>(null);
+
+  // Get plan capabilities
+  const planCapabilities = useMemo(() => getPlanCapabilities(profile.subscription), [profile.subscription]);
+  const isExpertPlan = profile.subscription === 'expert';
+  const canUploadImage = planCapabilities.imageUpload;
+  const canUploadVideo = planCapabilities.videoUpload;
+
+  // Deep analysis keywords that trigger upgrade modal for Expert users
+  const DEEP_ANALYSIS_KEYWORDS = [
+    'analisis', 'analyze', 'analysis', 'mendalam', 'deep', 'detailed',
+    'kenapa', 'why does', 'sebab apa', 'punca', 'cause',
+    'diagnose', 'diagnosis', 'pattern', 'corak tingkah laku',
+    'assessment', 'penilaian', 'evaluate', 'nilai'
+  ];
+
+  // Check if message requests deep analysis
+  const requestsDeepAnalysis = (content: string): boolean => {
+    if (!isExpertPlan) return false;
+    const lowerContent = content.toLowerCase();
+    return DEEP_ANALYSIS_KEYWORDS.some(keyword => lowerContent.includes(keyword.toLowerCase()));
+  };
+
+  // Handle media upload attempt
+  const handleImageUpload = () => {
+    if (!canUploadImage) {
+      setUpgradeModalTrigger('image');
+      setShowUpgradeModal(true);
+      return;
+    }
+    // TODO: Implement actual image upload for Expert Plus
+  };
+
+  const handleVideoUpload = () => {
+    if (!canUploadVideo) {
+      setUpgradeModalTrigger('video');
+      setShowUpgradeModal(true);
+      return;
+    }
+    // TODO: Implement actual video upload for Expert Plus
+  };
 
   // Detect if any message contains emergency keywords
   const hasEmergencyKeyword = useMemo(() => {
@@ -69,6 +112,14 @@ const Mimi: React.FC = () => {
     if (!content.trim() || !hasCredits || isLoading) return;
 
     const userInput = content.trim();
+
+    // Check if Expert user is requesting deep analysis
+    if (requestsDeepAnalysis(userInput)) {
+      setUpgradeModalTrigger('analysis');
+      setShowUpgradeModal(true);
+      return;
+    }
+
     setInputValue('');
 
     // Add user message immediately
@@ -349,7 +400,37 @@ const Mimi: React.FC = () => {
 
       {/* Input */}
       <div className="sticky bottom-16 px-4 pb-4 pt-2 glass border-t border-border/50">
-        <div className="flex gap-2">
+        <div className="flex gap-2 items-center">
+          {/* Media upload buttons */}
+          <div className="flex gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleImageUpload}
+              disabled={!hasCredits || isLoading}
+              className={cn(
+                "h-9 w-9",
+                !canUploadImage && "opacity-60"
+              )}
+              title={language === 'bm' ? 'Muat naik gambar' : 'Upload image'}
+            >
+              <Image className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleVideoUpload}
+              disabled={!hasCredits || isLoading}
+              className={cn(
+                "h-9 w-9",
+                !canUploadVideo && "opacity-60"
+              )}
+              title={language === 'bm' ? 'Muat naik video' : 'Upload video'}
+            >
+              <Video className="w-4 h-4" />
+            </Button>
+          </div>
+
           <Input
             value={inputValue}
             onChange={(e) => setInputValue(e.target.value)}
@@ -373,6 +454,13 @@ const Mimi: React.FC = () => {
           </Button>
         </div>
       </div>
+
+      {/* Upgrade Modal */}
+      <UpgradeToExpertPlusModal
+        open={showUpgradeModal}
+        onOpenChange={setShowUpgradeModal}
+        triggerType={upgradeModalTrigger}
+      />
     </div>
   );
 };
