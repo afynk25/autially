@@ -6,17 +6,22 @@ const corsHeaders = {
 };
 
 // Static bill codes mapped to plans
-function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
+// NOTE: 'basic' is deprecated but kept for existing subscribers
+function getStaticBillMapping(): Record<string, 'basic' | 'expert' | 'expert_plus'> {
   const basicBillCode = Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE");
   const expertBillCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+  const expertPlusBillCode = Deno.env.get("TOYYIBPAY_EXPERT_PLUS_BILL_CODE");
   
-  const mapping: Record<string, 'basic' | 'expert'> = {};
+  const mapping: Record<string, 'basic' | 'expert' | 'expert_plus'> = {};
   
   if (basicBillCode) {
     mapping[basicBillCode.toLowerCase()] = 'basic';
   }
   if (expertBillCode) {
     mapping[expertBillCode.toLowerCase()] = 'expert';
+  }
+  if (expertPlusBillCode) {
+    mapping[expertPlusBillCode.toLowerCase()] = 'expert_plus';
   }
   
   return mapping;
@@ -353,7 +358,7 @@ async function getPendingPayment(
   userId: string,
   projectId: string,
   accessToken: string
-): Promise<{ plan: 'basic' | 'expert'; billCode: string; status: string } | null> {
+): Promise<{ plan: 'basic' | 'expert' | 'expert_plus'; billCode: string; status: string } | null> {
   try {
     const firestoreUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents/pending_payments/${userId}`;
 
@@ -378,7 +383,7 @@ async function getPendingPayment(
     const doc = await response.json();
     const fields = doc.fields;
     
-    const plan = fields?.plan?.stringValue as 'basic' | 'expert';
+    const plan = fields?.plan?.stringValue as 'basic' | 'expert' | 'expert_plus';
     const billCode = fields?.billCode?.stringValue;
     const status = fields?.status?.stringValue || "pending";
     
@@ -432,7 +437,7 @@ async function markPaymentCompleted(
 // Update Firestore profile
 async function updateFirestoreProfile(
   userId: string, 
-  plan: 'basic' | 'expert',
+  plan: 'basic' | 'expert' | 'expert_plus',
   transactionId: string,
   projectId: string,
   accessToken: string
@@ -488,8 +493,8 @@ function validateBillCode(billCode: string): boolean {
   return typeof billCode === 'string' && BILL_CODE_REGEX.test(billCode);
 }
 
-function validatePlan(plan: string): plan is 'basic' | 'expert' {
-  return plan === 'basic' || plan === 'expert';
+function validatePlan(plan: string): plan is 'basic' | 'expert' | 'expert_plus' {
+  return plan === 'basic' || plan === 'expert' || plan === 'expert_plus';
 }
 
 serve(async (req) => {
@@ -550,8 +555,8 @@ serve(async (req) => {
     // STEP 1: Check for pending payment record (created by get-payment-url)
     const pendingPayment = await getPendingPayment(userId, projectId, accessToken);
     
-    let effectiveBillCode = billCode;
-    let determinedPlan: 'basic' | 'expert' | null = null;
+  let effectiveBillCode = billCode;
+  let determinedPlan: 'basic' | 'expert' | 'expert_plus' | null = null;
 
     if (pendingPayment) {
       console.log(`[VERIFY] Found pending payment: plan=${pendingPayment.plan}, billCode=${pendingPayment.billCode}, status=${pendingPayment.status}`);

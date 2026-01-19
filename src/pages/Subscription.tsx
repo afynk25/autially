@@ -55,7 +55,7 @@ interface PlanFeature {
 }
 
 interface Plan {
-  id: 'free' | 'basic' | 'expert' | 'expert_plus';
+  id: 'free' | 'expert' | 'expert_plus';
   nameKey: string;
   descKey: string;
   helperKey: string;
@@ -68,8 +68,8 @@ interface Plan {
   ctaKey: string;
 }
 
-// NOTE: 'basic' plan is DEPRECATED - no longer shown to new users
-// Existing basic users are still supported in backend functions
+// Only showing 'expert' and 'expert_plus' for new subscriptions
+// Free plan shown for comparison, 'basic' plan is DEPRECATED (existing subscribers only)
 const getPlans = (prices: PlanPrices | null, language: 'bm' | 'en'): Plan[] => [
   {
     id: 'free',

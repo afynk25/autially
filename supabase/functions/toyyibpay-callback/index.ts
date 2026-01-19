@@ -6,17 +6,22 @@ const corsHeaders = {
 };
 
 // Static bill codes mapped to plans - fetched from environment
-function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
+// NOTE: 'basic' is deprecated but kept for existing subscribers
+function getStaticBillMapping(): Record<string, 'basic' | 'expert' | 'expert_plus'> {
   const basicBillCode = Deno.env.get("TOYYIBPAY_BASIC_BILL_CODE");
   const expertBillCode = Deno.env.get("TOYYIBPAY_EXPERT_BILL_CODE");
+  const expertPlusBillCode = Deno.env.get("TOYYIBPAY_EXPERT_PLUS_BILL_CODE");
   
-  const mapping: Record<string, 'basic' | 'expert'> = {};
+  const mapping: Record<string, 'basic' | 'expert' | 'expert_plus'> = {};
   
   if (basicBillCode) {
     mapping[basicBillCode.toLowerCase()] = 'basic';
   }
   if (expertBillCode) {
     mapping[expertBillCode.toLowerCase()] = 'expert';
+  }
+  if (expertPlusBillCode) {
+    mapping[expertPlusBillCode.toLowerCase()] = 'expert_plus';
   }
   
   return mapping;
@@ -25,7 +30,8 @@ function getStaticBillMapping(): Record<string, 'basic' | 'expert'> {
 // Plan configuration
 const PLAN_CREDITS: Record<string, number> = {
   basic: 20,
-  expert: 999, // Unlimited
+  expert: 999,       // Unlimited
+  expert_plus: 999,  // Unlimited
 };
 
 // Get Firebase access token using service account
@@ -106,7 +112,7 @@ async function findPendingPaymentByBillCode(
   billCode: string,
   projectId: string,
   accessToken: string
-): Promise<{ userId: string; plan: 'basic' | 'expert' } | null> {
+): Promise<{ userId: string; plan: 'basic' | 'expert' | 'expert_plus' } | null> {
   try {
     // Query pending_payments collection for matching billCode
     const queryUrl = `https://firestore.googleapis.com/v1/projects/${projectId}/databases/(default)/documents:runQuery`;
@@ -150,9 +156,9 @@ async function findPendingPaymentByBillCode(
         
         if (status === "pending") {
           const userId = fields.userId?.stringValue;
-          const plan = fields.plan?.stringValue as 'basic' | 'expert';
+          const plan = fields.plan?.stringValue as 'basic' | 'expert' | 'expert_plus';
           
-          if (userId && (plan === 'basic' || plan === 'expert')) {
+          if (userId && (plan === 'basic' || plan === 'expert' || plan === 'expert_plus')) {
             console.log(`[CALLBACK] Found pending payment: userId=${userId}, plan=${plan}`);
             return { userId, plan };
           }
@@ -214,7 +220,7 @@ async function markPaymentCompleted(
 // Update Firestore profile with subscription
 async function updateFirestoreProfile(
   userId: string, 
-  plan: 'basic' | 'expert',
+  plan: 'basic' | 'expert' | 'expert_plus',
   transactionId: string,
   projectId: string,
   accessToken: string
