@@ -14,8 +14,9 @@ import {
 // PPP adjustments are applied BEFORE currency conversion
 // NOTE: 'basic' is DEPRECATED but kept for existing subscribers
 export const BASE_PRICES_MYR = {
-  basic: 1900,   // RM19 - DEPRECATED: kept for existing users only
-  expert: 3900,  // RM39
+  basic: 1900,       // RM19 - DEPRECATED: kept for existing users only
+  expert: 3900,      // RM39
+  expert_plus: 6900, // RM69
 };
 
 // Exchange rates cache (daily update)
@@ -179,7 +180,7 @@ export interface LocalizedPrice {
 
 // Get localized prices for a plan with PPP adjustment
 export async function getLocalizedPrice(
-  plan: 'basic' | 'expert',
+  plan: 'basic' | 'expert' | 'expert_plus',
   countryCode: string
 ): Promise<LocalizedPrice> {
   const config = getCountryConfig(countryCode);
@@ -226,19 +227,22 @@ export async function getLocalizedPrice(
 export interface PlanPrices {
   basic: LocalizedPrice;
   expert: LocalizedPrice;
+  expert_plus: LocalizedPrice;
   incomeTier: IncomeTier;
   incomeMultiplier: number;
 }
 
 export async function getAllPlanPrices(countryCode: string): Promise<PlanPrices> {
-  const [basic, expert] = await Promise.all([
+  const [basic, expert, expert_plus] = await Promise.all([
     getLocalizedPrice('basic', countryCode),
     getLocalizedPrice('expert', countryCode),
+    getLocalizedPrice('expert_plus', countryCode),
   ]);
 
   return { 
     basic, 
     expert,
+    expert_plus,
     incomeTier: basic.incomeTier,
     incomeMultiplier: basic.incomeMultiplier,
   };

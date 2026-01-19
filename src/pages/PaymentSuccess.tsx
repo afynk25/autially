@@ -31,6 +31,15 @@ const PLAN_DETAILS = {
     color: 'text-amber-500',
     bgColor: 'bg-amber-500/10',
   },
+  expert_plus: {
+    name: 'Mimi Expert Plus',
+    nameBm: 'Mimi Pakar Plus',
+    price: 'RM69',
+    icon: Crown,
+    credits: 999,
+    color: 'text-purple-500',
+    bgColor: 'bg-purple-500/10',
+  },
 };
 
 const PaymentSuccess: React.FC = () => {
