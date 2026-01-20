@@ -35,9 +35,10 @@ const SubscriptionReminder: React.FC<SubscriptionReminderProps> = ({ className }
   }
 
   const getPlanName = () => {
-    return profile.subscription === 'expert' 
-      ? (language === 'bm' ? 'Mimi Pakar' : 'Mimi Expert')
-      : (language === 'bm' ? 'Mimi Asas' : 'Mimi Basic');
+    if (profile.subscription === 'expert_plus') {
+      return language === 'bm' ? 'Mimi Expert Plus' : 'Mimi Expert Plus';
+    }
+    return language === 'bm' ? 'Mimi Expert' : 'Mimi Expert';
   };
 
   // Post-downgrade message (subscription just expired)
