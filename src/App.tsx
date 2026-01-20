@@ -39,6 +39,8 @@ import AnimalBreathing from "./pages/games/AnimalBreathing";
 import GentleTouchAnimal from "./pages/games/GentleTouchAnimal";
 import AnimalSoundMatch from "./pages/games/AnimalSoundMatch";
 import Auth from "./pages/Auth";
+import PrivacyPolicy from "./pages/PrivacyPolicy";
+import TermsOfService from "./pages/TermsOfService";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -76,6 +78,10 @@ const AppRoutes = () => {
             </AuthRoute>
           } 
         />
+        
+        {/* Public legal pages */}
+        <Route path="/privacy" element={<PrivacyPolicy />} />
+        <Route path="/terms" element={<TermsOfService />} />
         
         {/* Protected routes */}
         <Route path="/" element={

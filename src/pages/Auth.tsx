@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { Mail, Lock, User, Eye, EyeOff, ArrowLeft } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -327,6 +327,24 @@ const Auth: React.FC = () => {
               </p>
             </>
           )}
+
+          {/* Legal links */}
+          <div className="text-center text-xs text-muted-foreground mt-6 pt-4 border-t border-border">
+            <p className="mb-2">
+              {language === 'bm' 
+                ? 'Dengan meneruskan, anda bersetuju dengan' 
+                : 'By continuing, you agree to our'}
+            </p>
+            <div className="flex items-center justify-center gap-2">
+              <Link to="/terms" className="text-primary hover:underline">
+                {language === 'bm' ? 'Terma Perkhidmatan' : 'Terms of Service'}
+              </Link>
+              <span>&</span>
+              <Link to="/privacy" className="text-primary hover:underline">
+                {language === 'bm' ? 'Dasar Privasi' : 'Privacy Policy'}
+              </Link>
+            </div>
+          </div>
         </CardContent>
       </Card>
     </div>
