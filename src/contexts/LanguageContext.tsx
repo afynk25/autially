@@ -98,17 +98,14 @@ export const translations: Translations = {
   'sub.freeName': { bm: 'Kenal Mimi', en: 'Meet Mimi' },
   'sub.freeDesc': { bm: 'Untuk ibu bapa yang baru bermula', en: 'For first-time parents' },
   'sub.freeHelper': { bm: 'Sesuai untuk mula memahami keperluan anak anda.', en: 'Perfect to start understanding your child\'s needs.' },
-  'sub.basic': { bm: 'Asas', en: 'Basic' },
-  'sub.basicName': { bm: 'Mimi Basic', en: 'Mimi Basic' },
-  'sub.basicDesc': { bm: 'Panduan harian & sokongan rutin', en: 'Daily guidance & routine support' },
-  'sub.basicHelper': { bm: 'Sokongan harian yang seimbang dan mampu milik.', en: 'Balanced and affordable daily support.' },
+  // NOTE: 'basic' plan keys removed - plan is deprecated
   'sub.expert': { bm: 'Pakar', en: 'Expert' },
   'sub.expertName': { bm: 'Mimi Expert', en: 'Mimi Expert' },
   'sub.expertDesc': { bm: 'Pandangan mendalam untuk ibu bapa', en: 'Deeper insights for parents' },
   'sub.expertHelper': { bm: 'Digunakan sebagai sokongan, bukan pengganti doktor atau terapis.', en: 'Used as support, not a replacement for doctors or therapists.' },
   'sub.expertPlus': { bm: 'Pakar Plus', en: 'Expert Plus' },
   'sub.expertPlusName': { bm: 'Mimi Expert Plus', en: 'Mimi Expert Plus' },
-  'sub.expertPlusDesc': { bm: 'Analisis visual & respons mendalam', en: 'Visual analysis & deeper responses' },
+  'sub.expertPlusDesc': { bm: 'Analisis visual & sokongan lebih mendalam', en: 'Visual analysis & deeper support' },
   'sub.expertPlusHelper': { bm: 'Sokongan lengkap dengan muat naik gambar dan video.', en: 'Complete support with image and video uploads.' },
   'sub.perMonth': { bm: '/ bulan', en: '/ month' },
   'sub.current': { bm: 'Pelan Semasa', en: 'Current Plan' },
@@ -116,7 +113,7 @@ export const translations: Translations = {
   'sub.popular': { bm: 'PALING POPULAR', en: 'MOST POPULAR' },
   'sub.bestValue': { bm: 'NILAI TERBAIK', en: 'BEST VALUE' },
   'sub.tryFree': { bm: 'Cuba Percuma', en: 'Try Free' },
-  'sub.upgradeBasic': { bm: 'Naik Taraf ke Mimi Basic', en: 'Upgrade to Mimi Basic' },
+  // NOTE: 'sub.upgradeBasic' removed - plan is deprecated
   'sub.unlockExpert': { bm: 'Buka Akses Mimi Expert', en: 'Unlock Mimi Expert' },
   'sub.unlockExpertPlus': { bm: 'Buka Akses Expert Plus', en: 'Unlock Expert Plus' },
   // Free plan features
@@ -174,8 +171,8 @@ export const translations: Translations = {
   'testimonial.problem3': { bm: 'Burnout menjaga anak istimewa tanpa bantuan.', en: 'Burnout from caring for a special needs child alone.' },
   'testimonial.outcome3': { bm: 'Laporan mingguan bantu saya pantau kemajuan dan rasa lebih yakin dalam keputusan harian.', en: 'Weekly reports help me track progress and feel more confident in daily decisions.' },
   // Subscription tags
-  'testimonial.tag.basic': { bm: 'Naik taraf ke Mimi Basic', en: 'Upgraded to Mimi Basic' },
-  'testimonial.tag.expert': { bm: 'Guna Mimi Expert untuk laporan', en: 'Using Mimi Expert for reports' },
+  'testimonial.tag.expert': { bm: 'Menggunakan Mimi Expert', en: 'Using Mimi Expert' },
+  'testimonial.tag.expert_plus': { bm: 'Menggunakan Mimi Expert Plus', en: 'Using Mimi Expert Plus' },
   'testimonial.tag.ongoing': { bm: 'Melanggan untuk sokongan berterusan', en: 'Subscribed for ongoing support' },
   // Micro-metric
   'testimonial.metric': { bm: 'Ibu bapa melaporkan keyakinan lebih tinggi dalam keputusan harian.', en: 'Parents report higher confidence in daily decision-making.' },

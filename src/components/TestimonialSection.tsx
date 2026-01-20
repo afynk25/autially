@@ -1,7 +1,7 @@
 import React from 'react';
 import { Card, CardContent } from '@/components/ui/card';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { TrendingUp, Shield, CheckCircle2, Quote } from 'lucide-react';
+import { TrendingUp, Shield, Crown, Quote } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
 interface Testimonial {
@@ -9,7 +9,7 @@ interface Testimonial {
   personaKey: string;
   problemKey: string;
   outcomeKey: string;
-  subscriptionTag?: 'basic' | 'expert' | 'ongoing';
+  subscriptionTag?: 'expert' | 'expert_plus' | 'ongoing';
 }
 
 const testimonials: Testimonial[] = [
@@ -18,14 +18,14 @@ const testimonials: Testimonial[] = [
     personaKey: 'testimonial.persona1',
     problemKey: 'testimonial.problem1',
     outcomeKey: 'testimonial.outcome1',
-    subscriptionTag: 'basic',
+    subscriptionTag: 'expert',
   },
   {
     id: '2',
     personaKey: 'testimonial.persona2',
     problemKey: 'testimonial.problem2',
     outcomeKey: 'testimonial.outcome2',
-    subscriptionTag: 'expert',
+    subscriptionTag: 'expert_plus',
   },
   {
     id: '3',
@@ -37,14 +37,14 @@ const testimonials: Testimonial[] = [
 ];
 
 const subscriptionTagConfig = {
-  basic: {
-    icon: CheckCircle2,
-    labelKey: 'testimonial.tag.basic',
-    className: 'bg-primary/10 text-primary',
-  },
   expert: {
     icon: TrendingUp,
     labelKey: 'testimonial.tag.expert',
+    className: 'bg-primary/10 text-primary',
+  },
+  expert_plus: {
+    icon: Crown,
+    labelKey: 'testimonial.tag.expert_plus',
     className: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   },
   ongoing: {

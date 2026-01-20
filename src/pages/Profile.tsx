@@ -47,10 +47,10 @@ const Profile: React.FC = () => {
   const displayName = profile.parent.name || authUser?.displayName || '';
   const displayEmail = authUser?.email || profile.parent.email || '';
 
-  const subscriptionLabels = {
+  const subscriptionLabels: Record<string, { bm: string; en: string }> = {
     free: { bm: 'Percuma', en: 'Free' },
-    basic: { bm: 'Mimi Basic', en: 'Mimi Basic' },
     expert: { bm: 'Mimi Expert', en: 'Mimi Expert' },
+    expert_plus: { bm: 'Mimi Expert Plus', en: 'Mimi Expert Plus' },
   };
 
   const menuItems = [
