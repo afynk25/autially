@@ -41,6 +41,7 @@ import AnimalSoundMatch from "./pages/games/AnimalSoundMatch";
 import Auth from "./pages/Auth";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
+import Reminders from "./pages/Reminders";
 import NotFound from "./pages/NotFound";
 
 const queryClient = new QueryClient();
@@ -130,6 +131,11 @@ const AppRoutes = () => {
             <RequireChildGuard featureName="Weekly Report">
               <WeeklyReport />
             </RequireChildGuard>
+          </ProtectedRoute>
+        } />
+        <Route path="/reminders" element={
+          <ProtectedRoute>
+            <Reminders />
           </ProtectedRoute>
         } />
         <Route path="/games" element={

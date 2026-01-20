@@ -14,7 +14,63 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      reminders: {
+        Row: {
+          child_id: string | null
+          created_at: string
+          event_date: string
+          event_time: string
+          event_type: string
+          id: string
+          location: string | null
+          notes: string | null
+          reminder_1_day_sent: boolean
+          reminder_3_hours_sent: boolean
+          reminder_enabled: boolean
+          repeat_days: number[] | null
+          timezone: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          child_id?: string | null
+          created_at?: string
+          event_date: string
+          event_time: string
+          event_type: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          reminder_1_day_sent?: boolean
+          reminder_3_hours_sent?: boolean
+          reminder_enabled?: boolean
+          repeat_days?: number[] | null
+          timezone?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          child_id?: string | null
+          created_at?: string
+          event_date?: string
+          event_time?: string
+          event_type?: string
+          id?: string
+          location?: string | null
+          notes?: string | null
+          reminder_1_day_sent?: boolean
+          reminder_3_hours_sent?: boolean
+          reminder_enabled?: boolean
+          repeat_days?: number[] | null
+          timezone?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
