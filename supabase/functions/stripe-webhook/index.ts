@@ -13,10 +13,11 @@ interface FirebaseServiceAccount {
 }
 
 // Plan credits mapping
+// NOTE: 'basic' plan is DEPRECATED but kept for existing subscribers
 const PLAN_CREDITS: Record<string, number> = {
-  basic: 20,
-  expert: 999,
-  expert_plus: 999,
+  basic: 20,        // DEPRECATED: kept for legacy users only
+  expert: 999,      // Mimi Expert - unlimited credits
+  expert_plus: 999, // Mimi Expert Plus - unlimited credits
 };
 
 // Get Firebase access token for Firestore operations

@@ -293,8 +293,8 @@ function getIncomeMultiplier(countryCode: string): number {
 }
 
 // BASE PRICES IN MYR (cents) - Source of truth
+// NOTE: 'basic' is DEPRECATED - only 'expert' and 'expert_plus' available for new subscriptions
 const BASE_PRICES_MYR = {
-  basic: 1900,       // RM19
   expert: 3900,      // RM39
   expert_plus: 6900, // RM69
 };
@@ -527,9 +527,12 @@ serve(async (req) => {
     const body = await req.json();
     const { plan, currency, country, successUrl, cancelUrl } = body;
 
-    if (plan !== 'basic' && plan !== 'expert' && plan !== 'expert_plus') {
+    // Only 'expert' and 'expert_plus' plans are available for new subscriptions
+    // 'basic' plan is DEPRECATED and blocked from checkout
+    if (plan !== 'expert' && plan !== 'expert_plus') {
+      console.log(`[STRIPE-CHECKOUT] Rejected invalid/deprecated plan: ${plan}`);
       return new Response(
-        JSON.stringify({ success: false, error: "Invalid plan" }),
+        JSON.stringify({ success: false, error: "Invalid plan. Only Mimi Expert and Mimi Expert Plus are available." }),
         { status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" } }
       );
     }

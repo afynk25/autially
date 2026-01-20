@@ -575,10 +575,10 @@ serve(async (req) => {
           ? "Hari ini ibu ayah sudah berusaha sebaik mungkin. Itu sudah cukup hebat 💚\nMimi akan sedia membantu semula esok.\nJika ibu ayah mahukan sokongan tanpa had serta laporan refleksi mingguan, Mimi Expert boleh dipertimbangkan — tanpa paksaan, ikut keselesaan."
           : "You have done your best today. That is already amazing 💚\nMimi will be ready to help again tomorrow.\nIf you would like unlimited support and weekly reflection reports, Mimi Expert is available — no pressure, at your comfort.";
       } else {
-        // Gentle message for Free tier
+        // Gentle message for Free tier - recommend Mimi Expert (NOT Mimi Basic which is deprecated)
         noCreditsMessage = language === 'bm' 
-          ? "Mimi akan berehat dulu untuk hari ini. Terima kasih kerana berkongsi 💚\nJika ibu ayah perlukan sokongan yang lebih kerap dan praktikal, Mimi Basic boleh dipertimbangkan — ikut keselesaan."
-          : "Mimi will rest for today. Thank you for sharing 💚\nIf you need more frequent and practical support, Mimi Basic is available — at your comfort.";
+          ? "Mimi akan berehat dulu untuk hari ini. Terima kasih kerana berkongsi 💚\nJika ibu ayah perlukan sokongan yang lebih kerap dan tanpa had, Mimi Expert boleh dipertimbangkan — ikut keselesaan."
+          : "Mimi will rest for today. Thank you for sharing 💚\nIf you need more frequent and unlimited support, Mimi Expert is available — at your comfort.";
       }
       
       return new Response(JSON.stringify({ 
@@ -637,7 +637,7 @@ Response structure:
 
 If the question requires deeper guidance:
 - Acknowledge the importance of the concern
-- Suggest that Mimi Basic can offer more practical daily support
+- Suggest that Mimi Expert can offer unlimited daily support and weekly reports
 - Do this gently, without sales pressure
 
 Never mention exact credit numbers unless asked.
@@ -649,11 +649,11 @@ Never mention pricing unless relevant to helping the parent.`;
 - After your response, include this gentle closing message:
 
 "Mimi gembira dapat menemani sekejap hari ini 🌱
-Untuk sokongan harian yang lebih praktikal dan berterusan, Mimi Basic sedia membantu bila ibu ayah bersedia."
+Untuk sokongan tanpa had dan laporan mingguan, Mimi Expert sedia membantu bila ibu ayah bersedia."
 
 (Use English equivalent if user writes in English:
 "Mimi is happy to accompany you briefly today 🌱
-For more practical and continuous daily support, Mimi Basic is ready when you are.")`;
+For unlimited support and weekly reports, Mimi Expert is ready when you are.")`;
       }
     } else if (subscription === 'basic') {
       systemPrompt += `\n\nSubscription awareness: User is on MIMI BASIC plan (RM19/month) with a daily AI limit of 20 credits.
