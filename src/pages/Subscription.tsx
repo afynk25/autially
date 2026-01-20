@@ -382,160 +382,172 @@ const Subscription: React.FC = () => {
 
       {/* Plans */}
       {!isLoading && (
-        <div className="space-y-4">
-          {plans.map((plan, index) => {
-            const Icon = plan.icon;
-            const isCurrent = currentPlan === plan.id;
-            const isLoading = loadingPlan === plan.id;
-            const isHighlighted = plan.popular || plan.bestValue;
-            
-            return (
-              <Card
-                key={plan.id}
-                variant={isHighlighted ? 'mimi' : 'elevated'}
-                className={cn(
-                  "relative overflow-hidden animate-slide-up card-hover cursor-pointer",
-                  "transition-all duration-500 ease-out",
-                  "hover:shadow-elevated hover:-translate-y-1",
-                  isCurrent && "ring-2 ring-primary",
-                  isHighlighted && "scale-[1.02] hover:scale-[1.03]",
-                  plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30",
-                  plan.id === 'expert' && "bg-gradient-to-br from-amber-50/50 to-background dark:from-amber-900/10"
-                )}
-                style={{ animationDelay: `${index * 150}ms` }}
-              >
-                {/* Badge with pulse animation */}
-                {plan.popular && (
-                  <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
-                    {t('sub.popular')}
-                  </div>
-                )}
-                {plan.bestValue && (
-                  <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
-                    {t('sub.bestValue')}
-                  </div>
-                )}
-                
-                <CardHeader className="pb-3">
-                  <div className="flex items-center gap-3">
-                    <div className={cn(
-                      "w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-300",
-                      "group-hover:scale-110",
-                      plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
-                    )}>
-                      <Icon className={cn(
-                        "w-6 h-6 transition-transform duration-500",
-                        plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
-                      )} />
-                    </div>
-                    <div className="flex-1">
-                      <CardTitle className="text-lg transition-colors duration-300">{t(plan.nameKey)}</CardTitle>
-                      <CardDescription>{t(plan.descKey)}</CardDescription>
-                    </div>
-                    <div className="text-right">
-                      <span className={cn(
-                        "text-2xl font-bold transition-all duration-300",
-                        plan.bestValue ? "text-amber-600 dark:text-amber-400" : "text-foreground"
-                      )}>
-                        {plan.price}
-                      </span>
-                      {plan.priceNote ? (
-                        <span className="text-[10px] text-muted-foreground block">{plan.priceNote}</span>
-                      ) : (
-                        <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
-                      )}
-                      {/* Subtle "adjusted for you" note on paid plans for non-MY */}
-                      {plan.id !== 'free' && country !== 'MY' && prices?.incomeMultiplier && prices.incomeMultiplier < 1.0 && (
-                        <span className="text-[9px] text-primary/70 block mt-0.5">
-                          ✓ {language === 'bm' ? 'diselaraskan' : 'adjusted for you'}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </CardHeader>
-                
-                <CardContent className="pt-0">
-                  {/* Features with staggered animation */}
-                  <div className="space-y-2 mb-4">
-                    {plan.features.map(({ key, included }, featureIndex) => (
-                      <div 
-                        key={key} 
-                        className="flex items-center gap-2 animate-fade-in"
-                        style={{ animationDelay: `${(index * 150) + (featureIndex * 50)}ms` }}
-                      >
-                        <div className={cn(
-                          "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
-                          "transition-all duration-300",
-                          included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
-                        )}>
-                          {included ? (
-                            <Check className={cn(
-                              "w-3 h-3 transition-transform duration-300",
-                              plan.bestValue ? "text-amber-500" : "text-primary"
-                            )} />
-                          ) : (
-                            <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
-                          )}
-                        </div>
-                        <span className={cn(
-                          "text-sm transition-colors duration-300",
-                          included ? "text-foreground" : "text-muted-foreground line-through"
-                        )}>
-                          {t(key)}
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Helper text */}
-                  <p className="text-xs text-muted-foreground mb-4 italic animate-fade-in" 
-                     style={{ animationDelay: `${(index * 150) + 300}ms` }}>
-                    {t(plan.helperKey)}
-                  </p>
-                  
-                  {/* Action Button with hover effect */}
-                  {isCurrent ? (
-                    <Button
-                      variant="outline"
-                      className="w-full transition-all duration-300"
-                      disabled
-                    >
-                      {t('sub.current')}
-                    </Button>
-                  ) : plan.id === 'free' ? (
-                    <Button
-                      variant="secondary"
-                      className="w-full transition-all duration-300"
-                      disabled
-                    >
-                      {t('sub.tryFree')}
-                    </Button>
-                  ) : (
-                    <Button
-                      variant={plan.popular ? 'mimi' : 'default'}
-                      className={cn(
-                        "w-full gap-2 transition-all duration-300",
-                        "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
-                        plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
-                      )}
-                      onClick={() => handleSubscribe(plan.id as 'expert' | 'expert_plus')}
-                      disabled={isLoading || loadingPlan !== null}
-                    >
-                      {isLoading ? (
-                        <>
-                          <Loader2 className="w-4 h-4 animate-spin" />
-                          {language === 'bm' ? 'Memproses...' : 'Processing...'}
-                        </>
-                      ) : (
-                        t(plan.ctaKey)
-                      )}
-                    </Button>
+        <>
+          <div className="space-y-4">
+            {plans.map((plan, index) => {
+              const Icon = plan.icon;
+              const isCurrent = currentPlan === plan.id;
+              const isLoading = loadingPlan === plan.id;
+              const isHighlighted = plan.popular || plan.bestValue;
+              
+              return (
+                <Card
+                  key={plan.id}
+                  variant={isHighlighted ? 'mimi' : 'elevated'}
+                  className={cn(
+                    "relative overflow-hidden animate-slide-up card-hover cursor-pointer",
+                    "transition-all duration-500 ease-out",
+                    "hover:shadow-elevated hover:-translate-y-1",
+                    isCurrent && "ring-2 ring-primary",
+                    isHighlighted && "scale-[1.02] hover:scale-[1.03]",
+                    plan.id === 'free' && "bg-gradient-to-br from-background to-muted/30",
+                    plan.id === 'expert' && "bg-gradient-to-br from-amber-50/50 to-background dark:from-amber-900/10"
                   )}
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
+                  style={{ animationDelay: `${index * 150}ms` }}
+                >
+                  {/* Badge with pulse animation */}
+                  {plan.popular && (
+                    <div className="absolute top-0 right-0 bg-primary text-primary-foreground text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
+                      {t('sub.popular')}
+                    </div>
+                  )}
+                  {plan.bestValue && (
+                    <div className="absolute top-0 right-0 bg-amber-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-xl animate-pulse-gentle">
+                      {t('sub.bestValue')}
+                    </div>
+                  )}
+                  
+                  <CardHeader className="pb-3">
+                    <div className="flex items-center gap-3">
+                      <div className={cn(
+                        "w-12 h-12 rounded-xl flex items-center justify-center transition-transform duration-300",
+                        "group-hover:scale-110",
+                        plan.popular ? "bg-primary/20" : plan.bestValue ? "bg-amber-500/20" : "bg-muted"
+                      )}>
+                        <Icon className={cn(
+                          "w-6 h-6 transition-transform duration-500",
+                          plan.popular ? "text-primary" : plan.bestValue ? "text-amber-500" : "text-muted-foreground"
+                        )} />
+                      </div>
+                      <div className="flex-1">
+                        <CardTitle className="text-lg transition-colors duration-300">{t(plan.nameKey)}</CardTitle>
+                        <CardDescription>{t(plan.descKey)}</CardDescription>
+                      </div>
+                      <div className="text-right">
+                        <span className={cn(
+                          "text-2xl font-bold transition-all duration-300",
+                          plan.bestValue ? "text-amber-600 dark:text-amber-400" : "text-foreground"
+                        )}>
+                          {plan.price}
+                        </span>
+                        {plan.priceNote ? (
+                          <span className="text-[10px] text-muted-foreground block">{plan.priceNote}</span>
+                        ) : (
+                          <span className="text-xs text-muted-foreground block">{t('sub.perMonth')}</span>
+                        )}
+                        {/* Subtle "adjusted for you" note on paid plans for non-MY */}
+                        {plan.id !== 'free' && country !== 'MY' && prices?.incomeMultiplier && prices.incomeMultiplier < 1.0 && (
+                          <span className="text-[9px] text-primary/70 block mt-0.5">
+                            ✓ {language === 'bm' ? 'diselaraskan' : 'adjusted for you'}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </CardHeader>
+                  
+                  <CardContent className="pt-0">
+                    {/* Features with staggered animation */}
+                    <div className="space-y-2 mb-4">
+                      {plan.features.map(({ key, included }, featureIndex) => (
+                        <div 
+                          key={key} 
+                          className="flex items-center gap-2 animate-fade-in"
+                          style={{ animationDelay: `${(index * 150) + (featureIndex * 50)}ms` }}
+                        >
+                          <div className={cn(
+                            "w-5 h-5 rounded-full flex items-center justify-center flex-shrink-0",
+                            "transition-all duration-300",
+                            included ? (plan.bestValue ? "bg-amber-500/20" : "bg-primary/20") : "bg-muted"
+                          )}>
+                            {included ? (
+                              <Check className={cn(
+                                "w-3 h-3 transition-transform duration-300",
+                                plan.bestValue ? "text-amber-500" : "text-primary"
+                              )} />
+                            ) : (
+                              <span className="w-1.5 h-0.5 bg-muted-foreground rounded" />
+                            )}
+                          </div>
+                          <span className={cn(
+                            "text-sm transition-colors duration-300",
+                            included ? "text-foreground" : "text-muted-foreground line-through"
+                          )}>
+                            {t(key)}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+
+                    {/* Helper text */}
+                    <p className="text-xs text-muted-foreground mb-4 italic animate-fade-in" 
+                       style={{ animationDelay: `${(index * 150) + 300}ms` }}>
+                      {t(plan.helperKey)}
+                    </p>
+                    
+                    {/* Action Button with hover effect */}
+                    {isCurrent ? (
+                      <Button
+                        variant="outline"
+                        className="w-full transition-all duration-300"
+                        disabled
+                      >
+                        {t('sub.current')}
+                      </Button>
+                    ) : plan.id === 'free' ? (
+                      <Button
+                        variant="secondary"
+                        className="w-full transition-all duration-300"
+                        disabled
+                      >
+                        {t('sub.tryFree')}
+                      </Button>
+                    ) : (
+                      <Button
+                        variant={plan.popular ? 'mimi' : 'default'}
+                        className={cn(
+                          "w-full gap-2 transition-all duration-300",
+                          "hover:shadow-lg hover:scale-[1.02] active:scale-[0.98]",
+                          plan.bestValue && "bg-amber-500 hover:bg-amber-600 text-white"
+                        )}
+                        onClick={() => handleSubscribe(plan.id as 'expert' | 'expert_plus')}
+                        disabled={isLoading || loadingPlan !== null}
+                      >
+                        {isLoading ? (
+                          <>
+                            <Loader2 className="w-4 h-4 animate-spin" />
+                            {language === 'bm' ? 'Memproses...' : 'Processing...'}
+                          </>
+                        ) : (
+                          t(plan.ctaKey)
+                        )}
+                      </Button>
+                    )}
+                  </CardContent>
+                </Card>
+              );
+            })}
+          </div>
+
+          {/* Tax Disclaimer Note */}
+          <div className="mt-4 px-2 text-center animate-fade-in" style={{ animationDelay: '400ms' }}>
+            <p className="text-[11px] text-muted-foreground/80 leading-relaxed">
+              {language === 'bm' 
+                ? 'Harga yang ditunjukkan tidak termasuk cukai tempatan. VAT, GST, atau cukai jualan akan dikira secara automatik semasa pembayaran berdasarkan negara anda.'
+                : 'Prices shown exclude local taxes. Applicable VAT, GST, or sales tax will be calculated automatically at checkout based on your country.'
+              }
+            </p>
+          </div>
+        </>
       )}
 
       {/* Country Change Confirmation - Inline subtle feedback */}
@@ -621,7 +633,7 @@ const Subscription: React.FC = () => {
         </DialogContent>
       </Dialog>
 
-      {/* Footer note - Payment provider info */}
+      {/* Footer note - Payment provider info + Tax note */}
       <div className="text-center mt-6 px-4 space-y-2">
         <p className="text-xs text-muted-foreground">
           {countryConfig.paymentProvider === 'toyyibpay' ? (
@@ -634,14 +646,19 @@ const Subscription: React.FC = () => {
               : 'Secure payment via Stripe.'
           )}
         </p>
-        {countryConfig.paymentProvider === 'toyyibpay' && (
-          <p className="text-[10px] text-muted-foreground/70">
-            {language === 'bm' 
-              ? 'Caj transaksi FPX dikenakan oleh pihak bank, bukan AutiAlly.'
-              : 'FPX transaction fee is charged by the bank, not AutiAlly.'
-            }
-          </p>
-        )}
+        
+        {/* Gateway-specific tax/charge notes */}
+        <p className="text-[10px] text-muted-foreground/70">
+          {countryConfig.paymentProvider === 'toyyibpay' ? (
+            language === 'bm' 
+              ? 'Caj tambahan, jika ada, tertakluk kepada polisi bank atau penyedia pembayaran.'
+              : 'Additional charges, if any, are subject to bank or payment provider policies.'
+          ) : (
+            language === 'bm' 
+              ? 'Cukai tempatan (seperti VAT atau cukai jualan) mungkin dikenakan dan dikira secara automatik berdasarkan lokasi anda.'
+              : 'Local taxes (such as VAT or sales tax) may apply and are calculated automatically based on your location.'
+          )}
+        </p>
         
         {/* Quality reassurance line */}
         <p className="text-[10px] text-muted-foreground/60 mt-3 flex items-center justify-center gap-1">
