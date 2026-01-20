@@ -5,6 +5,13 @@ import { Button } from '@/components/ui/button';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import jsPDF from 'jspdf';
+import { 
+  addHeaderBranding, 
+  addDiagonalWatermark, 
+  addCornerWatermark, 
+  addBrandedFooter,
+  BRAND_COLORS 
+} from '@/lib/pdfBranding';
 
 interface MeltdownGuidePDFProps {
   className?: string;
@@ -295,11 +302,24 @@ const MeltdownGuidePDF: React.FC<MeltdownGuidePDFProps> = ({ className }) => {
         yPosition += 5;
       });
 
-      // Add footer to all pages
+      // Add branding to all pages
       const totalPages = doc.getNumberOfPages();
       for (let i = 1; i <= totalPages; i++) {
         doc.setPage(i);
-        addFooter();
+        
+        // Add diagonal watermark pattern (subtle but visible)
+        addDiagonalWatermark(doc);
+        
+        // Add corner badge watermark
+        addCornerWatermark(doc);
+        
+        // Add branded footer
+        addBrandedFooter(doc, {
+          pageNum: i,
+          totalPages,
+          language: pdfLanguage,
+          disclaimerText: content.disclaimer,
+        });
       }
 
       // Generate filename
