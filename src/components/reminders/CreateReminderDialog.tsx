@@ -32,6 +32,15 @@ const WEEKDAYS = [
   { value: 0, label: { bm: 'Ahad', en: 'Sun' } },
 ];
 
+// Smart time suggestions for routines
+const TIME_SUGGESTIONS = [
+  { time: '08:00', label: { bm: '🎒 Sekolah', en: '🎒 School' }, icon: 'school' },
+  { time: '12:00', label: { bm: '🍽️ Makan tengahari', en: '🍽️ Lunch' }, icon: 'meal' },
+  { time: '15:00', label: { bm: '💊 Terapi', en: '💊 Therapy' }, icon: 'therapy' },
+  { time: '18:00', label: { bm: '🛁 Mandi', en: '🛁 Bath' }, icon: 'bath' },
+  { time: '20:00', label: { bm: '🌙 Tidur', en: '🌙 Sleep' }, icon: 'sleep' },
+];
+
 // Validation schema
 const reminderSchema = z.object({
   title: z.string().trim().min(1, 'Title is required').max(100, 'Title too long'),
@@ -213,6 +222,36 @@ export const CreateReminderDialog: React.FC<CreateReminderDialogProps> = ({
                 className="pl-10"
               />
             </div>
+            
+            {/* Smart time suggestions for routines */}
+            {eventType === 'routine' && (
+              <div className="space-y-1.5">
+                <p className="text-xs text-muted-foreground">
+                  {language === 'bm' ? 'Cadangan masa:' : 'Quick suggestions:'}
+                </p>
+                <div className="flex flex-wrap gap-1.5">
+                  {TIME_SUGGESTIONS.map((suggestion) => (
+                    <Button
+                      key={suggestion.time}
+                      type="button"
+                      variant={time === suggestion.time ? "default" : "outline"}
+                      size="sm"
+                      className="text-xs h-7 px-2"
+                      onClick={() => {
+                        setTime(suggestion.time);
+                        if (!title) {
+                          const labelText = suggestion.label[language];
+                          // Extract just the text without emoji
+                          setTitle(labelText.replace(/^[^\w\s]+\s*/, ''));
+                        }
+                      }}
+                    >
+                      {suggestion.label[language]}
+                    </Button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
           {/* Repeat Days (for routines) */}
