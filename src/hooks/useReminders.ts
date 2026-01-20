@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { supabase } from '@/integrations/supabase/client';
 import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
+import { auth } from '@/lib/firebase';
+import { useLanguage } from '@/contexts/LanguageContext';
 
 export interface Reminder {
   id: string;
@@ -37,14 +38,31 @@ export interface CreateReminderInput {
 // Free plan limit
 const FREE_REMINDER_LIMIT = 3;
 
+// API base URL for reminders edge function
+const REMINDERS_API_URL = `${import.meta.env.VITE_SUPABASE_URL}/functions/v1/reminders-api`;
+
+// Helper to get Firebase ID token
+const getFirebaseIdToken = async (): Promise<string | null> => {
+  const currentUser = auth.currentUser;
+  if (!currentUser) return null;
+  
+  try {
+    return await currentUser.getIdToken();
+  } catch (error) {
+    console.error('Error getting Firebase ID token:', error);
+    return null;
+  }
+};
+
 export const useReminders = () => {
   const { user } = useAuth();
   const { toast } = useToast();
+  const { language } = useLanguage();
   const [reminders, setReminders] = useState<Reminder[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  // Fetch reminders
+  // Fetch reminders via backend API
   const fetchReminders = useCallback(async () => {
     if (!user) {
       setReminders([]);
@@ -54,15 +72,26 @@ export const useReminders = () => {
 
     try {
       setLoading(true);
-      const { data, error: fetchError } = await supabase
-        .from('reminders')
-        .select('*')
-        .eq('user_id', user.uid)
-        .order('event_date', { ascending: true })
-        .order('event_time', { ascending: true });
-
-      if (fetchError) throw fetchError;
+      const idToken = await getFirebaseIdToken();
       
+      if (!idToken) {
+        throw new Error('Not authenticated');
+      }
+
+      const response = await fetch(REMINDERS_API_URL, {
+        method: 'GET',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to fetch reminders');
+      }
+
+      const { data } = await response.json();
       setReminders((data || []) as Reminder[]);
       setError(null);
     } catch (err) {
@@ -73,43 +102,59 @@ export const useReminders = () => {
     }
   }, [user]);
 
-  // Create reminder
+  // Create reminder via backend API
   const createReminder = useCallback(async (input: CreateReminderInput): Promise<boolean> => {
     if (!user) return false;
 
     try {
-      const { error: insertError } = await supabase
-        .from('reminders')
-        .insert({
-          user_id: user.uid,
-          title: input.title.trim(),
-          event_type: input.event_type,
-          event_date: input.event_date,
-          event_time: input.event_time,
-          location: input.location?.trim() || null,
-          notes: input.notes?.trim() || null,
-          repeat_days: input.repeat_days || null,
-          child_id: input.child_id || null,
-          reminder_enabled: input.reminder_enabled ?? true,
-          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kuala_Lumpur',
-        });
+      const idToken = await getFirebaseIdToken();
+      
+      if (!idToken) {
+        throw new Error('Not authenticated');
+      }
 
-      if (insertError) throw insertError;
+      const response = await fetch(REMINDERS_API_URL, {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          ...input,
+          timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'Asia/Kuala_Lumpur',
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        
+        // Handle limit reached error
+        if (errorData.error === 'LIMIT_REACHED') {
+          toast({
+            title: language === 'bm' ? 'Had Dicapai' : 'Limit Reached',
+            description: language === 'bm' ? errorData.message : errorData.message_en,
+            variant: 'destructive',
+          });
+          return false;
+        }
+        
+        throw new Error(errorData.error || 'Failed to create reminder');
+      }
 
       await fetchReminders();
       return true;
     } catch (err) {
       console.error('Error creating reminder:', err);
       toast({
-        title: 'Error',
-        description: 'Failed to create reminder',
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal mencipta peringatan' : 'Failed to create reminder',
         variant: 'destructive',
       });
       return false;
     }
-  }, [user, fetchReminders, toast]);
+  }, [user, fetchReminders, toast, language]);
 
-  // Update reminder
+  // Update reminder via backend API
   const updateReminder = useCallback(async (
     id: string, 
     updates: Partial<CreateReminderInput>
@@ -117,70 +162,99 @@ export const useReminders = () => {
     if (!user) return false;
 
     try {
-      const { error: updateError } = await supabase
-        .from('reminders')
-        .update({
-          ...updates,
-          title: updates.title?.trim(),
-          location: updates.location?.trim() || null,
-          notes: updates.notes?.trim() || null,
-        })
-        .eq('id', id)
-        .eq('user_id', user.uid);
+      const idToken = await getFirebaseIdToken();
+      
+      if (!idToken) {
+        throw new Error('Not authenticated');
+      }
 
-      if (updateError) throw updateError;
+      const response = await fetch(`${REMINDERS_API_URL}/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(updates),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to update reminder');
+      }
 
       await fetchReminders();
       return true;
     } catch (err) {
       console.error('Error updating reminder:', err);
       toast({
-        title: 'Error',
-        description: 'Failed to update reminder',
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal mengemaskini peringatan' : 'Failed to update reminder',
         variant: 'destructive',
       });
       return false;
     }
-  }, [user, fetchReminders, toast]);
+  }, [user, fetchReminders, toast, language]);
 
-  // Delete reminder
+  // Delete reminder via backend API
   const deleteReminder = useCallback(async (id: string): Promise<boolean> => {
     if (!user) return false;
 
     try {
-      const { error: deleteError } = await supabase
-        .from('reminders')
-        .delete()
-        .eq('id', id)
-        .eq('user_id', user.uid);
+      const idToken = await getFirebaseIdToken();
+      
+      if (!idToken) {
+        throw new Error('Not authenticated');
+      }
 
-      if (deleteError) throw deleteError;
+      const response = await fetch(`${REMINDERS_API_URL}/${id}`, {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Failed to delete reminder');
+      }
 
       await fetchReminders();
       return true;
     } catch (err) {
       console.error('Error deleting reminder:', err);
       toast({
-        title: 'Error',
-        description: 'Failed to delete reminder',
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal memadam peringatan' : 'Failed to delete reminder',
         variant: 'destructive',
       });
       return false;
     }
-  }, [user, fetchReminders, toast]);
+  }, [user, fetchReminders, toast, language]);
 
-  // Toggle reminder enabled
+  // Toggle reminder enabled via backend API
   const toggleReminderEnabled = useCallback(async (id: string, enabled: boolean): Promise<boolean> => {
     if (!user) return false;
 
     try {
-      const { error: updateError } = await supabase
-        .from('reminders')
-        .update({ reminder_enabled: enabled })
-        .eq('id', id)
-        .eq('user_id', user.uid);
+      const idToken = await getFirebaseIdToken();
+      
+      if (!idToken) {
+        throw new Error('Not authenticated');
+      }
 
-      if (updateError) throw updateError;
+      const response = await fetch(`${REMINDERS_API_URL}/${id}`, {
+        method: 'PATCH',
+        headers: {
+          'Authorization': `Bearer ${idToken}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({ reminder_enabled: enabled }),
+      });
+
+      if (!response.ok) {
+        return false;
+      }
 
       await fetchReminders();
       return true;
