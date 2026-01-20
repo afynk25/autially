@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2, Crown } from 'lucide-react';
+import { MessageCircleHeart, ClipboardList, Calendar, Sparkles, Star, Sun, FileText, Moon, Eye, Gamepad2, Crown, Bell } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -11,6 +11,7 @@ import WelcomeOnboarding from '@/components/WelcomeOnboarding';
 import GentleProgress from '@/components/GentleProgress';
 import ParentMiniGuidance from '@/components/ParentMiniGuidance';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
+import { UpcomingRemindersWidget } from '@/components/reminders/UpcomingRemindersWidget';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -297,6 +298,9 @@ const Home: React.FC = () => {
             </Button>
           </div>
         </div>
+
+        {/* Upcoming Reminders Widget */}
+        <UpcomingRemindersWidget className="mb-5" />
 
         {/* Gentle Progress Signal */}
         {primaryChallenge && (
