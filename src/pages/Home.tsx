@@ -9,6 +9,7 @@ import SubscriptionReminder from '@/components/SubscriptionReminder';
 import ExpertModulesHub from '@/components/modules/ExpertModulesHub';
 import WelcomeOnboarding from '@/components/WelcomeOnboarding';
 import GentleProgress from '@/components/GentleProgress';
+import ParentMiniGuidance from '@/components/ParentMiniGuidance';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
@@ -190,6 +191,9 @@ const Home: React.FC = () => {
             </p>
           </CardContent>
         </Card>
+
+        {/* Parent Mini Guidance - Meltdown Support */}
+        <ParentMiniGuidance className="mb-5" />
 
         {/* Today's Mood */}
         <Card variant="warm" className="mb-5" onClick={() => navigate('/logs')}>
