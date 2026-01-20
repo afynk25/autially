@@ -819,23 +819,55 @@ STRICT RULES:
 - Be warm but brief`;
     }
 
+    // ═══════════════════════════════════════════
+    // AI MODEL ROUTING LOGIC
+    // ═══════════════════════════════════════════
+    // Mimi Expert → Gemini 2.5 Flash (fast, text-only, cost-efficient)
+    // Mimi Expert Plus → Gemini 3 Pro (deeper reasoning, visual support)
+    
+    const PRIMARY_MODEL_EXPERT = "google/gemini-2.5-flash";
+    const PRIMARY_MODEL_EXPERT_PLUS = "google/gemini-3-pro-preview";
+    const FALLBACK_MODEL = "google/gemini-2.5-flash";
+    
+    // Select model based on subscription plan
+    const selectedModel = isExpertPlusPlan(subscription) 
+      ? PRIMARY_MODEL_EXPERT_PLUS 
+      : PRIMARY_MODEL_EXPERT;
+    
+    console.log("[INFO] Selected model:", selectedModel, "for subscription:", subscription);
     console.log("[INFO] Calling AI gateway with", messages.length, "messages");
 
-    const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${LOVABLE_API_KEY}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model: "google/gemini-2.5-flash",
-        messages: [
-          { role: "system", content: systemPrompt },
-          ...messages,
-        ],
-        stream: true,
-      }),
-    });
+    /**
+     * Make AI request with fallback support
+     * If primary model fails for Expert Plus, gracefully fallback to Flash
+     */
+    async function makeAIRequest(model: string, useFallback: boolean = true): Promise<Response> {
+      const response = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${LOVABLE_API_KEY}`,
+          "Content-Type": "application/json",
+        },
+        body: JSON.stringify({
+          model: model,
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...messages,
+          ],
+          stream: true,
+        }),
+      });
+
+      // If primary model fails and we can fallback, try fallback model
+      if (!response.ok && useFallback && model !== FALLBACK_MODEL) {
+        console.warn("[WARN] Primary model failed, falling back to:", FALLBACK_MODEL);
+        return makeAIRequest(FALLBACK_MODEL, false);
+      }
+
+      return response;
+    }
+
+    const response = await makeAIRequest(selectedModel);
 
     if (!response.ok) {
       console.error("[ERR_GATEWAY] AI gateway returned status:", response.status);
