@@ -28,6 +28,7 @@ import {
   type EducationalArticle as ArticleType
 } from '@/data/educationalModules';
 import EducationalArticle from '@/components/modules/EducationalArticle';
+import MeltdownGuidePDF from '@/components/modules/MeltdownGuidePDF';
 
 // Education level configuration
 const EDUCATION_LEVELS: {
@@ -363,6 +364,14 @@ const EducationHub: React.FC = () => {
                 </p>
               </CardContent>
             </Card>
+
+            {/* Printable Meltdown Guide */}
+            <div className="mb-6">
+              <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
+                📄 {language === 'bm' ? 'Panduan Boleh Cetak' : 'Printable Guides'}
+              </h2>
+              <MeltdownGuidePDF />
+            </div>
 
             {/* Recommended Section */}
             <div className="mb-6">
