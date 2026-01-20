@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, Link } from 'react-router-dom';
 import { ArrowLeft, Check, Sparkles, Crown, Zap, ShieldCheck, Loader2, Globe, Info, Heart } from 'lucide-react';
 
 // Payment URL validation for defense-in-depth security
@@ -668,13 +668,24 @@ const Subscription: React.FC = () => {
       </div>
 
       {/* Payment provider logo */}
-      <div className="flex justify-center mt-4 mb-8">
+      <div className="flex justify-center mt-4">
         <div className="flex items-center gap-2 text-muted-foreground">
           <span className="text-xs">Powered by</span>
           <span className="font-semibold text-sm">
             {countryConfig.paymentProvider === 'toyyibpay' ? 'ToyyibPay' : 'Stripe'}
           </span>
         </div>
+      </div>
+
+      {/* Legal links */}
+      <div className="flex items-center justify-center gap-3 mt-4 mb-8 text-[10px] text-muted-foreground/70">
+        <Link to="/terms" className="hover:text-primary transition-colors">
+          {language === 'bm' ? 'Terma' : 'Terms'}
+        </Link>
+        <span>•</span>
+        <Link to="/privacy" className="hover:text-primary transition-colors">
+          {language === 'bm' ? 'Privasi' : 'Privacy'}
+        </Link>
       </div>
     </div>
   );
