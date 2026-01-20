@@ -9,6 +9,7 @@ import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useToast } from '@/hooks/use-toast';
 import { auth } from '@/lib/firebase';
 import MimiAvatar from '@/components/MimiAvatar';
+import ExpertPlusOnboarding from '@/components/onboarding/ExpertPlusOnboarding';
 import { cn } from '@/lib/utils';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
 
@@ -59,7 +60,7 @@ const PaymentSuccess: React.FC = () => {
   const { profile, reloadProfile, updateSubscription } = useFirestoreProfile();
   const { toast } = useToast();
 
-  const [status, setStatus] = useState<'checking' | 'processing' | 'success' | 'error'>('checking');
+  const [status, setStatus] = useState<'checking' | 'processing' | 'success' | 'onboarding' | 'error'>('checking');
   const [error, setError] = useState<string | null>(null);
   const [retryCount, setRetryCount] = useState(0);
   const [manualChecking, setManualChecking] = useState(false);
@@ -140,7 +141,12 @@ const PaymentSuccess: React.FC = () => {
       if (currentSub === 'basic' || currentSub === 'expert' || currentSub === 'expert_plus') {
         console.log('[PaymentSuccess] Subscription already active:', currentSub);
         setSelectedPlan(currentSub);
-        setStatus('success');
+        // Show onboarding for Expert Plus, otherwise show success
+        if (currentSub === 'expert_plus') {
+          setStatus('onboarding');
+        } else {
+          setStatus('success');
+        }
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
         localStorage.removeItem('paymentUserId');
@@ -155,7 +161,13 @@ const PaymentSuccess: React.FC = () => {
       if (activated) {
         // Reload profile to get updated data
         await reloadProfile();
-        setStatus('success');
+        // Show onboarding for Expert Plus
+        const plan = selectedPlan || (localStorage.getItem('selectedPlan') as 'expert_plus' | 'expert' | 'basic' | null);
+        if (plan === 'expert_plus') {
+          setStatus('onboarding');
+        } else {
+          setStatus('success');
+        }
         localStorage.removeItem('selectedPlan');
         localStorage.removeItem('paymentBillCode');
         localStorage.removeItem('paymentUserId');
@@ -211,7 +223,12 @@ const PaymentSuccess: React.FC = () => {
       const currentSub = profile.subscription;
       if (currentSub === 'basic' || currentSub === 'expert' || currentSub === 'expert_plus') {
         setSelectedPlan(currentSub);
-        setStatus('success');
+        // Show onboarding for Expert Plus
+        if (currentSub === 'expert_plus') {
+          setStatus('onboarding');
+        } else {
+          setStatus('success');
+        }
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',
           description: language === 'bm' 
@@ -229,7 +246,13 @@ const PaymentSuccess: React.FC = () => {
       
       if (activated) {
         await reloadProfile();
-        setStatus('success');
+        // Show onboarding for Expert Plus
+        const plan = selectedPlan || (localStorage.getItem('selectedPlan') as 'expert_plus' | 'expert' | 'basic' | null);
+        if (plan === 'expert_plus') {
+          setStatus('onboarding');
+        } else {
+          setStatus('success');
+        }
         toast({
           title: language === 'bm' ? 'Berjaya!' : 'Success!',
           description: language === 'bm' 
@@ -270,6 +293,25 @@ const PaymentSuccess: React.FC = () => {
   }, [status, navigate]);
 
   const isLoading = status === 'checking' || status === 'processing';
+
+  // Expert Plus Onboarding handlers
+  const handleOnboardingComplete = () => {
+    navigate('/mimi');
+  };
+
+  const handleOnboardingSkip = () => {
+    navigate('/');
+  };
+
+  // Show Expert Plus onboarding flow
+  if (status === 'onboarding') {
+    return (
+      <ExpertPlusOnboarding 
+        onComplete={handleOnboardingComplete} 
+        onSkip={handleOnboardingSkip} 
+      />
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col items-center justify-center px-6 py-12 bg-background animate-fade-in">
@@ -318,7 +360,7 @@ const PaymentSuccess: React.FC = () => {
           <div className="relative">
             <MimiAvatar size="xl" mood="thinking" />
             <div className="absolute -bottom-2 right-1/4">
-              <AlertCircle className="w-8 h-8 text-amber-500" />
+              <AlertCircle className="w-8 h-8 text-destructive" />
             </div>
           </div>
 
@@ -371,13 +413,13 @@ const PaymentSuccess: React.FC = () => {
         </div>
       )}
 
-      {/* Success State */}
+      {/* Success State (for non-Expert Plus plans) */}
       {status === 'success' && (
         <div className="text-center space-y-6 max-w-sm animate-fade-in">
           <div className="relative">
             <MimiAvatar size="xl" mood="happy" animated />
             <div className="absolute -bottom-2 right-1/4">
-              <CheckCircle className="w-10 h-10 text-green-500" />
+              <CheckCircle className="w-10 h-10 text-primary" />
             </div>
           </div>
 
@@ -393,14 +435,14 @@ const PaymentSuccess: React.FC = () => {
           </div>
 
           {planInfo && (
-            <Card className={cn(planInfo.bgColor, "border-0")}>
+            <Card className="bg-primary/10 border-0">
               <CardContent className="p-4">
                 <div className="flex items-center justify-center gap-3">
-                  <div className={cn("w-12 h-12 rounded-full flex items-center justify-center", planInfo.bgColor)}>
-                    <PlanIcon className={cn("w-6 h-6", planInfo.color)} />
+                  <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
+                    <PlanIcon className="w-6 h-6 text-primary" />
                   </div>
                   <div className="text-left">
-                    <p className={cn("font-bold", planInfo.color)}>
+                    <p className="font-bold text-primary">
                       {language === 'bm' ? planInfo.nameBm : planInfo.name}
                     </p>
                     <p className="text-sm text-muted-foreground">
