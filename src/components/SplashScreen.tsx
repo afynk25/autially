@@ -6,9 +6,10 @@ interface SplashScreenProps {
   duration?: number;
 }
 
-export const SplashScreen = ({ onComplete, duration = 1500 }: SplashScreenProps) => {
+export const SplashScreen = ({ onComplete, duration = 2000 }: SplashScreenProps) => {
   const [isVisible, setIsVisible] = useState(true);
   const [isFading, setIsFading] = useState(false);
+  const [showTagline, setShowTagline] = useState(false);
 
   useEffect(() => {
     // Only show splash on PWA standalone mode
@@ -29,6 +30,11 @@ export const SplashScreen = ({ onComplete, duration = 1500 }: SplashScreenProps)
       return;
     }
 
+    // Show tagline after a short delay
+    const taglineTimer = setTimeout(() => {
+      setShowTagline(true);
+    }, 600);
+
     // Start fade out after duration
     const fadeTimer = setTimeout(() => {
       setIsFading(true);
@@ -39,9 +45,10 @@ export const SplashScreen = ({ onComplete, duration = 1500 }: SplashScreenProps)
       setIsVisible(false);
       sessionStorage.setItem("splash-shown", "true");
       onComplete?.();
-    }, duration + 300);
+    }, duration + 400);
 
     return () => {
+      clearTimeout(taglineTimer);
       clearTimeout(fadeTimer);
       clearTimeout(completeTimer);
     };
@@ -52,60 +59,90 @@ export const SplashScreen = ({ onComplete, duration = 1500 }: SplashScreenProps)
   return (
     <div 
       className={cn(
-        "fixed inset-0 z-[100] flex flex-col items-center justify-center bg-background transition-opacity duration-300",
+        "fixed inset-0 z-[100] flex flex-col items-center justify-center transition-opacity duration-400",
+        "bg-gradient-to-b from-background via-background to-pastel-mint/20",
         isFading && "opacity-0"
       )}
     >
-      {/* Logo Container */}
-      <div className="flex flex-col items-center gap-6 animate-fade-in">
-        {/* App Logo - Simple leaf/heart shape */}
-        <div className="relative">
-          <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-primary/20 to-accent/30 flex items-center justify-center shadow-lg">
+      {/* Logo Container with gentle breathing animation */}
+      <div className="flex flex-col items-center gap-8">
+        {/* Logo - Soft, friendly, rounded shape */}
+        <div className="relative animate-fade-in">
+          <div 
+            className={cn(
+              "w-28 h-28 rounded-[2rem] flex items-center justify-center",
+              "bg-gradient-to-br from-pastel-mint via-pastel-sky to-pastel-lavender",
+              "shadow-elevated",
+              !isFading && "animate-breathe"
+            )}
+          >
             <svg 
               viewBox="0 0 100 100" 
               className="w-16 h-16"
               fill="none"
             >
-              {/* Gentle leaf/heart shape */}
+              {/* Gentle heart-leaf shape */}
               <path
-                d="M50 20C35 20 25 35 25 50C25 70 40 85 50 85C60 85 75 70 75 50C75 35 65 20 50 20Z"
-                className="fill-primary"
-                opacity="0.9"
+                d="M50 18C38 18 28 30 28 45C28 65 42 80 50 85C58 80 72 65 72 45C72 30 62 18 50 18Z"
+                fill="hsl(162 40% 45%)"
+                opacity="0.95"
               />
-              {/* Inner soft shape */}
+              {/* Inner soft glow */}
               <path
-                d="M50 30C40 30 33 40 33 50C33 63 43 73 50 73C57 73 67 63 67 50C67 40 60 30 50 30Z"
-                className="fill-primary-foreground"
-                opacity="0.3"
+                d="M50 28C42 28 35 37 35 48C35 62 45 72 50 75C55 72 65 62 65 48C65 37 58 28 50 28Z"
+                fill="white"
+                opacity="0.25"
               />
-              {/* Small heart accent */}
+              {/* Heart accent */}
               <path
-                d="M50 45C47 42 43 42 41 45C39 48 39 52 41 55L50 65L59 55C61 52 61 48 59 45C57 42 53 42 50 45Z"
-                className="fill-accent"
+                d="M50 42C47.5 39 44 39 42 42C40 45 40 49 42 52L50 62L58 52C60 49 60 45 58 42C56 39 52.5 39 50 42Z"
+                fill="hsl(20 70% 88%)"
               />
             </svg>
           </div>
           
-          {/* Gentle pulse ring */}
-          <div className="absolute inset-0 rounded-3xl bg-primary/10 animate-pulse-gentle" />
+          {/* Subtle pulse ring */}
+          <div 
+            className={cn(
+              "absolute inset-0 rounded-[2rem]",
+              "bg-gradient-to-br from-pastel-mint/30 to-pastel-lavender/30",
+              !isFading && "animate-pulse-gentle"
+            )} 
+          />
         </div>
 
         {/* App Name */}
-        <div className="text-center">
-          <h1 className="text-3xl font-bold text-foreground tracking-tight">
+        <div className="text-center animate-fade-in" style={{ animationDelay: '200ms' }}>
+          <h1 className="text-3xl font-bold text-foreground tracking-tight mb-2">
             AutiAlly
           </h1>
-          <p className="text-sm text-muted-foreground mt-2">
-            Rakan Sokongan Anda
+          
+          {/* Tagline with fade-in */}
+          <p 
+            className={cn(
+              "text-base text-muted-foreground transition-all duration-500",
+              showTagline ? "opacity-100 translate-y-0" : "opacity-0 translate-y-2"
+            )}
+          >
+            You're not alone.
           </p>
         </div>
       </div>
 
-      {/* Subtle loading indicator */}
-      <div className="absolute bottom-16 flex gap-1.5">
-        <div className="w-2 h-2 rounded-full bg-primary/40 animate-pulse" style={{ animationDelay: '0ms' }} />
-        <div className="w-2 h-2 rounded-full bg-primary/40 animate-pulse" style={{ animationDelay: '200ms' }} />
-        <div className="w-2 h-2 rounded-full bg-primary/40 animate-pulse" style={{ animationDelay: '400ms' }} />
+      {/* Gentle loading dots */}
+      <div className="absolute bottom-20 flex gap-2">
+        <div 
+          className="w-2 h-2 rounded-full bg-primary/40" 
+          style={{ animation: 'typing 1.4s ease-in-out infinite', animationDelay: '0ms' }} 
+        />
+        <div 
+          className="w-2 h-2 rounded-full bg-primary/40" 
+          style={{ animation: 'typing 1.4s ease-in-out infinite', animationDelay: '200ms' }} 
+        />
+        <div 
+          className="w-2 h-2 rounded-full bg-primary/40" 
+          style={{ animation: 'typing 1.4s ease-in-out infinite', animationDelay: '400ms' }} 
+        />
       </div>
     </div>
   );
