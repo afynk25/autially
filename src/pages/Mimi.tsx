@@ -9,8 +9,10 @@ import OnboardingTooltip from '@/components/OnboardingTooltip';
 import UpgradeToExpertPlusModal from '@/components/UpgradeToExpertPlusModal';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
+import { useGeolocation } from '@/contexts/GeolocationContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
 import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel, getPlanCapabilities } from '@/lib/subscription';
+import { getEmergencyInfo } from '@/lib/emergency';
 import { cn } from '@/lib/utils';
 
 // Emergency keywords that trigger safety banner
@@ -36,7 +38,11 @@ const Mimi: React.FC = () => {
   const navigate = useNavigate();
   const { t, language } = useLanguage();
   const { chatHistory } = useApp();
+  const { country } = useGeolocation();
   const { sendMessage, isLoading, profile, hasCredits } = useMimiChat();
+  
+  // Get emergency info based on user's country
+  const emergencyInfo = useMemo(() => getEmergencyInfo(country), [country]);
   
   const [messages, setMessages] = useState<Message[]>(() => {
     if (chatHistory.length === 0) {
@@ -255,51 +261,69 @@ const Mimi: React.FC = () => {
         </div>
       </div>
 
-      {/* Emergency Safety Banner - Gentle, reassuring tone */}
+      {/* Emergency Safety Banner - Gentle, reassuring tone with dynamic emergency number */}
       {hasEmergencyKeyword && (
         <div className="mx-4 mt-3 animate-fade-in">
-          <Card className="border-amber-300/50 bg-gradient-to-br from-amber-50/95 to-orange-50/90 dark:from-amber-950/40 dark:to-orange-950/30 dark:border-amber-500/30 shadow-sm rounded-2xl">
+          <Card className="border-orange-200/60 bg-gradient-to-br from-orange-50/95 to-amber-50/90 dark:from-orange-950/40 dark:to-amber-950/30 dark:border-orange-500/30 shadow-sm rounded-2xl">
             <CardContent className="p-4 space-y-4">
               {/* Reassuring Header */}
-              <div className="flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                <div className="w-8 h-8 rounded-full bg-amber-100 dark:bg-amber-900/50 flex items-center justify-center">
+              <div className="flex items-center gap-2 text-orange-700 dark:text-orange-400">
+                <div className="w-8 h-8 rounded-full bg-orange-100 dark:bg-orange-900/50 flex items-center justify-center">
                   <ShieldAlert className="w-4 h-4" />
                 </div>
                 <div>
                   <span className="font-semibold text-sm">
                     {language === 'bm' ? 'Langkah Keselamatan' : 'Safety Steps'}
                   </span>
-                  <p className="text-xs text-amber-600 dark:text-amber-500">
+                  <p className="text-xs text-orange-600 dark:text-orange-500">
                     {language === 'bm' ? 'Anda bertindak pantas — itu bagus.' : "You're acting quickly — that's good."}
                   </p>
                 </div>
               </div>
               
+              {/* Primary Emergency Call Button - Prominent but calm */}
+              <Button 
+                variant="outline" 
+                size="lg" 
+                className="w-full bg-orange-500/90 hover:bg-orange-600 text-white border-none font-semibold rounded-xl py-6 text-base shadow-md"
+                onClick={() => window.open(emergencyInfo.telLink)}
+              >
+                <Phone className="w-5 h-5 mr-2" />
+                {language === 'bm' ? `📞 Hubungi Kecemasan Sekarang (${emergencyInfo.number})` : `📞 Call Emergency Now (${emergencyInfo.number})`}
+              </Button>
+              
+              {/* Reassurance text below button */}
+              <p className="text-center text-xs text-orange-600 dark:text-orange-400">
+                {language === 'bm' 
+                  ? 'Mimi akan bantu sementara bantuan dalam perjalanan.' 
+                  : 'Mimi will guide you safely while help is on the way.'}
+              </p>
+              
               {/* Disclaimer - Friendly */}
-              <div className="bg-white/60 dark:bg-amber-900/20 rounded-xl p-3 border border-amber-200/40 dark:border-amber-700/30">
-                <p className="text-sm text-amber-800 dark:text-amber-300 leading-relaxed">
+              <div className="bg-white/60 dark:bg-orange-900/20 rounded-xl p-3 border border-orange-200/40 dark:border-orange-700/30">
+                <p className="text-sm text-orange-800 dark:text-orange-300 leading-relaxed">
                   {language === 'bm' 
-                    ? 'Mimi ialah rakan sokongan, bukan pengganti doktor. Untuk situasi perubatan, bantuan profesional adalah langkah terbaik.' 
-                    : 'Mimi is a support companion, not a replacement for a doctor. For medical situations, professional help is the best step.'}
+                    ? 'Mimi ialah rakan sokongan, bukan pengganti doktor. Sila ikut arahan daripada profesional kecemasan di telefon.' 
+                    : 'Mimi is a support companion, not a replacement for a doctor. Please follow instructions from emergency professionals on the phone.'}
                 </p>
               </div>
               
               {/* Action Steps - Calm */}
               <div className="space-y-2.5">
                 <div className="flex items-start gap-3 text-foreground">
-                  <div className="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Phone className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <div className="w-7 h-7 rounded-full bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Phone className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                   </div>
                   <p className="text-sm leading-relaxed">
                     {language === 'bm' 
-                      ? 'Hubungi 999 atau bawa anak ke hospital/klinik terdekat.' 
-                      : 'Call 999 or take your child to the nearest hospital/clinic.'}
+                      ? `Hubungi ${emergencyInfo.number} dan nyatakan kecemasan melibatkan kanak-kanak.` 
+                      : `Call ${emergencyInfo.number} and state that the emergency involves a child.`}
                   </p>
                 </div>
                 
                 <div className="flex items-start gap-3 text-foreground">
-                  <div className="w-7 h-7 rounded-full bg-amber-100 dark:bg-amber-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Building2 className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400" />
+                  <div className="w-7 h-7 rounded-full bg-orange-100 dark:bg-orange-900/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Building2 className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />
                   </div>
                   <p className="text-sm leading-relaxed text-muted-foreground">
                     {language === 'bm' 
@@ -308,17 +332,6 @@ const Mimi: React.FC = () => {
                   </p>
                 </div>
               </div>
-
-              {/* Call Button - Softer styling */}
-              <Button 
-                variant="outline" 
-                size="sm" 
-                className="w-full bg-amber-500/90 hover:bg-amber-500 text-white border-none font-medium rounded-xl"
-                onClick={() => window.open('tel:999')}
-              >
-                <Phone className="w-4 h-4 mr-2" />
-                {language === 'bm' ? 'Hubungi 999' : 'Call 999'}
-              </Button>
             </CardContent>
           </Card>
         </div>

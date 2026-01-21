@@ -4,6 +4,8 @@ import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useGeolocation } from '@/contexts/GeolocationContext';
+import { getEmergencyNumber } from '@/lib/emergency';
 import { toast } from 'sonner';
 
 interface Message {
@@ -20,6 +22,7 @@ export const useMimiChat = () => {
   const { addMessage } = useApp();
   const { language } = useLanguage();
   const { user: authUser } = useAuth();
+  const { country } = useGeolocation();
   const [isLoading, setIsLoading] = useState(false);
 
   // Check if credit reminder was shown today
@@ -80,6 +83,8 @@ export const useMimiChat = () => {
     apiMessages.push({ role: 'user', content: userInput.trim() });
 
     // Build user context from ActiveChild context (single source of truth)
+    // Include country for emergency number mapping (does NOT affect billing)
+    const emergencyNumber = getEmergencyNumber(country);
     const userContext = {
       subscription: profile.subscription,
       credits: profile.dailyCredits,
@@ -92,6 +97,9 @@ export const useMimiChat = () => {
       language: language,
       creditReminderShownToday: creditReminderShownToday,
       hasActiveChild: hasActiveChild,
+      // Emergency context (separate from billing/pricing)
+      countryCode: country || 'MY',
+      emergencyNumber: emergencyNumber,
     };
 
     let assistantResponse = '';
@@ -218,7 +226,7 @@ export const useMimiChat = () => {
     } finally {
       setIsLoading(false);
     }
-  }, [hasCredits, useCredit, profile, language, addMessage, activeChild, hasActiveChild, authUser]);
+  }, [hasCredits, useCredit, profile, language, addMessage, activeChild, hasActiveChild, authUser, country]);
 
   return { sendMessage, isLoading, profile, hasCredits };
 };
