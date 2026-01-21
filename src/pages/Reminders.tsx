@@ -246,7 +246,14 @@ const Reminders: React.FC = () => {
       <CreateReminderDialog
         open={createDialogOpen}
         onOpenChange={setCreateDialogOpen}
-        onSubmit={createReminder}
+        onSubmit={async (input) => {
+          const newId = await createReminder(input);
+          if (newId) {
+            // Navigate to schedule with highlight
+            navigate('/schedule', { state: { highlightId: newId } });
+          }
+          return newId;
+        }}
       />
 
       {/* Delete Confirmation */}

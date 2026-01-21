@@ -499,6 +499,34 @@ html {
   stroke-dasharray: 50;
 }
 
+/* Highlight pulse animation for new reminders */
+@keyframes highlight-pulse {
+  0% {
+    background-color: hsl(var(--primary) / 0.15);
+    transform: scale(1);
+  }
+  25% {
+    background-color: hsl(var(--primary) / 0.25);
+    transform: scale(1.01);
+  }
+  50% {
+    background-color: hsl(var(--primary) / 0.15);
+    transform: scale(1);
+  }
+  75% {
+    background-color: hsl(var(--primary) / 0.25);
+    transform: scale(1.01);
+  }
+  100% {
+    background-color: transparent;
+    transform: scale(1);
+  }
+}
+
+.animate-highlight-pulse {
+  animation: highlight-pulse 2s ease-out forwards;
+}
+
 /* Reduce motion for users who prefer it */
 @media (prefers-reduced-motion: reduce) {
   *,

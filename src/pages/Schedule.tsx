@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { Plus, Clock, Calendar, Repeat, Loader2, MapPin, User, CheckCircle2 } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -22,6 +22,7 @@ const categoryColors: Record<string, string> = {
 
 const Schedule: React.FC = () => {
   const navigate = useNavigate();
+  const location = useLocation();
   const { t, language } = useLanguage();
   const { profile } = useFirestoreProfile();
   const { 
@@ -38,6 +39,8 @@ const Schedule: React.FC = () => {
   const [selectedDate] = useState(new Date());
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
   const [showNotificationPrompt, setShowNotificationPrompt] = useState(true);
+  const [highlightedReminderId, setHighlightedReminderId] = useState<string | null>(null);
+  const highlightRef = useRef<HTMLDivElement>(null);
 
   const isExpert = isUnlimitedPlan(profile.subscription);
   const canCreate = canCreateReminder(profile.subscription);
@@ -92,15 +95,44 @@ const Schedule: React.FC = () => {
     return diff >= 0 && diff < 60;
   };
 
+  // Handle highlight from URL state or after creation
+  useEffect(() => {
+    if (location.state?.highlightId) {
+      setHighlightedReminderId(location.state.highlightId);
+      // Clear the state so it doesn't persist on navigation
+      window.history.replaceState({}, document.title);
+      
+      // Clear highlight after animation
+      const timer = setTimeout(() => {
+        setHighlightedReminderId(null);
+      }, 2500);
+      
+      return () => clearTimeout(timer);
+    }
+  }, [location.state]);
+
+  // Scroll to highlighted item
+  useEffect(() => {
+    if (highlightedReminderId && highlightRef.current) {
+      highlightRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }, [highlightedReminderId]);
+
   const handleCreateReminder = async (input: Parameters<typeof createReminder>[0]) => {
-    const success = await createReminder(input);
-    if (success) {
+    const newReminderId = await createReminder(input);
+    if (newReminderId) {
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
         description: language === 'bm' ? 'Peringatan berjaya ditambah' : 'Reminder added successfully',
       });
+      // Highlight the new reminder
+      setHighlightedReminderId(newReminderId);
+      // Clear highlight after animation
+      setTimeout(() => {
+        setHighlightedReminderId(null);
+      }, 2500);
     }
-    return success;
+    return newReminderId;
   };
 
   const handleOpenCreateDialog = () => {
@@ -267,19 +299,25 @@ const Schedule: React.FC = () => {
           {allTodayItems.map((item, index) => {
             const Icon = getItemIcon(item);
             const isCurrent = isCurrentTask(item.time);
+            const isHighlighted = highlightedReminderId === item.id;
             
             return (
               <div
                 key={`${item.type}-${item.id}`}
-                className="animate-slide-up"
+                ref={isHighlighted ? highlightRef : null}
+                className={cn(
+                  "animate-slide-up",
+                  isHighlighted && "animate-highlight-pulse"
+                )}
                 style={{ animationDelay: `${index * 50}ms` }}
               >
                 <Card
                   variant={isCurrent ? 'elevated' : 'interactive'}
                   className={cn(
-                    "overflow-hidden transition-all duration-300",
+                    "overflow-hidden transition-all duration-500",
                     isCurrent && "ring-2 ring-primary/30",
-                    item.category === 'appointment' && "border-l-4 border-l-amber-500"
+                    item.category === 'appointment' && "border-l-4 border-l-amber-500",
+                    isHighlighted && "ring-2 ring-primary shadow-lg scale-[1.02]"
                   )}
                 >
                   <CardContent className="p-0">

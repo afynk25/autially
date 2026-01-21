@@ -19,7 +19,7 @@ import type { CreateReminderInput } from '@/hooks/useReminders';
 interface CreateReminderDialogProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  onSubmit: (input: CreateReminderInput) => Promise<boolean>;
+  onSubmit: (input: CreateReminderInput) => Promise<string | null>;
 }
 
 const WEEKDAYS = [
@@ -115,7 +115,7 @@ export const CreateReminderDialog: React.FC<CreateReminderDialogProps> = ({
     }
 
     setLoading(true);
-    const success = await onSubmit({
+    const newReminderId = await onSubmit({
       title: title.trim(),
       event_type: eventType,
       event_date: format(date!, 'yyyy-MM-dd'),
@@ -129,7 +129,7 @@ export const CreateReminderDialog: React.FC<CreateReminderDialogProps> = ({
 
     setLoading(false);
     
-    if (success) {
+    if (newReminderId) {
       resetForm();
       onOpenChange(false);
     }
