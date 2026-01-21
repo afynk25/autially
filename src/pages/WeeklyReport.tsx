@@ -171,7 +171,7 @@ const WeeklyReport: React.FC = () => {
     }
   };
 
-  const downloadPDF = () => {
+  const downloadPDF = async () => {
     if (!report || !childName) return;
 
     const doc = new jsPDF();
@@ -259,18 +259,18 @@ const WeeklyReport: React.FC = () => {
     // Calculate total pages for footer
     const totalPages = doc.getNumberOfPages();
     
-    // Add branding to all pages (diagonal watermark + corner badge + footer)
+    // Add branding to all pages (async for QR code)
     for (let i = 1; i <= totalPages; i++) {
       doc.setPage(i);
       
       // Add diagonal watermark pattern
       addDiagonalWatermark(doc);
       
-      // Add corner badge
-      addCornerWatermark(doc);
+      // Add corner badge with QR code
+      await addCornerWatermark(doc);
       
       // Add branded footer
-      addBrandedFooter(doc, {
+      await addBrandedFooter(doc, {
         pageNum: i,
         totalPages,
         language,

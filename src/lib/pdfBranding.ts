@@ -1,4 +1,5 @@
 import jsPDF from 'jspdf';
+import QRCode from 'qrcode';
 
 /**
  * AutiAlly PDF Branding Utilities
@@ -12,6 +13,28 @@ export const BRAND_COLORS = {
   text: { r: 50, g: 60, b: 70 },           // Dark gray
   muted: { r: 130, g: 140, b: 150 },       // Light gray
   background: { r: 245, g: 250, b: 248 },  // Soft mint
+};
+
+const BRAND_URL = 'autially.world';
+const BRAND_FULL_URL = 'https://autially.world';
+
+/**
+ * Generate QR code as data URL
+ */
+export const generateQRCodeDataURL = async (url: string = BRAND_FULL_URL): Promise<string> => {
+  try {
+    return await QRCode.toDataURL(url, {
+      width: 80,
+      margin: 1,
+      color: {
+        dark: '#5F9E8C',
+        light: '#FFFFFF',
+      },
+    });
+  } catch (error) {
+    console.error('Failed to generate QR code:', error);
+    return '';
+  }
 };
 
 /**
@@ -47,16 +70,16 @@ export const addDiagonalWatermark = (doc: jsPDF) => {
 };
 
 /**
- * Add corner watermark with logo and URL
+ * Add corner watermark with logo, URL, and QR code
  * More prominent but still professional
  */
-export const addCornerWatermark = (doc: jsPDF) => {
+export const addCornerWatermark = async (doc: jsPDF) => {
   const pageWidth = doc.internal.pageSize.getWidth();
   const pageHeight = doc.internal.pageSize.getHeight();
   
-  // Bottom right corner badge
-  const badgeWidth = 55;
-  const badgeHeight = 18;
+  // Bottom right corner badge with QR code
+  const badgeWidth = 75;
+  const badgeHeight = 22;
   const badgeX = pageWidth - badgeWidth - 10;
   const badgeY = pageHeight - badgeHeight - 8;
   
@@ -66,27 +89,37 @@ export const addCornerWatermark = (doc: jsPDF) => {
   doc.setLineWidth(0.3);
   doc.roundedRect(badgeX, badgeY, badgeWidth, badgeHeight, 3, 3, 'FD');
   
+  // QR Code
+  try {
+    const qrDataUrl = await generateQRCodeDataURL();
+    if (qrDataUrl) {
+      doc.addImage(qrDataUrl, 'PNG', badgeX + 2, badgeY + 2, 18, 18);
+    }
+  } catch (error) {
+    console.error('Failed to add QR code:', error);
+  }
+  
   // Logo circle
   doc.setFillColor(95, 158, 140);
-  doc.circle(badgeX + 8, badgeY + badgeHeight / 2, 5, 'F');
+  doc.circle(badgeX + 28, badgeY + 8, 5, 'F');
   
   // "A" letter in circle
   doc.setTextColor(255, 255, 255);
   doc.setFontSize(8);
   doc.setFont('helvetica', 'bold');
-  doc.text('A', badgeX + 8, badgeY + badgeHeight / 2 + 1, { align: 'center' });
+  doc.text('A', badgeX + 28, badgeY + 9, { align: 'center' });
   
   // Brand name
   doc.setTextColor(95, 158, 140);
   doc.setFontSize(9);
   doc.setFont('helvetica', 'bold');
-  doc.text('AutiAlly', badgeX + 17, badgeY + 8);
+  doc.text('AutiAlly', badgeX + 37, badgeY + 9);
   
   // URL
   doc.setTextColor(130, 140, 150);
   doc.setFontSize(6);
   doc.setFont('helvetica', 'normal');
-  doc.text('autially.lovable.app', badgeX + 17, badgeY + 13);
+  doc.text(BRAND_URL, badgeX + 37, badgeY + 14);
 };
 
 /**
@@ -145,15 +178,16 @@ export const addHeaderBranding = (
 };
 
 /**
- * Add comprehensive footer with branding
+ * Add comprehensive footer with branding and QR code
  */
-export const addBrandedFooter = (
+export const addBrandedFooter = async (
   doc: jsPDF, 
   options: {
     pageNum: number;
     totalPages: number;
     language: 'bm' | 'en';
     disclaimerText?: string;
+    includeQR?: boolean;
   }
 ) => {
   const pageWidth = doc.internal.pageSize.getWidth();
@@ -188,7 +222,7 @@ export const addBrandedFooter = (
   // Website
   doc.setTextColor(BRAND_COLORS.primary.r, BRAND_COLORS.primary.g, BRAND_COLORS.primary.b);
   doc.setFont('helvetica', 'normal');
-  doc.text('autially.lovable.app', margin, footerY + 14);
+  doc.text(BRAND_URL, margin, footerY + 14);
   
   // Page number
   doc.setTextColor(BRAND_COLORS.muted.r, BRAND_COLORS.muted.g, BRAND_COLORS.muted.b);
@@ -199,7 +233,7 @@ export const addBrandedFooter = (
  * Add full watermark treatment to all pages
  * Call this after all content is added
  */
-export const applyFullBranding = (
+export const applyFullBranding = async (
   doc: jsPDF,
   options: {
     language: 'bm' | 'en';
@@ -217,11 +251,11 @@ export const applyFullBranding = (
       addDiagonalWatermark(doc);
     }
     
-    // Add corner badge
-    addCornerWatermark(doc);
+    // Add corner badge with QR
+    await addCornerWatermark(doc);
     
     // Add footer
-    addBrandedFooter(doc, {
+    await addBrandedFooter(doc, {
       pageNum: i,
       totalPages,
       language: options.language,
