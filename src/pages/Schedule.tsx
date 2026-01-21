@@ -9,7 +9,7 @@ import { NotificationPermissionPrompt } from '@/components/notifications/Notific
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useReminders } from '@/hooks/useReminders';
-import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { useToast } from '@/hooks/use-toast';
 import { isUnlimitedPlan } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
@@ -34,18 +34,25 @@ const Schedule: React.FC = () => {
     FREE_REMINDER_LIMIT 
   } = useReminders();
   const { toast } = useToast();
-  const { isSubscribed, isSupported } = usePushNotifications();
+  const { 
+    shouldShowPrompt, 
+    shouldShowDeniedBanner, 
+    dismissPrompt,
+    isSupported,
+  } = useNotificationPermission();
   
   const [selectedDate] = useState(new Date());
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
-  const [showNotificationPrompt, setShowNotificationPrompt] = useState(true);
   const [highlightedReminderId, setHighlightedReminderId] = useState<string | null>(null);
   const highlightRef = useRef<HTMLDivElement>(null);
 
   const isExpert = isUnlimitedPlan(profile.subscription);
   const canCreate = canCreateReminder(profile.subscription);
   const remainingSlots = getRemainingSlots(profile.subscription);
-  const shouldShowNotificationPrompt = isSupported && !isSubscribed && showNotificationPrompt && reminders.length > 0;
+  
+  // Show notification prompt when user has reminders and hasn't been asked yet
+  const showNotificationPrompt = isSupported && shouldShowPrompt && reminders.length > 0;
+  const showDeniedBanner = isSupported && shouldShowDeniedBanner && reminders.length > 0;
 
   // Filter reminders for today
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -221,10 +228,21 @@ const Schedule: React.FC = () => {
       </Card>
 
       {/* Notification Permission Prompt */}
-      {shouldShowNotificationPrompt && (
+      {showNotificationPrompt && (
         <div className="mb-4">
           <NotificationPermissionPrompt 
-            onDismiss={() => setShowNotificationPrompt(false)} 
+            onDismiss={dismissPrompt}
+            childName={profile.child.name || undefined}
+          />
+        </div>
+      )}
+
+      {/* Denied Banner */}
+      {showDeniedBanner && !showNotificationPrompt && (
+        <div className="mb-4">
+          <NotificationPermissionPrompt 
+            variant="banner"
+            onDismiss={dismissPrompt}
           />
         </div>
       )}

@@ -24,6 +24,13 @@ export interface ChildProfile {
   photoURL: string;
 }
 
+export interface NotificationPreferences {
+  permissionAsked: boolean;
+  permissionGranted: boolean;
+  permissionDenied: boolean;
+  lastAskedAt?: Timestamp | null;
+}
+
 export interface FirestoreProfile {
   parent: ParentProfile;
   child: ChildProfile;
@@ -34,6 +41,7 @@ export interface FirestoreProfile {
   maxDailyCredits: number;
   lastCreditReset?: Timestamp | null;
   language?: 'bm' | 'en';
+  notificationPreferences?: NotificationPreferences;
   createdAt?: Timestamp;
   updatedAt?: Timestamp;
 }
@@ -44,6 +52,13 @@ const SUBSCRIPTION_CREDITS = {
   basic: 20,
   expert: 999,      // Unlimited
   expert_plus: 999, // Unlimited
+};
+
+const defaultNotificationPreferences: NotificationPreferences = {
+  permissionAsked: false,
+  permissionGranted: false,
+  permissionDenied: false,
+  lastAskedAt: null,
 };
 
 const defaultProfile: FirestoreProfile = {
@@ -72,6 +87,7 @@ const defaultProfile: FirestoreProfile = {
   maxDailyCredits: 3,
   lastCreditReset: null,
   language: 'bm',
+  notificationPreferences: defaultNotificationPreferences,
 };
 
 // Check if subscription has expired
@@ -380,6 +396,45 @@ export const useFirestoreProfile = () => {
     }
   };
 
+  // Update notification preferences
+  const updateNotificationPreferences = async (prefs: Partial<NotificationPreferences>): Promise<boolean> => {
+    if (!authUser?.uid) return false;
+
+    try {
+      const docRef = doc(db, 'profiles', authUser.uid);
+      const currentPrefs = profile.notificationPreferences || {
+        permissionAsked: false,
+        permissionGranted: false,
+        permissionDenied: false,
+        lastAskedAt: null,
+      };
+      
+      const updatedPrefs = {
+        ...currentPrefs,
+        ...prefs,
+        lastAskedAt: serverTimestamp(),
+      };
+      
+      await updateDoc(docRef, {
+        notificationPreferences: updatedPrefs,
+        updatedAt: serverTimestamp(),
+      });
+      
+      setProfile(prev => ({
+        ...prev,
+        notificationPreferences: {
+          ...currentPrefs,
+          ...prefs,
+        },
+      }));
+      
+      return true;
+    } catch (err) {
+      console.error('Error updating notification preferences:', err);
+      return false;
+    }
+  };
+
   // Check if user has credits available - unlimited plans always have credits
   const hasCredits = isUnlimitedPlan(profile.subscription) || profile.dailyCredits > 0;
 
@@ -393,6 +448,7 @@ export const useFirestoreProfile = () => {
     updateChildProfile,
     updateSubscription,
     updateLanguage,
+    updateNotificationPreferences,
     useCredit,
     reloadProfile: loadProfile,
   };
