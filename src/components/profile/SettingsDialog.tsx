@@ -1,10 +1,12 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Bell, Moon, Volume2, Shield } from 'lucide-react';
+import { Bell, Moon, Volume2, Shield, BellRing, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -14,13 +16,34 @@ interface SettingsDialogProps {
 const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) => {
   const { language } = useLanguage();
   const { toast } = useToast();
+  const { 
+    isSupported, 
+    permission, 
+    isSubscribed, 
+    isLoading: notifLoading,
+    subscribe, 
+    unsubscribe 
+  } = usePushNotifications();
+  const { updateNotificationPreferences } = useFirestoreProfile();
 
   const [settings, setSettings] = useState({
-    notifications: true,
     darkMode: false,
     soundEffects: true,
     privacyMode: false,
   });
+
+  const [isTogglingNotif, setIsTogglingNotif] = useState(false);
+
+  // Load settings from localStorage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('autiAlly-settings');
+    if (saved) {
+      try {
+        const parsed = JSON.parse(saved);
+        setSettings(prev => ({ ...prev, ...parsed }));
+      } catch {}
+    }
+  }, []);
 
   const handleToggle = (key: keyof typeof settings) => {
     setSettings(prev => ({
@@ -29,8 +52,46 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
     }));
   };
 
+  const handleNotificationToggle = async () => {
+    if (isTogglingNotif || notifLoading) return;
+    
+    setIsTogglingNotif(true);
+    try {
+      if (isSubscribed) {
+        await unsubscribe();
+        await updateNotificationPreferences({
+          permissionGranted: false,
+        });
+        toast({
+          title: language === 'bm' ? 'Notifikasi dimatikan' : 'Notifications disabled',
+          description: language === 'bm' 
+            ? 'Anda tidak akan menerima peringatan' 
+            : 'You won\'t receive reminder alerts',
+        });
+      } else {
+        const success = await subscribe();
+        if (success) {
+          await updateNotificationPreferences({
+            permissionAsked: true,
+            permissionGranted: true,
+            permissionDenied: false,
+          });
+          toast({
+            title: language === 'bm' ? 'Notifikasi dihidupkan' : 'Notifications enabled',
+            description: language === 'bm' 
+              ? 'Anda akan menerima peringatan untuk rutin dan temujanji' 
+              : 'You\'ll receive alerts for routines and appointments',
+          });
+        }
+      }
+    } catch (error) {
+      console.error('Error toggling notifications:', error);
+    } finally {
+      setIsTogglingNotif(false);
+    }
+  };
+
   const handleSave = () => {
-    // Save to localStorage for now
     localStorage.setItem('autiAlly-settings', JSON.stringify(settings));
     
     toast({
@@ -41,12 +102,26 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
     onOpenChange(false);
   };
 
+  const getNotificationDescription = () => {
+    if (!isSupported) {
+      return language === 'bm' ? 'Pelayar tidak disokong' : 'Browser not supported';
+    }
+    if (permission === 'denied') {
+      return language === 'bm' ? 'Disekat oleh pelayar' : 'Blocked by browser';
+    }
+    if (isSubscribed) {
+      return language === 'bm' ? 'Peringatan aktif' : 'Alerts active';
+    }
+    return language === 'bm' ? 'Aktifkan peringatan' : 'Enable alerts';
+  };
+
   const settingsItems = [
     {
       key: 'notifications' as const,
-      icon: Bell,
-      label: language === 'bm' ? 'Notifikasi' : 'Notifications',
-      description: language === 'bm' ? 'Terima pemberitahuan peringatan' : 'Receive reminder notifications',
+      icon: BellRing,
+      label: language === 'bm' ? 'Notifikasi Peringatan' : 'Reminder Notifications',
+      description: getNotificationDescription(),
+      isNotification: true,
     },
     {
       key: 'darkMode' as const,
@@ -77,7 +152,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
           </DialogTitle>
         </DialogHeader>
         <div className="space-y-4 py-2">
-          {settingsItems.map(({ key, icon: Icon, label, description }) => (
+          {settingsItems.map(({ key, icon: Icon, label, description, isNotification }) => (
             <div 
               key={key} 
               className="flex items-center justify-between p-3 rounded-xl bg-muted/50"
@@ -91,12 +166,36 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
                   <p className="text-xs text-muted-foreground">{description}</p>
                 </div>
               </div>
-              <Switch
-                checked={settings[key]}
-                onCheckedChange={() => handleToggle(key)}
-              />
+              {isNotification ? (
+                <div className="flex items-center">
+                  {(isTogglingNotif || notifLoading) && (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin text-muted-foreground" />
+                  )}
+                  <Switch
+                    checked={isSubscribed}
+                    onCheckedChange={handleNotificationToggle}
+                    disabled={!isSupported || permission === 'denied' || isTogglingNotif || notifLoading}
+                  />
+                </div>
+              ) : (
+                <Switch
+                  checked={settings[key as keyof typeof settings]}
+                  onCheckedChange={() => handleToggle(key as keyof typeof settings)}
+                />
+              )}
             </div>
           ))}
+          
+          {/* Browser blocked notice */}
+          {isSupported && permission === 'denied' && (
+            <div className="p-3 rounded-xl bg-warning/10 border border-warning/30">
+              <p className="text-xs text-warning-foreground">
+                {language === 'bm' 
+                  ? '💡 Untuk menghidupkan notifikasi, sila benarkan dalam tetapan pelayar anda.' 
+                  : '💡 To enable notifications, please allow them in your browser settings.'}
+              </p>
+            </div>
+          )}
         </div>
         <div className="flex gap-3 pt-2">
           <Button
@@ -105,7 +204,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
             className="flex-1"
             onClick={() => onOpenChange(false)}
           >
-            {language === 'bm' ? 'Batal' : 'Cancel'}
+            {language === 'bm' ? 'Tutup' : 'Close'}
           </Button>
           <Button variant="mimi" className="flex-1" onClick={handleSave}>
             {language === 'bm' ? 'Simpan' : 'Save'}
