@@ -70,14 +70,48 @@ async function encryptPayload(payload: string, p256dh: string, auth: string): Pr
   return new TextEncoder().encode(payload);
 }
 
-function formatNotificationBody(reminder: any, language: string = 'bm'): string {
+function formatNotificationTitle(childName: string | null, language: string = 'bm'): string {
+  if (childName) {
+    return language === 'bm' 
+      ? `Peringatan untuk ${childName} 💙` 
+      : `Reminder for ${childName} 💙`;
+  }
+  return language === 'bm' ? 'Peringatan Anda 💙' : 'Your Reminder 💙';
+}
+
+function formatNotificationBody(reminder: any, notificationType: string, language: string = 'bm'): string {
   const time = reminder.event_time.substring(0, 5); // HH:MM
-  let body = language === 'bm'
-    ? `${reminder.title} pada ${time}`
-    : `${reminder.title} at ${time}`;
+  const title = reminder.title;
   
+  // Warm, supportive prefixes based on timing
+  let prefix = '';
+  if (notificationType === '1_day') {
+    prefix = language === 'bm' 
+      ? 'Esok ada: ' 
+      : 'Tomorrow: ';
+  } else if (notificationType === '3_hours') {
+    prefix = language === 'bm' 
+      ? 'Tak lama lagi: ' 
+      : 'Coming up: ';
+  } else {
+    prefix = language === 'bm' 
+      ? 'Masa untuk: ' 
+      : 'Time for: ';
+  }
+  
+  let body = `${prefix}${title}`;
+  
+  // Add time in a friendly way
+  body += language === 'bm' ? ` pada ${time}` : ` at ${time}`;
+  
+  // Add location if available
   if (reminder.location) {
     body += language === 'bm' ? ` di ${reminder.location}` : ` at ${reminder.location}`;
+  }
+  
+  // Add gentle encouragement
+  if (notificationType === 'now') {
+    body += language === 'bm' ? ' ✨' : ' ✨';
   }
   
   return body;
@@ -185,10 +219,13 @@ Deno.serve(async (req) => {
             continue;
           }
 
-          // Prepare notification payload
+          // Get child name if available (stored as child_name in reminder or null)
+          const childName = reminder.child_name || null;
+
+          // Prepare notification payload with empathetic copy
           const notificationPayload = JSON.stringify({
-            title: 'Peringatan AutiAlly',
-            body: formatNotificationBody(reminder),
+            title: formatNotificationTitle(childName),
+            body: formatNotificationBody(reminder, notificationType),
             icon: '/icon-192x192.png',
             badge: '/icon-192x192.png',
             tag: `reminder-${reminder.id}-${notificationType}`,
