@@ -5,9 +5,11 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { CreateReminderDialog } from '@/components/reminders/CreateReminderDialog';
+import { NotificationPermissionPrompt } from '@/components/notifications/NotificationPermissionPrompt';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useReminders } from '@/hooks/useReminders';
+import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useToast } from '@/hooks/use-toast';
 import { isUnlimitedPlan } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
@@ -31,13 +33,16 @@ const Schedule: React.FC = () => {
     FREE_REMINDER_LIMIT 
   } = useReminders();
   const { toast } = useToast();
+  const { isSubscribed, isSupported } = usePushNotifications();
   
   const [selectedDate] = useState(new Date());
   const [createDialogOpen, setCreateDialogOpen] = useState(false);
+  const [showNotificationPrompt, setShowNotificationPrompt] = useState(true);
 
   const isExpert = isUnlimitedPlan(profile.subscription);
   const canCreate = canCreateReminder(profile.subscription);
   const remainingSlots = getRemainingSlots(profile.subscription);
+  const shouldShowNotificationPrompt = isSupported && !isSubscribed && showNotificationPrompt && reminders.length > 0;
 
   // Filter reminders for today
   const todayStr = format(new Date(), 'yyyy-MM-dd');
@@ -182,6 +187,15 @@ const Schedule: React.FC = () => {
           </div>
         </CardContent>
       </Card>
+
+      {/* Notification Permission Prompt */}
+      {shouldShowNotificationPrompt && (
+        <div className="mb-4">
+          <NotificationPermissionPrompt 
+            onDismiss={() => setShowNotificationPrompt(false)} 
+          />
+        </div>
+      )}
 
       {/* Free Plan Limit Notice */}
       {!isExpert && remainingSlots !== null && remainingSlots < FREE_REMINDER_LIMIT && (

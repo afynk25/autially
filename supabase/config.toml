@@ -41,3 +41,9 @@ verify_jwt = false
 
 [functions.reminders-api]
 verify_jwt = false
+
+[functions.push-subscribe]
+verify_jwt = false
+
+[functions.send-reminder-notifications]
+verify_jwt = false
