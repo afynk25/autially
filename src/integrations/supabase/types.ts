@@ -124,37 +124,40 @@ export type Database = {
       }
       video_room_settings: {
         Row: {
-          allowed_categories: Database["public"]["Enums"]["video_category"][]
+          allowed_categories: string[]
           autoplay_enabled: boolean
           child_id: string
           created_at: string
           daily_time_limit_minutes: number
           id: string
           is_enabled: boolean
+          min_subscription_tier: string
           updated_at: string
           user_id: string
           volume_default: number
         }
         Insert: {
-          allowed_categories?: Database["public"]["Enums"]["video_category"][]
+          allowed_categories?: string[]
           autoplay_enabled?: boolean
           child_id: string
           created_at?: string
           daily_time_limit_minutes?: number
           id?: string
           is_enabled?: boolean
+          min_subscription_tier?: string
           updated_at?: string
           user_id: string
           volume_default?: number
         }
         Update: {
-          allowed_categories?: Database["public"]["Enums"]["video_category"][]
+          allowed_categories?: string[]
           autoplay_enabled?: boolean
           child_id?: string
           created_at?: string
           daily_time_limit_minutes?: number
           id?: string
           is_enabled?: boolean
+          min_subscription_tier?: string
           updated_at?: string
           user_id?: string
           volume_default?: number
@@ -197,7 +200,7 @@ export type Database = {
       whitelisted_channels: {
         Row: {
           added_by: string
-          categories: Database["public"]["Enums"]["video_category"][]
+          categories: string[]
           channel_id: string
           channel_name: string
           channel_thumbnail_url: string | null
@@ -209,7 +212,7 @@ export type Database = {
         }
         Insert: {
           added_by: string
-          categories?: Database["public"]["Enums"]["video_category"][]
+          categories?: string[]
           channel_id: string
           channel_name: string
           channel_thumbnail_url?: string | null
@@ -221,7 +224,7 @@ export type Database = {
         }
         Update: {
           added_by?: string
-          categories?: Database["public"]["Enums"]["video_category"][]
+          categories?: string[]
           channel_id?: string
           channel_name?: string
           channel_thumbnail_url?: string | null
@@ -236,13 +239,14 @@ export type Database = {
       whitelisted_videos: {
         Row: {
           added_by: string
-          categories: Database["public"]["Enums"]["video_category"][]
+          categories: string[]
           channel_id: string | null
           created_at: string
           description: string | null
           duration_seconds: number | null
           id: string
           is_active: boolean
+          min_tier: string
           suggested_activity: string | null
           suggested_activity_bm: string | null
           thumbnail_url: string | null
@@ -253,13 +257,14 @@ export type Database = {
         }
         Insert: {
           added_by: string
-          categories?: Database["public"]["Enums"]["video_category"][]
+          categories?: string[]
           channel_id?: string | null
           created_at?: string
           description?: string | null
           duration_seconds?: number | null
           id?: string
           is_active?: boolean
+          min_tier?: string
           suggested_activity?: string | null
           suggested_activity_bm?: string | null
           thumbnail_url?: string | null
@@ -270,13 +275,14 @@ export type Database = {
         }
         Update: {
           added_by?: string
-          categories?: Database["public"]["Enums"]["video_category"][]
+          categories?: string[]
           channel_id?: string | null
           created_at?: string
           description?: string | null
           duration_seconds?: number | null
           id?: string
           is_active?: boolean
+          min_tier?: string
           suggested_activity?: string | null
           suggested_activity_bm?: string | null
           thumbnail_url?: string | null
@@ -302,7 +308,6 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
-      video_category: "abc" | "emosi" | "rutin" | "sensori" | "komunikasi"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -431,7 +436,6 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
-      video_category: ["abc", "emosi", "rutin", "sensori", "komunikasi"],
     },
   },
 } as const

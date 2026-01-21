@@ -20,13 +20,13 @@ const TimeLimitBanner: React.FC<TimeLimitBannerProps> = ({
 
   if (isExhausted) {
     return (
-      <div className="p-4 rounded-2xl bg-destructive/10 border border-destructive/30">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-destructive/20 flex items-center justify-center">
-            <AlertCircle className="w-5 h-5 text-destructive" />
+      <div className="p-5 rounded-3xl bg-destructive/10 border border-destructive/30">
+        <div className="flex items-center gap-4">
+          <div className="w-12 h-12 rounded-2xl bg-destructive/20 flex items-center justify-center">
+            <AlertCircle className="w-6 h-6 text-destructive" />
           </div>
           <div>
-            <p className="font-semibold text-destructive">
+            <p className="font-bold text-destructive text-lg">
               {language === 'bm' ? 'Had masa harian dicapai' : 'Daily limit reached'}
             </p>
             <p className="text-sm text-muted-foreground">
@@ -42,20 +42,20 @@ const TimeLimitBanner: React.FC<TimeLimitBannerProps> = ({
 
   return (
     <div className={cn(
-      "p-4 rounded-2xl border transition-colors",
+      "p-5 rounded-3xl border transition-colors",
       isLow 
-        ? "bg-amber-50 border-amber-200 dark:bg-amber-900/20 dark:border-amber-800" 
+        ? "bg-accent/50 border-accent" 
         : "bg-pastel-sky/30 border-pastel-sky/50"
     )}>
-      <div className="flex items-center gap-3 mb-3">
+      <div className="flex items-center gap-4 mb-4">
         <div className={cn(
-          "w-10 h-10 rounded-full flex items-center justify-center",
-          isLow ? "bg-amber-100 dark:bg-amber-800/30" : "bg-pastel-sky/50"
+          "w-12 h-12 rounded-2xl flex items-center justify-center",
+          isLow ? "bg-accent" : "bg-pastel-sky/60"
         )}>
-          <Clock className={cn("w-5 h-5", isLow ? "text-amber-600" : "text-primary")} />
+          <Clock className="w-6 h-6 text-foreground" />
         </div>
         <div className="flex-1">
-          <p className="font-semibold text-foreground">
+          <p className="font-bold text-foreground text-lg">
             {timeRemaining} {language === 'bm' ? 'minit lagi' : 'minutes left'}
           </p>
           <p className="text-sm text-muted-foreground">
@@ -67,11 +67,11 @@ const TimeLimitBanner: React.FC<TimeLimitBannerProps> = ({
       </div>
 
       {/* Progress bar */}
-      <div className="h-2 rounded-full bg-muted overflow-hidden">
+      <div className="h-3 rounded-full bg-muted overflow-hidden">
         <div 
           className={cn(
             "h-full rounded-full transition-all duration-500",
-            isLow ? "bg-amber-500" : "bg-primary"
+            isLow ? "bg-accent-foreground" : "bg-primary"
           )}
           style={{ width: `${percentUsed}%` }}
         />

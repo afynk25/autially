@@ -1,11 +1,10 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { 
-  BookOpen, 
-  Heart, 
+  MessageCircle, 
+  Waves, 
   Calendar, 
-  Sparkles, 
-  MessageCircle 
+  Users 
 } from 'lucide-react';
 
 interface CategoryFilterProps {
@@ -21,35 +20,29 @@ const categoryConfig: Record<string, {
   color: string;
   activeColor: string;
 }> = {
-  abc: {
-    icon: BookOpen,
-    label: { en: 'ABC', bm: 'ABC' },
-    color: 'bg-pastel-mint/50 text-sage-dark hover:bg-pastel-mint',
-    activeColor: 'bg-pastel-mint text-sage-dark ring-2 ring-sage-dark/30',
-  },
-  emosi: {
-    icon: Heart,
-    label: { en: 'Emotions', bm: 'Emosi' },
-    color: 'bg-pastel-peach/50 text-sage-dark hover:bg-pastel-peach',
-    activeColor: 'bg-pastel-peach text-sage-dark ring-2 ring-sage-dark/30',
-  },
-  rutin: {
-    icon: Calendar,
-    label: { en: 'Routine', bm: 'Rutin' },
-    color: 'bg-pastel-sky/50 text-sage-dark hover:bg-pastel-sky',
-    activeColor: 'bg-pastel-sky text-sage-dark ring-2 ring-sage-dark/30',
-  },
-  sensori: {
-    icon: Sparkles,
-    label: { en: 'Sensory', bm: 'Sensori' },
-    color: 'bg-pastel-lavender/50 text-sage-dark hover:bg-pastel-lavender',
-    activeColor: 'bg-pastel-lavender text-sage-dark ring-2 ring-sage-dark/30',
-  },
-  komunikasi: {
+  speech: {
     icon: MessageCircle,
-    label: { en: 'Communication', bm: 'Komunikasi' },
-    color: 'bg-pastel-cream/80 text-sage-dark hover:bg-pastel-cream',
-    activeColor: 'bg-pastel-cream text-sage-dark ring-2 ring-sage-dark/30',
+    label: { en: 'Speech', bm: 'Pertuturan' },
+    color: 'bg-pastel-mint/40 text-foreground hover:bg-pastel-mint/60',
+    activeColor: 'bg-pastel-mint text-foreground ring-2 ring-primary/20 shadow-soft',
+  },
+  sensory_calm: {
+    icon: Waves,
+    label: { en: 'Sensory Calm', bm: 'Deria Tenang' },
+    color: 'bg-pastel-lavender/40 text-foreground hover:bg-pastel-lavender/60',
+    activeColor: 'bg-pastel-lavender text-foreground ring-2 ring-primary/20 shadow-soft',
+  },
+  daily_skills: {
+    icon: Calendar,
+    label: { en: 'Daily Skills', bm: 'Kemahiran Harian' },
+    color: 'bg-pastel-sky/40 text-foreground hover:bg-pastel-sky/60',
+    activeColor: 'bg-pastel-sky text-foreground ring-2 ring-primary/20 shadow-soft',
+  },
+  social_stories: {
+    icon: Users,
+    label: { en: 'Social Stories', bm: 'Cerita Sosial' },
+    color: 'bg-pastel-peach/40 text-foreground hover:bg-pastel-peach/60',
+    activeColor: 'bg-pastel-peach text-foreground ring-2 ring-primary/20 shadow-soft',
   },
 };
 
@@ -65,10 +58,10 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
       <button
         onClick={() => onSelect(null)}
         className={cn(
-          "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200",
+          "flex items-center gap-2 px-5 py-2.5 rounded-2xl text-sm font-semibold transition-all duration-300",
           selectedCategory === null
-            ? "bg-primary text-primary-foreground ring-2 ring-primary/30"
-            : "bg-muted text-muted-foreground hover:bg-muted/80"
+            ? "bg-primary text-primary-foreground shadow-soft"
+            : "bg-muted/60 text-muted-foreground hover:bg-muted"
         )}
       >
         {language === 'bm' ? 'Semua' : 'All'}
@@ -87,7 +80,7 @@ const CategoryFilter: React.FC<CategoryFilterProps> = ({
             key={category}
             onClick={() => onSelect(category)}
             className={cn(
-              "flex items-center gap-2 px-4 py-2 rounded-full text-sm font-medium transition-all duration-200",
+              "flex items-center gap-2 px-4 py-2.5 rounded-2xl text-sm font-semibold transition-all duration-300",
               isActive ? config.activeColor : config.color
             )}
           >

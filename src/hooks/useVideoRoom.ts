@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
 import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { supabase } from '@/integrations/supabase/client';
-import { getAuth } from 'firebase/auth';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 
 interface WhitelistedVideo {
   id: string;
@@ -15,6 +15,7 @@ interface WhitelistedVideo {
   categories: string[];
   suggested_activity: string | null;
   suggested_activity_bm: string | null;
+  min_tier: string;
 }
 
 interface VideoRoomSettings {
@@ -32,7 +33,7 @@ interface WatchSession {
 const defaultSettings: VideoRoomSettings = {
   is_enabled: true,
   daily_time_limit_minutes: 20,
-  allowed_categories: ['abc', 'emosi', 'rutin', 'sensori', 'komunikasi'],
+  allowed_categories: ['speech', 'sensory_calm', 'daily_skills', 'social_stories'],
   autoplay_enabled: false,
   volume_default: 50,
 };
@@ -40,6 +41,7 @@ const defaultSettings: VideoRoomSettings = {
 export const useVideoRoom = () => {
   const { user } = useAuth();
   const { activeChildId } = useActiveChild();
+  const { profile } = useFirestoreProfile();
   const [videos, setVideos] = useState<WhitelistedVideo[]>([]);
   const [settings, setSettings] = useState<VideoRoomSettings>(defaultSettings);
   const [todayWatchTime, setTodayWatchTime] = useState(0); // in seconds
@@ -48,20 +50,12 @@ export const useVideoRoom = () => {
 
   const userId = user?.uid;
   const childId = activeChildId;
+  // subscription is stored as the tier string directly
+  const subscriptionTier = profile.subscription || 'free';
 
-  // Get Firebase ID token for authenticated requests
-  const getIdToken = async (): Promise<string | null> => {
-    try {
-      const auth = getAuth();
-      const currentUser = auth.currentUser;
-      if (currentUser) {
-        return await currentUser.getIdToken();
-      }
-      return null;
-    } catch {
-      return null;
-    }
-  };
+  // Check if user has access to Video Room (Expert or Expert Plus)
+  const hasVideoRoomAccess = subscriptionTier === 'expert' || subscriptionTier === 'expert_plus';
+  const isExpertPlus = subscriptionTier === 'expert_plus';
 
   // Fetch whitelisted videos
   const fetchVideos = useCallback(async () => {
@@ -73,27 +67,33 @@ export const useVideoRoom = () => {
 
       if (fetchError) throw fetchError;
       
-      // Cast categories from unknown[] to string[]
+      // Cast and filter by subscription tier
       const typedVideos = (data || []).map(video => ({
         ...video,
         categories: (video.categories as unknown as string[]) || [],
+        min_tier: (video as { min_tier?: string }).min_tier || 'expert',
       }));
       
-      setVideos(typedVideos);
+      // Filter videos based on subscription tier
+      const accessibleVideos = typedVideos.filter(video => {
+        if (video.min_tier === 'expert_plus') {
+          return isExpertPlus;
+        }
+        return true; // 'expert' tier videos are accessible to both
+      });
+      
+      setVideos(accessibleVideos);
     } catch (err) {
       console.error('Error fetching videos:', err);
       setError('Failed to load videos');
     }
-  }, []);
+  }, [isExpertPlus]);
 
   // Fetch settings for current child
   const fetchSettings = useCallback(async () => {
     if (!userId || !childId) return;
 
     try {
-      const idToken = await getIdToken();
-      if (!idToken) return;
-
       const { data, error: fetchError } = await supabase
         .from('video_room_settings')
         .select('*')
@@ -151,9 +151,6 @@ export const useVideoRoom = () => {
     try {
       const updatedSettings = { ...settings, ...newSettings };
       
-      // Cast categories to the expected enum type
-      const allowedCategories = updatedSettings.allowed_categories as ("abc" | "emosi" | "komunikasi" | "rutin" | "sensori")[];
-      
       // Check if settings exist
       const { data: existing } = await supabase
         .from('video_room_settings')
@@ -169,7 +166,7 @@ export const useVideoRoom = () => {
           .update({
             is_enabled: updatedSettings.is_enabled,
             daily_time_limit_minutes: updatedSettings.daily_time_limit_minutes,
-            allowed_categories: allowedCategories,
+            allowed_categories: updatedSettings.allowed_categories,
             autoplay_enabled: updatedSettings.autoplay_enabled,
             volume_default: updatedSettings.volume_default,
           })
@@ -185,7 +182,7 @@ export const useVideoRoom = () => {
             child_id: childId,
             is_enabled: updatedSettings.is_enabled,
             daily_time_limit_minutes: updatedSettings.daily_time_limit_minutes,
-            allowed_categories: allowedCategories,
+            allowed_categories: updatedSettings.allowed_categories,
             autoplay_enabled: updatedSettings.autoplay_enabled,
             volume_default: updatedSettings.volume_default,
           }]);
@@ -229,12 +226,12 @@ export const useVideoRoom = () => {
         // Create new session
         await supabase
           .from('video_watch_sessions')
-          .insert({
+          .insert([{
             user_id: userId,
             child_id: childId,
             video_id: videoId,
             watch_duration_seconds: durationSeconds,
-          });
+          }]);
       }
 
       // Update local state
@@ -276,12 +273,16 @@ export const useVideoRoom = () => {
 
   return {
     videos: filteredVideos,
+    allVideos: videos,
     settings,
     timeUsedMinutes,
     timeRemainingSeconds,
     isTimeLimitReached,
     loading,
     error,
+    hasVideoRoomAccess,
+    isExpertPlus,
+    subscriptionTier,
     updateSettings,
     logWatchTime,
     refetch: () => Promise.all([fetchVideos(), fetchSettings(), fetchTodayWatchTime()]),
