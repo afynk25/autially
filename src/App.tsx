@@ -43,6 +43,9 @@ import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
 import Reminders from "./pages/Reminders";
 import NotFound from "./pages/NotFound";
+import VideoRoom from "./pages/VideoRoom";
+import VideoRoomSettings from "./pages/VideoRoomSettings";
+import AdminVideoManager from "./pages/AdminVideoManager";
 
 const queryClient = new QueryClient();
 
@@ -193,6 +196,23 @@ const AppRoutes = () => {
         <Route path="/games/life-skills" element={
           <ProtectedRoute>
             <LifeSkillsSequence />
+          </ProtectedRoute>
+        } />
+        
+        {/* Video Room routes */}
+        <Route path="/video-room" element={
+          <ProtectedRoute>
+            <VideoRoom />
+          </ProtectedRoute>
+        } />
+        <Route path="/video-room/settings" element={
+          <ProtectedRoute>
+            <VideoRoomSettings />
+          </ProtectedRoute>
+        } />
+        <Route path="/admin/videos" element={
+          <ProtectedRoute>
+            <AdminVideoManager />
           </ProtectedRoute>
         } />
         

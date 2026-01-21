@@ -101,15 +101,208 @@ export type Database = {
         }
         Relationships: []
       }
+      user_roles: {
+        Row: {
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      video_room_settings: {
+        Row: {
+          allowed_categories: Database["public"]["Enums"]["video_category"][]
+          autoplay_enabled: boolean
+          child_id: string
+          created_at: string
+          daily_time_limit_minutes: number
+          id: string
+          is_enabled: boolean
+          updated_at: string
+          user_id: string
+          volume_default: number
+        }
+        Insert: {
+          allowed_categories?: Database["public"]["Enums"]["video_category"][]
+          autoplay_enabled?: boolean
+          child_id: string
+          created_at?: string
+          daily_time_limit_minutes?: number
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string
+          user_id: string
+          volume_default?: number
+        }
+        Update: {
+          allowed_categories?: Database["public"]["Enums"]["video_category"][]
+          autoplay_enabled?: boolean
+          child_id?: string
+          created_at?: string
+          daily_time_limit_minutes?: number
+          id?: string
+          is_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+          volume_default?: number
+        }
+        Relationships: []
+      }
+      video_watch_sessions: {
+        Row: {
+          child_id: string
+          created_at: string
+          id: string
+          updated_at: string
+          user_id: string
+          video_id: string
+          watch_date: string
+          watch_duration_seconds: number
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id: string
+          video_id: string
+          watch_date?: string
+          watch_duration_seconds?: number
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+          video_id?: string
+          watch_date?: string
+          watch_duration_seconds?: number
+        }
+        Relationships: []
+      }
+      whitelisted_channels: {
+        Row: {
+          added_by: string
+          categories: Database["public"]["Enums"]["video_category"][]
+          channel_id: string
+          channel_name: string
+          channel_thumbnail_url: string | null
+          created_at: string
+          description: string | null
+          id: string
+          is_active: boolean
+          updated_at: string
+        }
+        Insert: {
+          added_by: string
+          categories?: Database["public"]["Enums"]["video_category"][]
+          channel_id: string
+          channel_name: string
+          channel_thumbnail_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Update: {
+          added_by?: string
+          categories?: Database["public"]["Enums"]["video_category"][]
+          channel_id?: string
+          channel_name?: string
+          channel_thumbnail_url?: string | null
+          created_at?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          updated_at?: string
+        }
+        Relationships: []
+      }
+      whitelisted_videos: {
+        Row: {
+          added_by: string
+          categories: Database["public"]["Enums"]["video_category"][]
+          channel_id: string | null
+          created_at: string
+          description: string | null
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          suggested_activity: string | null
+          suggested_activity_bm: string | null
+          thumbnail_url: string | null
+          title: string
+          title_bm: string | null
+          updated_at: string
+          video_id: string
+        }
+        Insert: {
+          added_by: string
+          categories?: Database["public"]["Enums"]["video_category"][]
+          channel_id?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          suggested_activity?: string | null
+          suggested_activity_bm?: string | null
+          thumbnail_url?: string | null
+          title: string
+          title_bm?: string | null
+          updated_at?: string
+          video_id: string
+        }
+        Update: {
+          added_by?: string
+          categories?: Database["public"]["Enums"]["video_category"][]
+          channel_id?: string | null
+          created_at?: string
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          suggested_activity?: string | null
+          suggested_activity_bm?: string | null
+          thumbnail_url?: string | null
+          title?: string
+          title_bm?: string | null
+          updated_at?: string
+          video_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
     }
     Enums: {
-      [_ in never]: never
+      app_role: "admin" | "moderator" | "user"
+      video_category: "abc" | "emosi" | "rutin" | "sensori" | "komunikasi"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -236,6 +429,9 @@ export type CompositeTypes<
 
 export const Constants = {
   public: {
-    Enums: {},
+    Enums: {
+      app_role: ["admin", "moderator", "user"],
+      video_category: ["abc", "emosi", "rutin", "sensori", "komunikasi"],
+    },
   },
 } as const
