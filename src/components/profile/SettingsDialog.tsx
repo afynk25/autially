@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { Switch } from '@/components/ui/switch';
 import { Button } from '@/components/ui/button';
-import { Bell, Moon, Volume2, Shield, BellRing, Loader2 } from 'lucide-react';
+import { Moon, Volume2, Shield, BellRing, Loader2 } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { usePushNotifications } from '@/hooks/usePushNotifications';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import NotificationSoundPicker from './NotificationSoundPicker';
+import { Separator } from '@/components/ui/separator';
 
 interface SettingsDialogProps {
   open: boolean;
@@ -145,7 +147,7 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-md">
+      <DialogContent className="max-w-md max-h-[85vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle>
             {language === 'bm' ? 'Tetapan' : 'Settings'}
@@ -188,13 +190,21 @@ const SettingsDialog: React.FC<SettingsDialogProps> = ({ open, onOpenChange }) =
           
           {/* Browser blocked notice */}
           {isSupported && permission === 'denied' && (
-            <div className="p-3 rounded-xl bg-warning/10 border border-warning/30">
-              <p className="text-xs text-warning-foreground">
+            <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/30">
+              <p className="text-xs text-destructive">
                 {language === 'bm' 
                   ? '💡 Untuk menghidupkan notifikasi, sila benarkan dalam tetapan pelayar anda.' 
                   : '💡 To enable notifications, please allow them in your browser settings.'}
               </p>
             </div>
+          )}
+          
+          {/* Notification Sound Picker - only show if notifications are enabled */}
+          {isSubscribed && (
+            <>
+              <Separator className="my-4" />
+              <NotificationSoundPicker />
+            </>
           )}
         </div>
         <div className="flex gap-3 pt-2">
