@@ -12,11 +12,13 @@ import GentleProgress from '@/components/GentleProgress';
 import ParentMiniGuidance from '@/components/ParentMiniGuidance';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
 import { UpcomingRemindersWidget } from '@/components/reminders/UpcomingRemindersWidget';
+import { NotificationPermissionPrompt } from '@/components/notifications/NotificationPermissionPrompt';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useCalmMode } from '@/contexts/CalmModeContext';
 import { useGeolocation } from '@/contexts/GeolocationContext';
+import { useNotificationPermission } from '@/hooks/useNotificationPermission';
 import { getEmergencyInfo } from '@/lib/emergency';
 import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
@@ -45,8 +47,10 @@ const Home: React.FC = () => {
   const { profile, loading: profileLoading } = useFirestoreProfile();
   const { isCalmMode, toggleCalmMode } = useCalmMode();
   const { country } = useGeolocation();
+  const { shouldShowPrompt, dismissPrompt, isSupported } = useNotificationPermission();
   const [selectedMood, setSelectedMood] = React.useState<number | null>(getTodayMood()?.mood || null);
   const [showOnboarding, setShowOnboarding] = useState(false);
+  const [showFirstVisitNotificationPrompt, setShowFirstVisitNotificationPrompt] = useState(false);
   const [primaryChallenge, setPrimaryChallenge] = useState<string | null>(null);
 
   const emergencyInfo = getEmergencyInfo(country);
@@ -55,12 +59,19 @@ const Home: React.FC = () => {
     const hasSeenOnboarding = localStorage.getItem('autiAlly-onboarding-complete');
     if (!hasSeenOnboarding) {
       setShowOnboarding(true);
+    } else {
+      // Show notification prompt on first visit after onboarding (if not already asked)
+      const hasSeenNotificationPrompt = localStorage.getItem('autiAlly-notification-prompt-shown');
+      if (!hasSeenNotificationPrompt && isSupported && shouldShowPrompt) {
+        setShowFirstVisitNotificationPrompt(true);
+        localStorage.setItem('autiAlly-notification-prompt-shown', 'true');
+      }
     }
     const savedChallenge = localStorage.getItem('autiAlly-primary-challenge');
     if (savedChallenge) {
       setPrimaryChallenge(savedChallenge);
     }
-  }, []);
+  }, [isSupported, shouldShowPrompt]);
 
   const handleOnboardingComplete = () => {
     localStorage.setItem('autiAlly-onboarding-complete', 'true');
@@ -111,6 +122,23 @@ const Home: React.FC = () => {
         "bg-gradient-hero"
       )}>
         <OnboardingTooltip screen="home" position="top" />
+        
+        {/* First Visit Notification Prompt */}
+        {showFirstVisitNotificationPrompt && (
+          <div className="px-5 pt-4">
+            <NotificationPermissionPrompt 
+              variant="banner"
+              childName={profile.child.name || undefined}
+              onDismiss={() => {
+                setShowFirstVisitNotificationPrompt(false);
+                dismissPrompt();
+              }}
+              onPermissionChange={() => {
+                setShowFirstVisitNotificationPrompt(false);
+              }}
+            />
+          </div>
+        )}
         
         <div className="px-5 pt-6">
           {/* Header - Clean & Simple */}
