@@ -5,6 +5,65 @@ const corsHeaders = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 };
 
+// Input validation constants
+const MAX_TITLE_LENGTH = 200;
+const MAX_NOTES_LENGTH = 2000;
+const MAX_LOCATION_LENGTH = 500;
+const MAX_TIMEZONE_LENGTH = 100;
+const MAX_CHILD_ID_LENGTH = 200;
+const VALID_EVENT_TYPES = ['routine', 'appointment'];
+const DATE_REGEX = /^\d{4}-\d{2}-\d{2}$/;
+const TIME_REGEX = /^\d{2}:\d{2}(:\d{2})?$/;
+
+// Validation helpers
+function validateString(value: unknown, maxLength: number): string | null {
+  if (value === undefined || value === null) return null;
+  if (typeof value !== 'string') return null;
+  const trimmed = value.trim();
+  if (trimmed.length === 0) return null;
+  if (trimmed.length > maxLength) return null;
+  return trimmed;
+}
+
+function validateRequiredString(value: unknown, maxLength: number): string | false {
+  const result = validateString(value, maxLength);
+  if (result === null) return false;
+  return result;
+}
+
+function validateEventType(value: unknown): string | false {
+  if (typeof value !== 'string') return false;
+  if (!VALID_EVENT_TYPES.includes(value)) return false;
+  return value;
+}
+
+function validateDate(value: unknown): string | false {
+  if (typeof value !== 'string') return false;
+  if (!DATE_REGEX.test(value)) return false;
+  // Basic date validation
+  const date = new Date(value);
+  if (isNaN(date.getTime())) return false;
+  return value;
+}
+
+function validateTime(value: unknown): string | false {
+  if (typeof value !== 'string') return false;
+  if (!TIME_REGEX.test(value)) return false;
+  return value;
+}
+
+function validateRepeatDays(value: unknown): number[] | null {
+  if (value === undefined || value === null) return null;
+  if (!Array.isArray(value)) return null;
+  if (value.length > 7) return null;
+  for (const day of value) {
+    if (typeof day !== 'number' || day < 0 || day > 6 || !Number.isInteger(day)) {
+      return null;
+    }
+  }
+  return value;
+}
+
 // Initialize Firebase Admin for token verification
 async function verifyFirebaseToken(idToken: string): Promise<{ uid: string; email?: string } | null> {
   try {
@@ -15,12 +74,17 @@ async function verifyFirebaseToken(idToken: string): Promise<{ uid: string; emai
     }
 
     const serviceAccount = JSON.parse(serviceAccountJson);
-    const projectId = serviceAccount.project_id;
+
+    // Get Firebase Web API Key from environment (required, no fallback)
+    const apiKey = Deno.env.get('FIREBASE_WEB_API_KEY');
+    if (!apiKey) {
+      console.error('FIREBASE_WEB_API_KEY not configured');
+      return null;
+    }
 
     // Verify the token by calling Firebase's token verification endpoint
-    // We'll use the public keys to verify the JWT
     const response = await fetch(
-      `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getAccountInfo?key=${Deno.env.get('FIREBASE_WEB_API_KEY') || 'AIzaSyDsLwkKmk7HbqEKM5o-J3he0N6mz0eBZfA'}`,
+      `https://www.googleapis.com/identitytoolkit/v3/relyingparty/getAccountInfo?key=${apiKey}`,
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -267,18 +331,59 @@ Deno.serve(async (req) => {
 
         const body = await req.json();
         
+        // Validate required fields
+        const title = validateRequiredString(body.title, MAX_TITLE_LENGTH);
+        if (!title) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid title: must be 1-200 characters' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const eventType = validateEventType(body.event_type);
+        if (!eventType) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid event_type: must be "routine" or "appointment"' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const eventDate = validateDate(body.event_date);
+        if (!eventDate) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid event_date: must be YYYY-MM-DD format' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        const eventTime = validateTime(body.event_time);
+        if (!eventTime) {
+          return new Response(
+            JSON.stringify({ error: 'Invalid event_time: must be HH:MM format' }),
+            { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          );
+        }
+
+        // Validate optional fields
+        const location = validateString(body.location, MAX_LOCATION_LENGTH);
+        const notes = validateString(body.notes, MAX_NOTES_LENGTH);
+        const repeatDays = validateRepeatDays(body.repeat_days);
+        const childId = validateString(body.child_id, MAX_CHILD_ID_LENGTH);
+        const timezone = validateString(body.timezone, MAX_TIMEZONE_LENGTH) || 'Asia/Kuala_Lumpur';
+        const reminderEnabled = typeof body.reminder_enabled === 'boolean' ? body.reminder_enabled : true;
+
         const reminderData = {
           user_id: userId, // Always set from authenticated user
-          title: body.title?.trim(),
-          event_type: body.event_type,
-          event_date: body.event_date,
-          event_time: body.event_time,
-          location: body.location?.trim() || null,
-          notes: body.notes?.trim() || null,
-          repeat_days: body.repeat_days || null,
-          child_id: body.child_id || null,
-          reminder_enabled: body.reminder_enabled ?? true,
-          timezone: body.timezone || 'Asia/Kuala_Lumpur',
+          title,
+          event_type: eventType,
+          event_date: eventDate,
+          event_time: eventTime,
+          location,
+          notes,
+          repeat_days: repeatDays,
+          child_id: childId,
+          reminder_enabled: reminderEnabled,
+          timezone,
         };
 
         const { data, error } = await supabase
@@ -328,15 +433,84 @@ Deno.serve(async (req) => {
         }
 
         const updates: Record<string, any> = {};
-        if (body.title !== undefined) updates.title = body.title?.trim();
-        if (body.event_type !== undefined) updates.event_type = body.event_type;
-        if (body.event_date !== undefined) updates.event_date = body.event_date;
-        if (body.event_time !== undefined) updates.event_time = body.event_time;
-        if (body.location !== undefined) updates.location = body.location?.trim() || null;
-        if (body.notes !== undefined) updates.notes = body.notes?.trim() || null;
-        if (body.repeat_days !== undefined) updates.repeat_days = body.repeat_days;
-        if (body.child_id !== undefined) updates.child_id = body.child_id || null;
-        if (body.reminder_enabled !== undefined) updates.reminder_enabled = body.reminder_enabled;
+        
+        // Validate and apply updates
+        if (body.title !== undefined) {
+          const title = validateRequiredString(body.title, MAX_TITLE_LENGTH);
+          if (!title) {
+            return new Response(
+              JSON.stringify({ error: 'Invalid title: must be 1-200 characters' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.title = title;
+        }
+        
+        if (body.event_type !== undefined) {
+          const eventType = validateEventType(body.event_type);
+          if (!eventType) {
+            return new Response(
+              JSON.stringify({ error: 'Invalid event_type: must be "routine" or "appointment"' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.event_type = eventType;
+        }
+        
+        if (body.event_date !== undefined) {
+          const eventDate = validateDate(body.event_date);
+          if (!eventDate) {
+            return new Response(
+              JSON.stringify({ error: 'Invalid event_date: must be YYYY-MM-DD format' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.event_date = eventDate;
+        }
+        
+        if (body.event_time !== undefined) {
+          const eventTime = validateTime(body.event_time);
+          if (!eventTime) {
+            return new Response(
+              JSON.stringify({ error: 'Invalid event_time: must be HH:MM format' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.event_time = eventTime;
+        }
+        
+        if (body.location !== undefined) {
+          updates.location = validateString(body.location, MAX_LOCATION_LENGTH);
+        }
+        
+        if (body.notes !== undefined) {
+          updates.notes = validateString(body.notes, MAX_NOTES_LENGTH);
+        }
+        
+        if (body.repeat_days !== undefined) {
+          const repeatDays = validateRepeatDays(body.repeat_days);
+          if (body.repeat_days !== null && repeatDays === null) {
+            return new Response(
+              JSON.stringify({ error: 'Invalid repeat_days: must be array of 0-6' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.repeat_days = repeatDays;
+        }
+        
+        if (body.child_id !== undefined) {
+          updates.child_id = validateString(body.child_id, MAX_CHILD_ID_LENGTH);
+        }
+        
+        if (body.reminder_enabled !== undefined) {
+          if (typeof body.reminder_enabled !== 'boolean') {
+            return new Response(
+              JSON.stringify({ error: 'Invalid reminder_enabled: must be boolean' }),
+              { status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            );
+          }
+          updates.reminder_enabled = body.reminder_enabled;
+        }
 
         const { data, error } = await supabase
           .from('reminders')
