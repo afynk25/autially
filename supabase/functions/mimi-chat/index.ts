@@ -672,13 +672,19 @@ serve(async (req) => {
     const mainConcern = sanitizeString(rawContext.mainConcern, 500);
     const language = rawContext.language === 'bm' ? 'bm' : 'en';
     const creditReminderShownToday = Boolean(rawContext.creditReminderShownToday);
+    
+    // Emergency context (separate from billing/pricing)
+    const countryCode = sanitizeString(rawContext.countryCode, 5) || 'MY';
+    const emergencyNumber = sanitizeString(rawContext.emergencyNumber, 10) || '999';
 
     // Log authentication status
     console.log("[INFO] Request received:", { 
       authenticated: !!verifiedUserId,
       subscription, 
       hasCredits: credits > 0, 
-      language 
+      language,
+      countryCode,
+      emergencyNumber
     });
 
     // Unlimited plan users never see credit-related blocks
@@ -732,6 +738,19 @@ serve(async (req) => {
     if (contextParts.length > 0) {
       systemPrompt += `\n\nUser context:\n${contextParts.join('\n')}`;
     }
+    
+    // Add emergency number context (dynamic based on user's country)
+    systemPrompt += `\n\n═══════════════════════════════════════════
+COUNTRY-SPECIFIC EMERGENCY NUMBER
+═══════════════════════════════════════════
+The user is located in country: ${countryCode}
+The local emergency number is: ${emergencyNumber}
+
+IMPORTANT: In ALL emergency responses, use this EXACT emergency number: ${emergencyNumber}
+- Bahasa Malaysia: "Hubungi ${emergencyNumber} dengan segera dan nyatakan kecemasan melibatkan kanak-kanak."
+- English: "Call ${emergencyNumber} immediately and state that the emergency involves a child."
+
+Do NOT hardcode 999 or 911 — always use the dynamic emergency number provided above.`;
     
     // Add subscription-aware instructions
     if (subscription === 'free') {
