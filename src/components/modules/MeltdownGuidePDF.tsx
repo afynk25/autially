@@ -147,7 +147,7 @@ const MeltdownGuidePDF: React.FC<MeltdownGuidePDFProps> = ({ className }) => {
 
   const content = guideContent[pdfLanguage];
 
-  const generatePDF = () => {
+  const generatePDF = async () => {
     setIsGenerating(true);
 
     try {
@@ -186,7 +186,7 @@ const MeltdownGuidePDF: React.FC<MeltdownGuidePDFProps> = ({ className }) => {
         // Watermark
         doc.setTextColor(200, 200, 200);
         doc.setFontSize(8);
-        doc.text('autially.lovable.app', pageWidth - margin, footerY, { align: 'right' });
+        doc.text('autially.world', pageWidth - margin, footerY, { align: 'right' });
       };
 
       // ===== COVER PAGE =====
@@ -302,7 +302,7 @@ const MeltdownGuidePDF: React.FC<MeltdownGuidePDFProps> = ({ className }) => {
         yPosition += 5;
       });
 
-      // Add branding to all pages
+      // Add branding to all pages (async for QR code)
       const totalPages = doc.getNumberOfPages();
       for (let i = 1; i <= totalPages; i++) {
         doc.setPage(i);
@@ -310,11 +310,11 @@ const MeltdownGuidePDF: React.FC<MeltdownGuidePDFProps> = ({ className }) => {
         // Add diagonal watermark pattern (subtle but visible)
         addDiagonalWatermark(doc);
         
-        // Add corner badge watermark
-        addCornerWatermark(doc);
+        // Add corner badge watermark with QR code
+        await addCornerWatermark(doc);
         
         // Add branded footer
-        addBrandedFooter(doc, {
+        await addBrandedFooter(doc, {
           pageNum: i,
           totalPages,
           language: pdfLanguage,
