@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play } from 'lucide-react';
+import { Play, MessageCircle, Waves, Calendar, Users } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -14,20 +14,37 @@ interface VideoCardProps {
   onSelect: (videoId: string) => void;
 }
 
-const categoryColors: Record<string, string> = {
-  abc: 'bg-pastel-mint text-sage-dark',
-  emosi: 'bg-pastel-peach text-sage-dark',
-  rutin: 'bg-pastel-sky text-sage-dark',
-  sensori: 'bg-pastel-lavender text-sage-dark',
-  komunikasi: 'bg-pastel-cream text-sage-dark',
-};
-
-const categoryLabels: Record<string, { en: string; bm: string }> = {
-  abc: { en: 'ABC', bm: 'ABC' },
-  emosi: { en: 'Emotions', bm: 'Emosi' },
-  rutin: { en: 'Routine', bm: 'Rutin' },
-  sensori: { en: 'Sensory', bm: 'Sensori' },
-  komunikasi: { en: 'Communication', bm: 'Komunikasi' },
+const categoryConfig: Record<string, { 
+  color: string; 
+  icon: React.ElementType;
+  label: { en: string; bm: string } 
+}> = {
+  speech: { 
+    color: 'bg-pastel-mint text-foreground', 
+    icon: MessageCircle,
+    label: { en: 'Speech', bm: 'Pertuturan' } 
+  },
+  sensory_calm: { 
+    color: 'bg-pastel-lavender text-foreground', 
+    icon: Waves,
+    label: { en: 'Sensory Calm', bm: 'Deria Tenang' } 
+  },
+  daily_skills: { 
+    color: 'bg-pastel-sky text-foreground', 
+    icon: Calendar,
+    label: { en: 'Daily Skills', bm: 'Kemahiran Harian' } 
+  },
+  social_stories: { 
+    color: 'bg-pastel-peach text-foreground', 
+    icon: Users,
+    label: { en: 'Social Stories', bm: 'Cerita Sosial' } 
+  },
+  // Legacy categories fallback
+  abc: { color: 'bg-pastel-mint text-foreground', icon: MessageCircle, label: { en: 'ABC', bm: 'ABC' } },
+  emosi: { color: 'bg-pastel-peach text-foreground', icon: Users, label: { en: 'Emotions', bm: 'Emosi' } },
+  rutin: { color: 'bg-pastel-sky text-foreground', icon: Calendar, label: { en: 'Routine', bm: 'Rutin' } },
+  sensori: { color: 'bg-pastel-lavender text-foreground', icon: Waves, label: { en: 'Sensory', bm: 'Sensori' } },
+  komunikasi: { color: 'bg-pastel-cream text-foreground', icon: MessageCircle, label: { en: 'Communication', bm: 'Komunikasi' } },
 };
 
 const formatDuration = (seconds: number): string => {
@@ -47,16 +64,17 @@ const VideoCard: React.FC<VideoCardProps> = ({
   onSelect,
 }) => {
   const displayTitle = language === 'bm' && titleBm ? titleBm : title;
-  const categoryLabel = categoryLabels[category]?.[language] || category;
-  const categoryColor = categoryColors[category] || 'bg-muted text-muted-foreground';
+  const config = categoryConfig[category] || categoryConfig.speech;
+  const categoryLabel = config.label[language];
+  const CategoryIcon = config.icon;
   
   // Generate YouTube thumbnail if not provided
   const thumbnail = thumbnailUrl || `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
 
   return (
     <Card
-      variant="interactive"
-      className="overflow-hidden cursor-pointer group focus-visible:ring-2 focus-visible:ring-primary transition-all duration-300"
+      variant="calm"
+      className="overflow-hidden cursor-pointer group focus-visible:ring-2 focus-visible:ring-primary transition-all duration-500 hover:shadow-elevated hover:-translate-y-1 border-2 border-transparent hover:border-primary/10"
       onClick={() => onSelect(videoId)}
       role="button"
       tabIndex={0}
@@ -69,40 +87,41 @@ const VideoCard: React.FC<VideoCardProps> = ({
       aria-label={`${language === 'bm' ? 'Main video' : 'Play video'}: ${displayTitle}`}
     >
       {/* Thumbnail with gentle overlay */}
-      <div className="relative aspect-video bg-muted overflow-hidden">
+      <div className="relative aspect-video bg-muted overflow-hidden rounded-t-2xl">
         <img
           src={thumbnail}
-          alt={displayTitle}
-          className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+          alt=""
+          className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
           loading="lazy"
         />
         
-        {/* Play button overlay */}
-        <div className="absolute inset-0 bg-black/20 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity duration-300">
-          <div className="w-16 h-16 rounded-full bg-white/90 flex items-center justify-center shadow-lg">
-            <Play className="w-8 h-8 text-primary ml-1" fill="currentColor" />
+        {/* Play button overlay - always visible for clarity */}
+        <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent flex items-center justify-center">
+          <div className="w-16 h-16 rounded-full bg-white/95 flex items-center justify-center shadow-elevated transition-transform duration-300 group-hover:scale-110">
+            <Play className="w-7 h-7 text-primary ml-1" fill="currentColor" />
           </div>
         </div>
         
         {/* Duration badge */}
         {durationSeconds && (
-          <div className="absolute bottom-2 right-2 px-2 py-1 rounded-lg bg-black/60 text-white text-xs font-medium">
+          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/50 backdrop-blur-sm text-white text-xs font-semibold">
             {formatDuration(durationSeconds)}
           </div>
         )}
         
         {/* Category badge */}
         <div className={cn(
-          "absolute top-2 left-2 px-3 py-1 rounded-full text-xs font-semibold",
-          categoryColor
+          "absolute top-3 left-3 px-3 py-1.5 rounded-xl text-xs font-semibold flex items-center gap-1.5 backdrop-blur-sm",
+          config.color
         )}>
+          <CategoryIcon className="w-3.5 h-3.5" />
           {categoryLabel}
         </div>
       </div>
       
-      {/* Title */}
-      <div className="p-4">
-        <h3 className="text-base font-semibold text-foreground line-clamp-2 leading-snug">
+      {/* Title - minimal text, large readable font */}
+      <div className="p-5">
+        <h3 className="text-lg font-bold text-foreground line-clamp-2 leading-snug">
           {displayTitle}
         </h3>
       </div>

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink, MessageCircle, Waves, Calendar, Users } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -32,16 +32,32 @@ interface WhitelistedVideo {
   suggested_activity_bm: string | null;
   is_active: boolean;
   duration_seconds: number | null;
+  min_tier: string;
 }
 
-const allCategories = ['abc', 'emosi', 'rutin', 'sensori', 'komunikasi'];
+const allCategories = ['speech', 'sensory_calm', 'daily_skills', 'social_stories'];
 
-const categoryLabels: Record<string, { en: string; bm: string }> = {
-  abc: { en: 'ABC', bm: 'ABC' },
-  emosi: { en: 'Emotions', bm: 'Emosi' },
-  rutin: { en: 'Routine', bm: 'Rutin' },
-  sensori: { en: 'Sensory', bm: 'Sensori' },
-  komunikasi: { en: 'Communication', bm: 'Komunikasi' },
+const categoryConfig: Record<string, { label: { en: string; bm: string }; icon: React.ElementType; color: string }> = {
+  speech: { 
+    label: { en: 'Speech', bm: 'Pertuturan' }, 
+    icon: MessageCircle, 
+    color: 'bg-pastel-mint' 
+  },
+  sensory_calm: { 
+    label: { en: 'Sensory Calm', bm: 'Deria Tenang' }, 
+    icon: Waves, 
+    color: 'bg-pastel-lavender' 
+  },
+  daily_skills: { 
+    label: { en: 'Daily Skills', bm: 'Kemahiran Harian' }, 
+    icon: Calendar, 
+    color: 'bg-pastel-sky' 
+  },
+  social_stories: { 
+    label: { en: 'Social Stories', bm: 'Cerita Sosial' }, 
+    icon: Users, 
+    color: 'bg-pastel-peach' 
+  },
 };
 
 const AdminVideoManager: React.FC = () => {
@@ -63,6 +79,7 @@ const AdminVideoManager: React.FC = () => {
   const [formActivity, setFormActivity] = useState('');
   const [formActivityBm, setFormActivityBm] = useState('');
   const [formDuration, setFormDuration] = useState('');
+  const [formMinTier, setFormMinTier] = useState('expert');
   const [formSubmitting, setFormSubmitting] = useState(false);
 
   // Check if user is admin
@@ -101,6 +118,7 @@ const AdminVideoManager: React.FC = () => {
       const typedVideos = (data || []).map(video => ({
         ...video,
         categories: (video.categories as unknown as string[]) || [],
+        min_tier: (video as { min_tier?: string }).min_tier || 'expert',
       }));
       
       setVideos(typedVideos);
@@ -118,7 +136,6 @@ const AdminVideoManager: React.FC = () => {
 
   // Extract video ID from YouTube URL
   const extractVideoId = (input: string): string => {
-    // Handle full YouTube URLs
     const patterns = [
       /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([a-zA-Z0-9_-]{11})/,
       /^([a-zA-Z0-9_-]{11})$/,
@@ -143,7 +160,6 @@ const AdminVideoManager: React.FC = () => {
     setFormSubmitting(true);
     try {
       const videoId = extractVideoId(formVideoId);
-      const categories = formCategories as ("abc" | "emosi" | "komunikasi" | "rutin" | "sensori")[];
 
       const { error } = await supabase
         .from('whitelisted_videos')
@@ -151,10 +167,11 @@ const AdminVideoManager: React.FC = () => {
           video_id: videoId,
           title: formTitle,
           title_bm: formTitleBm || null,
-          categories: categories,
+          categories: formCategories,
           suggested_activity: formActivity || null,
           suggested_activity_bm: formActivityBm || null,
           duration_seconds: formDuration ? parseInt(formDuration) : null,
+          min_tier: formMinTier,
           added_by: user?.uid || 'unknown',
         }]);
 
@@ -172,6 +189,7 @@ const AdminVideoManager: React.FC = () => {
       setFormActivity('');
       setFormActivityBm('');
       setFormDuration('');
+      setFormMinTier('expert');
       setDialogOpen(false);
       fetchVideos();
     } catch (err) {
@@ -238,10 +256,10 @@ const AdminVideoManager: React.FC = () => {
   // Not admin - show access denied
   if (!loading && !isAdmin) {
     return (
-      <div className="min-h-screen bg-background pb-24">
-        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/50 px-4 py-3">
+      <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
+        <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <h1 className="text-xl font-bold">Admin</h1>
@@ -249,10 +267,10 @@ const AdminVideoManager: React.FC = () => {
         </header>
 
         <div className="flex flex-col items-center justify-center p-8 mt-16">
-          <div className="w-20 h-20 rounded-full bg-destructive/10 flex items-center justify-center mb-4">
-            <Tv className="w-10 h-10 text-destructive" />
+          <div className="w-24 h-24 rounded-3xl bg-destructive/10 flex items-center justify-center mb-6">
+            <Tv className="w-12 h-12 text-destructive" />
           </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">
+          <h2 className="text-2xl font-bold text-foreground mb-3">
             {language === 'bm' ? 'Akses Ditolak' : 'Access Denied'}
           </h2>
           <p className="text-muted-foreground text-center">
@@ -266,12 +284,12 @@ const AdminVideoManager: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background pb-24">
+    <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
       {/* Header */}
-      <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/50 px-4 py-3">
+      <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
               <ArrowLeft className="w-5 h-5" />
             </Button>
             <h1 className="text-xl font-bold">
@@ -281,7 +299,7 @@ const AdminVideoManager: React.FC = () => {
 
           <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
             <DialogTrigger asChild>
-              <Button variant="mimi" size="sm">
+              <Button variant="mimi" size="sm" className="rounded-xl">
                 <Plus className="w-4 h-4 mr-1" />
                 {language === 'bm' ? 'Tambah' : 'Add'}
               </Button>
@@ -295,7 +313,7 @@ const AdminVideoManager: React.FC = () => {
 
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'YouTube Video ID / URL' : 'YouTube Video ID / URL'}</Label>
+                  <Label>YouTube Video ID / URL</Label>
                   <Input
                     value={formVideoId}
                     onChange={(e) => setFormVideoId(e.target.value)}
@@ -324,21 +342,26 @@ const AdminVideoManager: React.FC = () => {
                 <div className="space-y-2">
                   <Label>{language === 'bm' ? 'Kategori' : 'Categories'}</Label>
                   <div className="flex flex-wrap gap-2">
-                    {allCategories.map(cat => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => toggleCategory(cat)}
-                        className={cn(
-                          "px-3 py-1.5 rounded-full text-sm font-medium transition-all",
-                          formCategories.includes(cat)
-                            ? "bg-primary text-primary-foreground"
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {categoryLabels[cat][language]}
-                      </button>
-                    ))}
+                    {allCategories.map(cat => {
+                      const config = categoryConfig[cat];
+                      const Icon = config.icon;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => toggleCategory(cat)}
+                          className={cn(
+                            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all",
+                            formCategories.includes(cat)
+                              ? `${config.color} text-foreground`
+                              : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          <Icon className="w-3.5 h-3.5" />
+                          {config.label[language]}
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
 
@@ -350,6 +373,36 @@ const AdminVideoManager: React.FC = () => {
                     onChange={(e) => setFormDuration(e.target.value)}
                     placeholder="180"
                   />
+                </div>
+
+                <div className="space-y-2">
+                  <Label>{language === 'bm' ? 'Tier Minimum' : 'Minimum Tier'}</Label>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setFormMinTier('expert')}
+                      className={cn(
+                        "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
+                        formMinTier === 'expert'
+                          ? "bg-primary text-primary-foreground"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      Expert
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setFormMinTier('expert_plus')}
+                      className={cn(
+                        "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
+                        formMinTier === 'expert_plus'
+                          ? "bg-gradient-to-r from-amber-400 to-orange-400 text-white"
+                          : "bg-muted text-muted-foreground"
+                      )}
+                    >
+                      Expert Plus
+                    </button>
+                  </div>
                 </div>
 
                 <div className="space-y-2">
@@ -373,7 +426,7 @@ const AdminVideoManager: React.FC = () => {
                 </div>
 
                 <Button
-                  className="w-full"
+                  className="w-full rounded-xl"
                   variant="mimi"
                   onClick={handleAddVideo}
                   disabled={formSubmitting}
@@ -392,82 +445,99 @@ const AdminVideoManager: React.FC = () => {
         {loading ? (
           <div className="space-y-4">
             {[1, 2, 3].map(i => (
-              <Card key={i} className="h-24 animate-pulse bg-muted" />
+              <Card key={i} className="h-24 animate-pulse bg-muted rounded-2xl" />
             ))}
           </div>
         ) : videos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-12">
-            <Video className="w-12 h-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">
+          <div className="flex flex-col items-center justify-center py-16">
+            <Video className="w-16 h-16 text-muted-foreground mb-4" />
+            <p className="text-lg text-muted-foreground">
               {language === 'bm' ? 'Tiada video lagi.' : 'No videos yet.'}
             </p>
           </div>
         ) : (
           <div className="space-y-3">
-            {videos.map(video => (
-              <Card 
-                key={video.id} 
-                className={cn(
-                  "p-4",
-                  !video.is_active && "opacity-50"
-                )}
-              >
-                <div className="flex gap-3">
-                  {/* Thumbnail */}
-                  <div className="w-24 h-16 rounded-lg overflow-hidden bg-muted flex-shrink-0">
-                    <img
-                      src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
-                      alt={video.title}
-                      className="w-full h-full object-cover"
-                    />
-                  </div>
+            {videos.map(video => {
+              const primaryCat = video.categories[0];
+              const catConfig = categoryConfig[primaryCat];
+              return (
+                <Card 
+                  key={video.id} 
+                  className={cn(
+                    "p-4 rounded-2xl",
+                    !video.is_active && "opacity-50"
+                  )}
+                >
+                  <div className="flex gap-3">
+                    {/* Thumbnail */}
+                    <div className="w-28 h-20 rounded-xl overflow-hidden bg-muted flex-shrink-0">
+                      <img
+                        src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
+                        alt={video.title}
+                        className="w-full h-full object-cover"
+                      />
+                    </div>
 
-                  {/* Info */}
-                  <div className="flex-1 min-w-0">
-                    <h3 className="font-semibold text-foreground truncate">
-                      {video.title}
-                    </h3>
-                    <div className="flex flex-wrap gap-1 mt-1">
-                      {video.categories.map(cat => (
-                        <Badge key={cat} variant="secondary" className="text-xs">
-                          {categoryLabels[cat]?.[language] || cat}
-                        </Badge>
-                      ))}
+                    {/* Info */}
+                    <div className="flex-1 min-w-0">
+                      <h3 className="font-bold text-foreground truncate">
+                        {video.title}
+                      </h3>
+                      <div className="flex flex-wrap gap-1 mt-1.5">
+                        {video.categories.map(cat => {
+                          const config = categoryConfig[cat];
+                          if (!config) return null;
+                          return (
+                            <Badge 
+                              key={cat} 
+                              variant="secondary" 
+                              className={cn("text-xs", config?.color)}
+                            >
+                              {config.label[language]}
+                            </Badge>
+                          );
+                        })}
+                        {video.min_tier === 'expert_plus' && (
+                          <Badge className="text-xs bg-gradient-to-r from-amber-400 to-orange-400 text-white border-0">
+                            Plus
+                          </Badge>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2">
+                      <a
+                        href={`https://youtube.com/watch?v=${video.video_id}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 text-muted-foreground hover:text-foreground rounded-lg"
+                      >
+                        <ExternalLink className="w-4 h-4" />
+                      </a>
+                      <Switch
+                        checked={video.is_active}
+                        onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => handleDeleteVideo(video.id)}
+                        className="text-destructive hover:text-destructive rounded-lg"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
                     </div>
                   </div>
-
-                  {/* Actions */}
-                  <div className="flex items-center gap-2">
-                    <a
-                      href={`https://youtube.com/watch?v=${video.video_id}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="p-2 text-muted-foreground hover:text-foreground"
-                    >
-                      <ExternalLink className="w-4 h-4" />
-                    </a>
-                    <Switch
-                      checked={video.is_active}
-                      onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => handleDeleteVideo(video.id)}
-                      className="text-destructive hover:text-destructive"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                </div>
-              </Card>
-            ))}
+                </Card>
+              );
+            })}
           </div>
         )}
 
         {/* Stats */}
-        <Card className="p-4 mt-6">
-          <p className="text-sm text-muted-foreground">
+        <Card variant="calm" className="p-4 mt-6 rounded-2xl border-0">
+          <p className="text-sm text-muted-foreground text-center">
             {language === 'bm' 
               ? `Jumlah: ${videos.length} video (${videos.filter(v => v.is_active).length} aktif)`
               : `Total: ${videos.length} videos (${videos.filter(v => v.is_active).length} active)`}

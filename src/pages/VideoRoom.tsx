@@ -1,5 +1,5 @@
 import React, { useState, useCallback } from 'react';
-import { ArrowLeft, Tv, Lock, Settings } from 'lucide-react';
+import { ArrowLeft, Tv, Lock, Settings, Sparkles, Crown } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -23,6 +23,8 @@ const VideoRoom: React.FC = () => {
     timeRemainingSeconds,
     isTimeLimitReached,
     loading,
+    hasVideoRoomAccess,
+    isExpertPlus,
     logWatchTime,
   } = useVideoRoom();
 
@@ -64,33 +66,76 @@ const VideoRoom: React.FC = () => {
     handleCloseVideo();
   }, [handleCloseVideo]);
 
-  // If Video Room is disabled by parent
-  if (!settings.is_enabled) {
+  // If user doesn't have access (not Expert tier)
+  if (!hasVideoRoomAccess) {
     return (
       <RequireChildGuard>
-        <div className="min-h-screen bg-background pb-24">
-          <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/50 px-4 py-3">
+        <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
+          <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
-              <h1 className="text-xl font-bold">
+              <h1 className="text-xl font-bold text-foreground">
                 {language === 'bm' ? 'Bilik Video' : 'Video Room'}
               </h1>
             </div>
           </header>
 
-          <div className="flex flex-col items-center justify-center p-8 mt-16">
-            <div className="w-20 h-20 rounded-full bg-muted flex items-center justify-center mb-4">
-              <Lock className="w-10 h-10 text-muted-foreground" />
+          <div className="flex flex-col items-center justify-center p-8 mt-12">
+            <div className="w-24 h-24 rounded-3xl bg-gradient-to-br from-pastel-lavender to-pastel-sky flex items-center justify-center mb-6 shadow-soft">
+              <Crown className="w-12 h-12 text-primary" />
             </div>
-            <h2 className="text-xl font-bold text-foreground mb-2">
+            <h2 className="text-2xl font-bold text-foreground mb-3 text-center">
+              {language === 'bm' ? 'Ciri Mimi Expert' : 'Mimi Expert Feature'}
+            </h2>
+            <p className="text-muted-foreground text-center max-w-sm mb-6 leading-relaxed">
+              {language === 'bm' 
+                ? 'Bilik Video adalah ruang pembelajaran selamat untuk anak anda. Naik taraf ke Mimi Expert untuk akses.'
+                : 'Video Room is a safe learning space for your child. Upgrade to Mimi Expert for access.'}
+            </p>
+            <Button 
+              variant="mimi" 
+              size="lg"
+              onClick={() => navigate('/subscription')}
+              className="rounded-2xl px-8"
+            >
+              <Sparkles className="w-5 h-5 mr-2" />
+              {language === 'bm' ? 'Naik Taraf' : 'Upgrade Now'}
+            </Button>
+          </div>
+        </div>
+      </RequireChildGuard>
+    );
+  }
+
+  // If Video Room is disabled by parent
+  if (!settings.is_enabled) {
+    return (
+      <RequireChildGuard>
+        <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
+          <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
+                <ArrowLeft className="w-5 h-5" />
+              </Button>
+              <h1 className="text-xl font-bold text-foreground">
+                {language === 'bm' ? 'Bilik Video' : 'Video Room'}
+              </h1>
+            </div>
+          </header>
+
+          <div className="flex flex-col items-center justify-center p-8 mt-12">
+            <div className="w-24 h-24 rounded-3xl bg-muted flex items-center justify-center mb-6">
+              <Lock className="w-12 h-12 text-muted-foreground" />
+            </div>
+            <h2 className="text-2xl font-bold text-foreground mb-3 text-center">
               {language === 'bm' ? 'Bilik Video Dimatikan' : 'Video Room Disabled'}
             </h2>
-            <p className="text-muted-foreground text-center max-w-sm">
+            <p className="text-muted-foreground text-center max-w-sm leading-relaxed">
               {language === 'bm' 
-                ? 'Ibu/Ayah telah mematikan Bilik Video. Minta mereka untuk menghidupkannya di tetapan.'
-                : 'Your parent has disabled the Video Room. Ask them to enable it in settings.'}
+                ? 'Ibu/Ayah telah mematikan Bilik Video buat sementara waktu. 💕'
+                : 'Your parent has disabled the Video Room for now. 💕'}
             </p>
           </div>
         </div>
@@ -100,7 +145,7 @@ const VideoRoom: React.FC = () => {
 
   return (
     <RequireChildGuard>
-      <div className="min-h-screen bg-background pb-24">
+      <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
         {/* Video player overlay */}
         {selectedVideo && (
           <VideoPlayer
@@ -119,16 +164,23 @@ const VideoRoom: React.FC = () => {
         )}
 
         {/* Header */}
-        <header className="sticky top-0 z-10 bg-background/80 backdrop-blur-sm border-b border-border/50 px-4 py-3">
+        <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <Button variant="ghost" size="icon" onClick={() => navigate(-1)}>
+              <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
                 <ArrowLeft className="w-5 h-5" />
               </Button>
               <div>
-                <h1 className="text-xl font-bold">
-                  {language === 'bm' ? 'Bilik Video' : 'Video Room'}
-                </h1>
+                <div className="flex items-center gap-2">
+                  <h1 className="text-xl font-bold text-foreground">
+                    {language === 'bm' ? 'Bilik Video' : 'Video Room'}
+                  </h1>
+                  {isExpertPlus && (
+                    <span className="px-2 py-0.5 rounded-full bg-gradient-to-r from-amber-400 to-orange-400 text-white text-xs font-bold">
+                      Plus
+                    </span>
+                  )}
+                </div>
                 {activeChild && (
                   <p className="text-sm text-muted-foreground">
                     {language === 'bm' ? `Untuk ${activeChild.name}` : `For ${activeChild.name}`}
@@ -141,6 +193,7 @@ const VideoRoom: React.FC = () => {
               size="icon"
               onClick={() => navigate('/video-room/settings')}
               aria-label={language === 'bm' ? 'Tetapan' : 'Settings'}
+              className="rounded-xl"
             >
               <Settings className="w-5 h-5" />
             </Button>
@@ -156,33 +209,35 @@ const VideoRoom: React.FC = () => {
           />
 
           {/* Category filter */}
-          <CategoryFilter
-            selectedCategory={selectedCategory}
-            allowedCategories={settings.allowed_categories}
-            language={language}
-            onSelect={setSelectedCategory}
-          />
+          <div className="overflow-x-auto -mx-4 px-4 pb-2">
+            <CategoryFilter
+              selectedCategory={selectedCategory}
+              allowedCategories={settings.allowed_categories}
+              language={language}
+              onSelect={setSelectedCategory}
+            />
+          </div>
 
           {/* Videos grid */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              {[1, 2, 3, 4].map(i => (
-                <Card key={i} className="aspect-video animate-pulse bg-muted" />
+            <div className="grid grid-cols-1 gap-5">
+              {[1, 2, 3].map(i => (
+                <Card key={i} className="aspect-video animate-pulse bg-muted rounded-3xl" />
               ))}
             </div>
           ) : displayedVideos.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12">
-              <div className="w-16 h-16 rounded-full bg-muted flex items-center justify-center mb-4">
-                <Tv className="w-8 h-8 text-muted-foreground" />
+            <div className="flex flex-col items-center justify-center py-16">
+              <div className="w-20 h-20 rounded-3xl bg-pastel-lavender/50 flex items-center justify-center mb-5">
+                <Tv className="w-10 h-10 text-muted-foreground" />
               </div>
-              <p className="text-muted-foreground text-center">
+              <p className="text-lg text-muted-foreground text-center">
                 {language === 'bm' 
                   ? 'Tiada video dalam kategori ini.'
                   : 'No videos in this category.'}
               </p>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 gap-5">
               {displayedVideos.map(video => (
                 <VideoCard
                   key={video.id}
@@ -191,7 +246,7 @@ const VideoRoom: React.FC = () => {
                   titleBm={video.title_bm || undefined}
                   thumbnailUrl={video.thumbnail_url || undefined}
                   durationSeconds={video.duration_seconds || undefined}
-                  category={video.categories[0] || 'abc'}
+                  category={video.categories[0] || 'speech'}
                   language={language}
                   onSelect={handleSelectVideo}
                 />
@@ -200,11 +255,13 @@ const VideoRoom: React.FC = () => {
           )}
 
           {/* Footer message */}
-          <p className="text-center text-sm text-muted-foreground pt-4">
-            {language === 'bm' 
-              ? '🌟 Semua video dipilih khas untuk pembelajaran anak anda.'
-              : '🌟 All videos are carefully curated for your child\'s learning.'}
-          </p>
+          <Card variant="calm" className="p-5 border-0">
+            <p className="text-center text-sm text-muted-foreground leading-relaxed">
+              🌟 {language === 'bm' 
+                ? 'Semua video dipilih khas oleh pasukan AutiAlly untuk pembelajaran anak anda.'
+                : 'All videos are carefully curated by the AutiAlly team for your child\'s learning.'}
+            </p>
+          </Card>
         </main>
       </div>
     </RequireChildGuard>
