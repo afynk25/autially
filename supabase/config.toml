@@ -47,3 +47,6 @@ verify_jwt = false
 
 [functions.send-reminder-notifications]
 verify_jwt = false
+
+[functions.profile-image-upload]
+verify_jwt = false
