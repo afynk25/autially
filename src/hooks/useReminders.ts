@@ -102,9 +102,9 @@ export const useReminders = () => {
     }
   }, [user]);
 
-  // Create reminder via backend API
-  const createReminder = useCallback(async (input: CreateReminderInput): Promise<boolean> => {
-    if (!user) return false;
+  // Create reminder via backend API - returns the new reminder ID on success
+  const createReminder = useCallback(async (input: CreateReminderInput): Promise<string | null> => {
+    if (!user) return null;
 
     try {
       const idToken = await getFirebaseIdToken();
@@ -135,14 +135,15 @@ export const useReminders = () => {
             description: language === 'bm' ? errorData.message : errorData.message_en,
             variant: 'destructive',
           });
-          return false;
+          return null;
         }
         
         throw new Error(errorData.error || 'Failed to create reminder');
       }
 
+      const result = await response.json();
       await fetchReminders();
-      return true;
+      return result.data?.id || null;
     } catch (err) {
       console.error('Error creating reminder:', err);
       toast({
@@ -150,7 +151,7 @@ export const useReminders = () => {
         description: language === 'bm' ? 'Gagal mencipta peringatan' : 'Failed to create reminder',
         variant: 'destructive',
       });
-      return false;
+      return null;
     }
   }, [user, fetchReminders, toast, language]);
 
