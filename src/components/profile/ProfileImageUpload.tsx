@@ -4,6 +4,7 @@ import { Camera, Loader2, User } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 
 interface ProfileImageUploadProps {
   currentImageUrl?: string;
@@ -14,7 +15,7 @@ interface ProfileImageUploadProps {
 }
 
 // Compress image before upload
-const compressImage = (file: File, maxWidth = 400, quality = 0.8): Promise<File> => {
+const compressImage = (file: File, maxWidth = 400, quality = 0.8): Promise<Blob> => {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.readAsDataURL(file);
@@ -49,11 +50,7 @@ const compressImage = (file: File, maxWidth = 400, quality = 0.8): Promise<File>
               reject(new Error('Could not compress image'));
               return;
             }
-            const compressedFile = new File([blob], file.name, {
-              type: 'image/jpeg',
-              lastModified: Date.now(),
-            });
-            resolve(compressedFile);
+            resolve(blob);
           },
           'image/jpeg',
           quality
@@ -76,6 +73,7 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
   const inputRef = useRef<HTMLInputElement>(null);
   const { toast } = useToast();
   const { language } = useLanguage();
+  const { user } = useAuth();
 
   const sizeClasses = {
     sm: 'w-16 h-16',
@@ -120,33 +118,39 @@ const ProfileImageUpload: React.FC<ProfileImageUploadProps> = ({
     try {
       setUploading(true);
 
-      // Compress image before upload
-      const compressedFile = await compressImage(file, 400, 0.8);
-      console.log(`Compressed: ${file.size} -> ${compressedFile.size} bytes`);
-
-      // Create a unique filename
-      const timestamp = Date.now();
-      const extension = file.name.split('.').pop();
-      const filename = `${userId}/${type}_${timestamp}.${extension}`;
-      
-      // Upload compressed image to Supabase Storage
-      const { data, error } = await supabase.storage
-        .from('profile-images')
-        .upload(filename, compressedFile, {
-          cacheControl: '3600',
-          upsert: true
-        });
-      
-      if (error) {
-        throw error;
+      // Get Firebase ID token for authentication
+      const idToken = await user?.getIdToken();
+      if (!idToken) {
+        throw new Error('Not authenticated');
       }
 
-      // Get the public URL
-      const { data: publicUrlData } = supabase.storage
-        .from('profile-images')
-        .getPublicUrl(data.path);
-      
-      onImageUploaded(publicUrlData.publicUrl);
+      // Compress image before upload
+      const compressedBlob = await compressImage(file, 400, 0.8);
+      console.log(`Compressed: ${file.size} -> ${compressedBlob.size} bytes`);
+
+      // Create form data for the edge function
+      const formData = new FormData();
+      formData.append('file', compressedBlob, `${type}_${Date.now()}.jpg`);
+      formData.append('type', type);
+
+      // Upload via secure edge function
+      const response = await supabase.functions.invoke('profile-image-upload', {
+        body: formData,
+        headers: {
+          Authorization: `Bearer ${idToken}`,
+        },
+      });
+
+      if (response.error) {
+        throw new Error(response.error.message || 'Upload failed');
+      }
+
+      const data = response.data;
+      if (!data?.publicUrl) {
+        throw new Error('No public URL returned');
+      }
+
+      onImageUploaded(data.publicUrl);
       
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
