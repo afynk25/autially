@@ -44,6 +44,7 @@ import TermsOfService from "./pages/TermsOfService";
 import Reminders from "./pages/Reminders";
 import NotFound from "./pages/NotFound";
 import VideoRoom from "./pages/VideoRoom";
+import Video from "./pages/Video";
 import VideoRoomSettings from "./pages/VideoRoomSettings";
 import AdminVideoManager from "./pages/AdminVideoManager";
 
@@ -199,7 +200,12 @@ const AppRoutes = () => {
           </ProtectedRoute>
         } />
         
-        {/* Video Room routes */}
+        {/* Video routes */}
+        <Route path="/video" element={
+          <ProtectedRoute>
+            <Video />
+          </ProtectedRoute>
+        } />
         <Route path="/video-room" element={
           <ProtectedRoute>
             <VideoRoom />
