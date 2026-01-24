@@ -212,6 +212,7 @@ const Video: React.FC = () => {
             <ChannelDetailView
               channelId={selectedChannel.channel_id}
               channelName={selectedChannel.channel_name}
+              channelNameBm={selectedChannel.channel_name_bm}
               thumbnailUrl={selectedChannel.channel_thumbnail_url || undefined}
               videos={channelVideos}
               language={language}
@@ -246,7 +247,9 @@ const Video: React.FC = () => {
                       key={channel.id}
                       channelId={channel.channel_id}
                       channelName={channel.channel_name}
+                      channelNameBm={channel.channel_name_bm}
                       thumbnailUrl={channel.channel_thumbnail_url || undefined}
+                      icon={channel.icon}
                       videoCount={channel.videoCount}
                       categories={channel.categories}
                       isLocked={channel.isLocked}
