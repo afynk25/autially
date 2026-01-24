@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink, MessageCircle, Waves, Calendar, Users } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink, MessageCircle, Waves, Calendar, Users, Layers } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -8,6 +8,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Switch } from '@/components/ui/switch';
 import { Badge } from '@/components/ui/badge';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import {
   Dialog,
   DialogContent,
@@ -15,11 +16,19 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import AdminChannelManager from '@/components/admin/AdminChannelManager';
 
 interface WhitelistedVideo {
   id: string;
@@ -33,6 +42,13 @@ interface WhitelistedVideo {
   is_active: boolean;
   duration_seconds: number | null;
   min_tier: string;
+  channel_id: string | null;
+}
+
+interface Channel {
+  id: string;
+  channel_id: string;
+  channel_name: string;
 }
 
 const allCategories = ['speech', 'sensory_calm', 'daily_skills', 'social_stories'];
@@ -67,9 +83,11 @@ const AdminVideoManager: React.FC = () => {
   const { toast } = useToast();
 
   const [videos, setVideos] = useState<WhitelistedVideo[]>([]);
+  const [channels, setChannels] = useState<Channel[]>([]);
   const [loading, setLoading] = useState(true);
   const [isAdmin, setIsAdmin] = useState(false);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [activeTab, setActiveTab] = useState('videos');
 
   // Form state
   const [formVideoId, setFormVideoId] = useState('');
@@ -80,6 +98,7 @@ const AdminVideoManager: React.FC = () => {
   const [formActivityBm, setFormActivityBm] = useState('');
   const [formDuration, setFormDuration] = useState('');
   const [formMinTier, setFormMinTier] = useState('expert');
+  const [formChannelId, setFormChannelId] = useState<string>('');
   const [formSubmitting, setFormSubmitting] = useState(false);
 
   // Check if user is admin
@@ -105,7 +124,7 @@ const AdminVideoManager: React.FC = () => {
     }
   }, [user?.uid]);
 
-  // Fetch all videos (including inactive for admin)
+  // Fetch all videos
   const fetchVideos = useCallback(async () => {
     try {
       const { data, error } = await supabase
@@ -118,7 +137,8 @@ const AdminVideoManager: React.FC = () => {
       const typedVideos = (data || []).map(video => ({
         ...video,
         categories: (video.categories as unknown as string[]) || [],
-        min_tier: (video as { min_tier?: string }).min_tier || 'expert',
+        min_tier: video.min_tier || 'expert',
+        channel_id: video.channel_id || null,
       }));
       
       setVideos(typedVideos);
@@ -129,10 +149,27 @@ const AdminVideoManager: React.FC = () => {
     }
   }, []);
 
+  // Fetch all channels
+  const fetchChannels = useCallback(async () => {
+    try {
+      const { data, error } = await supabase
+        .from('whitelisted_channels')
+        .select('id, channel_id, channel_name')
+        .eq('is_active', true)
+        .order('channel_name');
+
+      if (error) throw error;
+      setChannels(data || []);
+    } catch (err) {
+      console.error('Error fetching channels:', err);
+    }
+  }, []);
+
   useEffect(() => {
     checkAdmin();
     fetchVideos();
-  }, [checkAdmin, fetchVideos]);
+    fetchChannels();
+  }, [checkAdmin, fetchVideos, fetchChannels]);
 
   // Extract video ID from YouTube URL
   const extractVideoId = (input: string): string => {
@@ -146,6 +183,18 @@ const AdminVideoManager: React.FC = () => {
       if (match) return match[1];
     }
     return input;
+  };
+
+  const resetForm = () => {
+    setFormVideoId('');
+    setFormTitle('');
+    setFormTitleBm('');
+    setFormCategories([]);
+    setFormActivity('');
+    setFormActivityBm('');
+    setFormDuration('');
+    setFormMinTier('expert');
+    setFormChannelId('');
   };
 
   const handleAddVideo = async () => {
@@ -172,24 +221,14 @@ const AdminVideoManager: React.FC = () => {
           suggested_activity_bm: formActivityBm || null,
           duration_seconds: formDuration ? parseInt(formDuration) : null,
           min_tier: formMinTier,
+          channel_id: formChannelId || null,
           added_by: user?.uid || 'unknown',
         }]);
 
       if (error) throw error;
 
-      toast({
-        title: language === 'bm' ? 'Video ditambah!' : 'Video added!',
-      });
-
-      // Reset form
-      setFormVideoId('');
-      setFormTitle('');
-      setFormTitleBm('');
-      setFormCategories([]);
-      setFormActivity('');
-      setFormActivityBm('');
-      setFormDuration('');
-      setFormMinTier('expert');
+      toast({ title: language === 'bm' ? 'Video ditambah!' : 'Video added!' });
+      resetForm();
       setDialogOpen(false);
       fetchVideos();
     } catch (err) {
@@ -214,10 +253,7 @@ const AdminVideoManager: React.FC = () => {
       fetchVideos();
     } catch (err) {
       console.error('Error toggling video:', err);
-      toast({
-        title: language === 'bm' ? 'Ralat' : 'Error',
-        variant: 'destructive',
-      });
+      toast({ title: language === 'bm' ? 'Ralat' : 'Error', variant: 'destructive' });
     }
   };
 
@@ -231,17 +267,11 @@ const AdminVideoManager: React.FC = () => {
         .eq('id', videoId);
 
       if (error) throw error;
-      
-      toast({
-        title: language === 'bm' ? 'Video dipadam' : 'Video deleted',
-      });
+      toast({ title: language === 'bm' ? 'Video dipadam' : 'Video deleted' });
       fetchVideos();
     } catch (err) {
       console.error('Error deleting video:', err);
-      toast({
-        title: language === 'bm' ? 'Gagal memadam' : 'Failed to delete',
-        variant: 'destructive',
-      });
+      toast({ title: language === 'bm' ? 'Gagal memadam' : 'Failed to delete', variant: 'destructive' });
     }
   };
 
@@ -251,6 +281,12 @@ const AdminVideoManager: React.FC = () => {
         ? prev.filter(c => c !== category)
         : [...prev, category]
     );
+  };
+
+  const getChannelName = (channelId: string | null) => {
+    if (!channelId) return null;
+    const channel = channels.find(c => c.channel_id === channelId);
+    return channel?.channel_name || channelId;
   };
 
   // Not admin - show access denied
@@ -287,262 +323,308 @@ const AdminVideoManager: React.FC = () => {
     <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
       {/* Header */}
       <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
-            <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
-              <ArrowLeft className="w-5 h-5" />
-            </Button>
-            <h1 className="text-xl font-bold">
-              {language === 'bm' ? 'Urus Video' : 'Manage Videos'}
-            </h1>
-          </div>
-
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button variant="mimi" size="sm" className="rounded-xl">
-                <Plus className="w-4 h-4 mr-1" />
-                {language === 'bm' ? 'Tambah' : 'Add'}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
-              <DialogHeader>
-                <DialogTitle>
-                  {language === 'bm' ? 'Tambah Video Baru' : 'Add New Video'}
-                </DialogTitle>
-              </DialogHeader>
-
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <Label>YouTube Video ID / URL</Label>
-                  <Input
-                    value={formVideoId}
-                    onChange={(e) => setFormVideoId(e.target.value)}
-                    placeholder="e.g. dQw4w9WgXcQ or full URL"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Tajuk (English)' : 'Title (English)'}</Label>
-                  <Input
-                    value={formTitle}
-                    onChange={(e) => setFormTitle(e.target.value)}
-                    placeholder="Video title"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Tajuk (BM)' : 'Title (Malay)'}</Label>
-                  <Input
-                    value={formTitleBm}
-                    onChange={(e) => setFormTitleBm(e.target.value)}
-                    placeholder="Tajuk video"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Kategori' : 'Categories'}</Label>
-                  <div className="flex flex-wrap gap-2">
-                    {allCategories.map(cat => {
-                      const config = categoryConfig[cat];
-                      const Icon = config.icon;
-                      return (
-                        <button
-                          key={cat}
-                          type="button"
-                          onClick={() => toggleCategory(cat)}
-                          className={cn(
-                            "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all",
-                            formCategories.includes(cat)
-                              ? `${config.color} text-foreground`
-                              : "bg-muted text-muted-foreground"
-                          )}
-                        >
-                          <Icon className="w-3.5 h-3.5" />
-                          {config.label[language]}
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Durasi (saat)' : 'Duration (seconds)'}</Label>
-                  <Input
-                    type="number"
-                    value={formDuration}
-                    onChange={(e) => setFormDuration(e.target.value)}
-                    placeholder="180"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Tier Minimum' : 'Minimum Tier'}</Label>
-                  <div className="flex gap-2">
-                    <button
-                      type="button"
-                      onClick={() => setFormMinTier('expert')}
-                      className={cn(
-                        "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
-                        formMinTier === 'expert'
-                          ? "bg-primary text-primary-foreground"
-                          : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      Expert
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setFormMinTier('expert_plus')}
-                      className={cn(
-                        "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
-                        formMinTier === 'expert_plus'
-                          ? "bg-gradient-to-r from-amber-400 to-orange-400 text-white"
-                          : "bg-muted text-muted-foreground"
-                      )}
-                    >
-                      Expert Plus
-                    </button>
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Aktiviti Cadangan (EN)' : 'Suggested Activity (EN)'}</Label>
-                  <Textarea
-                    value={formActivity}
-                    onChange={(e) => setFormActivity(e.target.value)}
-                    placeholder="Practice writing letters..."
-                    rows={2}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>{language === 'bm' ? 'Aktiviti Cadangan (BM)' : 'Suggested Activity (Malay)'}</Label>
-                  <Textarea
-                    value={formActivityBm}
-                    onChange={(e) => setFormActivityBm(e.target.value)}
-                    placeholder="Latihan menulis huruf..."
-                    rows={2}
-                  />
-                </div>
-
-                <Button
-                  className="w-full rounded-xl"
-                  variant="mimi"
-                  onClick={handleAddVideo}
-                  disabled={formSubmitting}
-                >
-                  {formSubmitting 
-                    ? (language === 'bm' ? 'Menyimpan...' : 'Saving...')
-                    : (language === 'bm' ? 'Tambah Video' : 'Add Video')}
-                </Button>
-              </div>
-            </DialogContent>
-          </Dialog>
+        <div className="flex items-center gap-3">
+          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl">
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <h1 className="text-xl font-bold">
+            {language === 'bm' ? 'Admin Panel' : 'Admin Panel'}
+          </h1>
         </div>
       </header>
 
-      <main className="p-4 space-y-4">
-        {loading ? (
-          <div className="space-y-4">
-            {[1, 2, 3].map(i => (
-              <Card key={i} className="h-24 animate-pulse bg-muted rounded-2xl" />
-            ))}
-          </div>
-        ) : videos.length === 0 ? (
-          <div className="flex flex-col items-center justify-center py-16">
-            <Video className="w-16 h-16 text-muted-foreground mb-4" />
-            <p className="text-lg text-muted-foreground">
-              {language === 'bm' ? 'Tiada video lagi.' : 'No videos yet.'}
-            </p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {videos.map(video => {
-              const primaryCat = video.categories[0];
-              const catConfig = categoryConfig[primaryCat];
-              return (
-                <Card 
-                  key={video.id} 
-                  className={cn(
-                    "p-4 rounded-2xl",
-                    !video.is_active && "opacity-50"
-                  )}
-                >
-                  <div className="flex gap-3">
-                    {/* Thumbnail */}
-                    <div className="w-28 h-20 rounded-xl overflow-hidden bg-muted flex-shrink-0">
-                      <img
-                        src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
-                        alt={video.title}
-                        className="w-full h-full object-cover"
+      <main className="p-4">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
+          <TabsList className="grid w-full grid-cols-2 mb-6">
+            <TabsTrigger value="videos" className="flex items-center gap-2">
+              <Video className="w-4 h-4" />
+              {language === 'bm' ? 'Video' : 'Videos'}
+            </TabsTrigger>
+            <TabsTrigger value="channels" className="flex items-center gap-2">
+              <Layers className="w-4 h-4" />
+              {language === 'bm' ? 'Saluran' : 'Channels'}
+            </TabsTrigger>
+          </TabsList>
+
+          {/* Videos Tab */}
+          <TabsContent value="videos" className="space-y-4">
+            {/* Add Video Button */}
+            <div className="flex justify-end">
+              <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+                <DialogTrigger asChild>
+                  <Button variant="mimi" size="sm" className="rounded-xl">
+                    <Plus className="w-4 h-4 mr-1" />
+                    {language === 'bm' ? 'Tambah Video' : 'Add Video'}
+                  </Button>
+                </DialogTrigger>
+                <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
+                  <DialogHeader>
+                    <DialogTitle>
+                      {language === 'bm' ? 'Tambah Video Baru' : 'Add New Video'}
+                    </DialogTitle>
+                  </DialogHeader>
+
+                  <div className="space-y-4 py-4">
+                    <div className="space-y-2">
+                      <Label>YouTube Video ID / URL</Label>
+                      <Input
+                        value={formVideoId}
+                        onChange={(e) => setFormVideoId(e.target.value)}
+                        placeholder="e.g. dQw4w9WgXcQ or full URL"
                       />
                     </div>
 
-                    {/* Info */}
-                    <div className="flex-1 min-w-0">
-                      <h3 className="font-bold text-foreground truncate">
-                        {video.title}
-                      </h3>
-                      <div className="flex flex-wrap gap-1 mt-1.5">
-                        {video.categories.map(cat => {
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Tajuk (English)' : 'Title (English)'}</Label>
+                      <Input
+                        value={formTitle}
+                        onChange={(e) => setFormTitle(e.target.value)}
+                        placeholder="Video title"
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Tajuk (BM)' : 'Title (Malay)'}</Label>
+                      <Input
+                        value={formTitleBm}
+                        onChange={(e) => setFormTitleBm(e.target.value)}
+                        placeholder="Tajuk video"
+                      />
+                    </div>
+
+                    {/* Channel Selection */}
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Saluran' : 'Channel'}</Label>
+                      <Select value={formChannelId} onValueChange={setFormChannelId}>
+                        <SelectTrigger className="rounded-xl">
+                          <SelectValue placeholder={language === 'bm' ? 'Pilih saluran...' : 'Select channel...'} />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {channels.map(channel => (
+                            <SelectItem key={channel.channel_id} value={channel.channel_id}>
+                              {channel.channel_name}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Kategori' : 'Categories'}</Label>
+                      <div className="flex flex-wrap gap-2">
+                        {allCategories.map(cat => {
                           const config = categoryConfig[cat];
-                          if (!config) return null;
+                          const Icon = config.icon;
                           return (
-                            <Badge 
-                              key={cat} 
-                              variant="secondary" 
-                              className={cn("text-xs", config?.color)}
+                            <button
+                              key={cat}
+                              type="button"
+                              onClick={() => toggleCategory(cat)}
+                              className={cn(
+                                "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-sm font-medium transition-all",
+                                formCategories.includes(cat)
+                                  ? `${config.color} text-foreground`
+                                  : "bg-muted text-muted-foreground"
+                              )}
                             >
+                              <Icon className="w-3.5 h-3.5" />
                               {config.label[language]}
-                            </Badge>
+                            </button>
                           );
                         })}
-                        {video.min_tier === 'expert_plus' && (
-                          <Badge className="text-xs bg-gradient-to-r from-amber-400 to-orange-400 text-white border-0">
-                            Plus
-                          </Badge>
-                        )}
                       </div>
                     </div>
 
-                    {/* Actions */}
-                    <div className="flex items-center gap-2">
-                      <a
-                        href={`https://youtube.com/watch?v=${video.video_id}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 text-muted-foreground hover:text-foreground rounded-lg"
-                      >
-                        <ExternalLink className="w-4 h-4" />
-                      </a>
-                      <Switch
-                        checked={video.is_active}
-                        onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Durasi (saat)' : 'Duration (seconds)'}</Label>
+                      <Input
+                        type="number"
+                        value={formDuration}
+                        onChange={(e) => setFormDuration(e.target.value)}
+                        placeholder="180"
                       />
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDeleteVideo(video.id)}
-                        className="text-destructive hover:text-destructive rounded-lg"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </Button>
                     </div>
-                  </div>
-                </Card>
-              );
-            })}
-          </div>
-        )}
 
-        {/* Stats */}
-        <Card variant="calm" className="p-4 mt-6 rounded-2xl border-0">
-          <p className="text-sm text-muted-foreground text-center">
-            {language === 'bm' 
-              ? `Jumlah: ${videos.length} video (${videos.filter(v => v.is_active).length} aktif)`
-              : `Total: ${videos.length} videos (${videos.filter(v => v.is_active).length} active)`}
-          </p>
-        </Card>
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Tier Minimum' : 'Minimum Tier'}</Label>
+                      <div className="flex gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setFormMinTier('expert')}
+                          className={cn(
+                            "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
+                            formMinTier === 'expert'
+                              ? "bg-primary text-primary-foreground"
+                              : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          Expert
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setFormMinTier('expert_plus')}
+                          className={cn(
+                            "flex-1 px-4 py-2 rounded-xl text-sm font-medium transition-all",
+                            formMinTier === 'expert_plus'
+                              ? "bg-premium-gold text-white"
+                              : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          Expert Plus
+                        </button>
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Aktiviti Cadangan (EN)' : 'Suggested Activity (EN)'}</Label>
+                      <Textarea
+                        value={formActivity}
+                        onChange={(e) => setFormActivity(e.target.value)}
+                        placeholder="Practice writing letters..."
+                        rows={2}
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label>{language === 'bm' ? 'Aktiviti Cadangan (BM)' : 'Suggested Activity (Malay)'}</Label>
+                      <Textarea
+                        value={formActivityBm}
+                        onChange={(e) => setFormActivityBm(e.target.value)}
+                        placeholder="Latihan menulis huruf..."
+                        rows={2}
+                      />
+                    </div>
+
+                    <Button
+                      className="w-full rounded-xl"
+                      variant="mimi"
+                      onClick={handleAddVideo}
+                      disabled={formSubmitting}
+                    >
+                      {formSubmitting 
+                        ? (language === 'bm' ? 'Menyimpan...' : 'Saving...')
+                        : (language === 'bm' ? 'Tambah Video' : 'Add Video')}
+                    </Button>
+                  </div>
+                </DialogContent>
+              </Dialog>
+            </div>
+
+            {/* Video List */}
+            {loading ? (
+              <div className="space-y-4">
+                {[1, 2, 3].map(i => (
+                  <Card key={i} className="h-24 animate-pulse bg-muted rounded-2xl" />
+                ))}
+              </div>
+            ) : videos.length === 0 ? (
+              <div className="flex flex-col items-center justify-center py-16">
+                <Video className="w-16 h-16 text-muted-foreground mb-4" />
+                <p className="text-lg text-muted-foreground">
+                  {language === 'bm' ? 'Tiada video lagi.' : 'No videos yet.'}
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {videos.map(video => {
+                  const primaryCat = video.categories[0];
+                  const catConfig = categoryConfig[primaryCat];
+                  const channelName = getChannelName(video.channel_id);
+                  return (
+                    <Card 
+                      key={video.id} 
+                      className={cn(
+                        "p-4 rounded-2xl",
+                        !video.is_active && "opacity-50"
+                      )}
+                    >
+                      <div className="flex gap-3">
+                        {/* Thumbnail */}
+                        <div className="w-28 h-20 rounded-xl overflow-hidden bg-muted flex-shrink-0">
+                          <img
+                            src={`https://img.youtube.com/vi/${video.video_id}/mqdefault.jpg`}
+                            alt={video.title}
+                            className="w-full h-full object-cover"
+                          />
+                        </div>
+
+                        {/* Info */}
+                        <div className="flex-1 min-w-0">
+                          <h3 className="font-bold text-foreground truncate">
+                            {video.title}
+                          </h3>
+                          {channelName && (
+                            <p className="text-xs text-muted-foreground mb-1">
+                              📺 {channelName}
+                            </p>
+                          )}
+                          <div className="flex flex-wrap gap-1">
+                            {video.categories.slice(0, 2).map(cat => {
+                              const config = categoryConfig[cat];
+                              if (!config) return null;
+                              return (
+                                <Badge 
+                                  key={cat} 
+                                  variant="secondary" 
+                                  className={cn("text-xs", config.color)}
+                                >
+                                  {config.label[language]}
+                                </Badge>
+                              );
+                            })}
+                            {video.min_tier === 'expert_plus' && (
+                              <Badge className="text-xs bg-premium-gold text-white border-0">
+                                Plus
+                              </Badge>
+                            )}
+                          </div>
+                        </div>
+
+                        {/* Actions */}
+                        <div className="flex items-center gap-2">
+                          <a
+                            href={`https://youtube.com/watch?v=${video.video_id}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="p-2 text-muted-foreground hover:text-foreground rounded-lg"
+                          >
+                            <ExternalLink className="w-4 h-4" />
+                          </a>
+                          <Switch
+                            checked={video.is_active}
+                            onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
+                          />
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDeleteVideo(video.id)}
+                            className="text-destructive hover:text-destructive rounded-lg"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </Button>
+                        </div>
+                      </div>
+                    </Card>
+                  );
+                })}
+              </div>
+            )}
+
+            {/* Stats */}
+            <Card variant="calm" className="p-4 mt-6 rounded-2xl border-0">
+              <p className="text-sm text-muted-foreground text-center">
+                {language === 'bm' 
+                  ? `Jumlah: ${videos.length} video (${videos.filter(v => v.is_active).length} aktif)`
+                  : `Total: ${videos.length} videos (${videos.filter(v => v.is_active).length} active)`}
+              </p>
+            </Card>
+          </TabsContent>
+
+          {/* Channels Tab */}
+          <TabsContent value="channels">
+            <AdminChannelManager language={language} userId={user?.uid || ''} />
+          </TabsContent>
+        </Tabs>
       </main>
     </div>
   );
