@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { MessageCircleHeart, Calendar, Sparkles, Star, FileText, Moon, Eye, Gamepad2, Crown, Plus, Phone, Heart, Play } from 'lucide-react';
+import { MessageCircleHeart, Calendar, Sparkles, Star, FileText, Moon, Eye, Gamepad2, Crown, Plus, Phone, Heart } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import MimiAvatar from '@/components/MimiAvatar';
@@ -19,7 +19,6 @@ import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useCalmMode } from '@/contexts/CalmModeContext';
 import { useGeolocation } from '@/contexts/GeolocationContext';
 import { useNotificationPermission } from '@/hooks/useNotificationPermission';
-import { useVideoRoom } from '@/hooks/useVideoRoom';
 import { getEmergencyInfo } from '@/lib/emergency';
 import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel } from '@/lib/subscription';
 import { cn } from '@/lib/utils';
@@ -49,14 +48,12 @@ const Home: React.FC = () => {
   const { isCalmMode, toggleCalmMode } = useCalmMode();
   const { country } = useGeolocation();
   const { shouldShowPrompt, dismissPrompt, isSupported } = useNotificationPermission();
-  const { settings: videoRoomSettings, hasVideoRoomAccess } = useVideoRoom();
   const [selectedMood, setSelectedMood] = React.useState<number | null>(getTodayMood()?.mood || null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [showFirstVisitNotificationPrompt, setShowFirstVisitNotificationPrompt] = useState(false);
   const [primaryChallenge, setPrimaryChallenge] = useState<string | null>(null);
 
   const emergencyInfo = getEmergencyInfo(country);
-  const showVideoRoomCard = hasVideoRoomAccess && videoRoomSettings.is_enabled;
 
   useEffect(() => {
     const hasSeenOnboarding = localStorage.getItem('autiAlly-onboarding-complete');
@@ -375,31 +372,6 @@ const Home: React.FC = () => {
               </CardContent>
             </Card>
           </section>
-
-          {/* Video Room - Safe Videos for Expert Users */}
-          {showVideoRoomCard && (
-            <section className="mb-5">
-              <Card 
-                className="border-0 shadow-card bg-gradient-to-r from-pastel-sky/40 to-pastel-mint/40 cursor-pointer hover:shadow-elevated transition-shadow"
-                onClick={() => navigate('/video-room')}
-              >
-                <CardContent className="p-5 flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-pastel-sky flex items-center justify-center">
-                    <Play className="w-6 h-6 text-secondary-foreground" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="font-semibold text-foreground">
-                      {language === 'bm' ? 'Bilik Video Selamat' : 'Safe Video Room'}
-                    </p>
-                    <p className="text-sm text-muted-foreground">
-                      {language === 'bm' ? 'Video pendidikan yang selamat' : 'Safe educational videos'}
-                    </p>
-                  </div>
-                </CardContent>
-              </Card>
-            </section>
-          )}
-
           {/* Gentle Progress Signal */}
           {primaryChallenge && (
             <GentleProgress 

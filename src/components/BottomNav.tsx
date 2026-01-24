@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, MessageCircleHeart, Gamepad2, Calendar, User, BookOpen } from 'lucide-react';
+import { Home, MessageCircleHeart, Gamepad2, Calendar, User, BookOpen, Play } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { isUnlimitedPlan } from '@/lib/subscription';
@@ -23,11 +23,13 @@ const BottomNav: React.FC = () => {
   const isExpert = isUnlimitedPlan(profile.subscription);
 
   // Build nav items dynamically based on subscription
+  // Expert users get: Home, Mimi, Video, Schedule, Profile
+  // Free users get: Home, Mimi, Games, Schedule, Profile
   const navItems: NavItem[] = [
     { path: '/', labelKey: 'nav.home', icon: Home },
     { path: '/mimi', labelKey: 'nav.mimi', icon: MessageCircleHeart },
     isExpert 
-      ? { path: '/modules', label: { bm: 'Modul', en: 'Modules' }, labelKey: '', icon: BookOpen, expertOnly: true }
+      ? { path: '/video', label: { bm: 'Video', en: 'Video' }, labelKey: '', icon: Play, expertOnly: true }
       : { path: '/games', labelKey: 'nav.games', icon: Gamepad2 },
     { path: '/schedule', labelKey: 'nav.schedule', icon: Calendar },
     { path: '/profile', labelKey: 'nav.profile', icon: User },
@@ -37,7 +39,8 @@ const BottomNav: React.FC = () => {
     <nav className="fixed bottom-0 left-0 right-0 z-50 bg-card/95 backdrop-blur-lg border-t border-border/40 shadow-soft">
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {navItems.map(({ path, labelKey, label, icon: Icon, expertOnly }) => {
-          const isActive = location.pathname === path;
+          const isActive = location.pathname === path || 
+            (path === '/video' && location.pathname.startsWith('/video'));
           const displayLabel = label ? label[language] : t(labelKey);
           
           return (
