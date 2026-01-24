@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      parent_channel_settings: {
+        Row: {
+          child_id: string
+          created_at: string
+          enabled_channel_ids: string[]
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          enabled_channel_ids?: string[]
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          enabled_channel_ids?: string[]
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -203,11 +230,14 @@ export type Database = {
           categories: string[]
           channel_id: string
           channel_name: string
+          channel_name_bm: string | null
           channel_thumbnail_url: string | null
           created_at: string
           description: string | null
+          icon: string | null
           id: string
           is_active: boolean
+          min_tier: string
           updated_at: string
         }
         Insert: {
@@ -215,11 +245,14 @@ export type Database = {
           categories?: string[]
           channel_id: string
           channel_name: string
+          channel_name_bm?: string | null
           channel_thumbnail_url?: string | null
           created_at?: string
           description?: string | null
+          icon?: string | null
           id?: string
           is_active?: boolean
+          min_tier?: string
           updated_at?: string
         }
         Update: {
@@ -227,11 +260,14 @@ export type Database = {
           categories?: string[]
           channel_id?: string
           channel_name?: string
+          channel_name_bm?: string | null
           channel_thumbnail_url?: string | null
           created_at?: string
           description?: string | null
+          icon?: string | null
           id?: string
           is_active?: boolean
+          min_tier?: string
           updated_at?: string
         }
         Relationships: []

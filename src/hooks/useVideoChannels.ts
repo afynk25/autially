@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { supabase } from '@/integrations/supabase/client';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { useParentChannelSettings } from '@/hooks/useParentChannelSettings';
 
 export interface WhitelistedChannel {
   id: string;
@@ -10,8 +11,9 @@ export interface WhitelistedChannel {
   channel_thumbnail_url: string | null;
   description: string | null;
   categories: string[];
+  icon?: string;
   is_active: boolean;
-  min_tier?: string;
+  min_tier: string;
 }
 
 export interface WhitelistedVideo {
@@ -35,6 +37,9 @@ export const useVideoChannels = () => {
   const [videos, setVideos] = useState<WhitelistedVideo[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  
+  // Parent channel settings for per-child channel toggles
+  const { isChannelEnabled, loading: channelSettingsLoading } = useParentChannelSettings();
 
   const subscriptionTier = profile.subscription || 'free';
   const hasVideoRoomAccess = subscriptionTier === 'expert' || subscriptionTier === 'expert_plus';
@@ -53,6 +58,9 @@ export const useVideoChannels = () => {
       const typedChannels = (data || []).map(channel => ({
         ...channel,
         categories: (channel.categories as unknown as string[]) || [],
+        min_tier: (channel as { min_tier?: string }).min_tier || 'expert',
+        channel_name_bm: (channel as { channel_name_bm?: string }).channel_name_bm,
+        icon: (channel as { icon?: string }).icon,
       }));
 
       setChannels(typedChannels);
@@ -119,28 +127,42 @@ export const useVideoChannels = () => {
     return counts;
   }, [videos]);
 
-  // Check if channel is locked (Expert Plus only)
-  const isChannelLocked = useCallback((channel: WhitelistedChannel) => {
-    const minTier = (channel as { min_tier?: string }).min_tier;
-    if (minTier === 'expert_plus' && !isExpertPlus) {
+  // Check if channel is locked by subscription tier
+  const isChannelLockedByTier = useCallback((channel: WhitelistedChannel) => {
+    if (channel.min_tier === 'expert_plus' && !isExpertPlus) {
       return true;
     }
     return false;
   }, [isExpertPlus]);
 
-  // Channels with video counts and lock status
+  // Channels with video counts, lock status, and parent enable/disable
   const channelsWithMeta = useMemo(() => {
+    return channels
+      .filter(channel => {
+        // Only show channels that parent has enabled (or all if no settings)
+        return isChannelEnabled(channel.channel_id);
+      })
+      .map(channel => ({
+        ...channel,
+        videoCount: videoCountByChannel[channel.channel_id] || 0,
+        isLocked: isChannelLockedByTier(channel),
+      }));
+  }, [channels, videoCountByChannel, isChannelLockedByTier, isChannelEnabled]);
+
+  // All channels (for settings page - no parent filter)
+  const allChannelsWithMeta = useMemo(() => {
     return channels.map(channel => ({
       ...channel,
       videoCount: videoCountByChannel[channel.channel_id] || 0,
-      isLocked: isChannelLocked(channel),
+      isLocked: isChannelLockedByTier(channel),
     }));
-  }, [channels, videoCountByChannel, isChannelLocked]);
+  }, [channels, videoCountByChannel, isChannelLockedByTier]);
 
   return {
     channels: channelsWithMeta,
+    allChannels: allChannelsWithMeta,
     videos,
-    loading,
+    loading: loading || channelSettingsLoading,
     error,
     hasVideoRoomAccess,
     isExpertPlus,

@@ -1,9 +1,9 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { X, Volume2, VolumeX, Pause, Play, Lightbulb } from 'lucide-react';
+import { X, Volume2, VolumeX, Pause, Play } from 'lucide-react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
+import VideoEndMessage from './VideoEndMessage';
 
 interface VideoPlayerProps {
   videoId: string;
@@ -36,7 +36,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [currentVolume, setCurrentVolume] = useState(volume);
-  const [showActivity, setShowActivity] = useState(false);
+  const [showEndMessage, setShowEndMessage] = useState(false);
   const timeTrackerRef = useRef<NodeJS.Timeout | null>(null);
 
   const activity = language === 'bm' && suggestedActivityBm ? suggestedActivityBm : suggestedActivity;
@@ -60,11 +60,9 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   useEffect(() => {
     if (isTimeLimitReached) {
       setIsPlaying(false);
-      if (activity) {
-        setShowActivity(true);
-      }
+      setShowEndMessage(true);
     }
-  }, [isTimeLimitReached, activity]);
+  }, [isTimeLimitReached]);
 
   const formatTimeRemaining = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -73,57 +71,26 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   };
 
   const handleClose = useCallback(() => {
-    if (activity && !showActivity) {
-      setShowActivity(true);
-    } else {
-      onClose();
-    }
-  }, [activity, showActivity, onClose]);
+    // Always show end message when closing manually
+    setShowEndMessage(true);
+  }, []);
+
+  const handleEndMessageClose = useCallback(() => {
+    setShowEndMessage(false);
+    onClose();
+  }, [onClose]);
 
   // YouTube embed URL with privacy-enhanced mode and restricted controls
   const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=0&playsinline=1`;
 
-  if (showActivity && activity) {
+  // Show calm end message
+  if (showEndMessage) {
     return (
-      <div className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in">
-        <Card variant="mimi" className="max-w-md w-full p-6 text-center space-y-6">
-          <div className="w-16 h-16 mx-auto rounded-full bg-primary/10 flex items-center justify-center">
-            <Lightbulb className="w-8 h-8 text-primary" />
-          </div>
-          
-          <div className="space-y-2">
-            <h2 className="text-xl font-bold text-foreground">
-              {language === 'bm' ? 'Masa untuk aktiviti!' : 'Time for an activity!'}
-            </h2>
-            <p className="text-muted-foreground">
-              {language === 'bm' 
-                ? 'Cuba aktiviti ini bersama anak anda:'
-                : 'Try this activity with your child:'}
-            </p>
-          </div>
-
-          <div className="p-4 rounded-2xl bg-pastel-mint/30 border border-pastel-mint">
-            <p className="text-foreground font-medium">{activity}</p>
-          </div>
-
-          <div className="flex gap-3">
-            <Button
-              variant="outline"
-              className="flex-1"
-              onClick={onClose}
-            >
-              {language === 'bm' ? 'Kemudian' : 'Maybe Later'}
-            </Button>
-            <Button
-              variant="mimi"
-              className="flex-1"
-              onClick={onClose}
-            >
-              {language === 'bm' ? 'Faham!' : 'Got it!'}
-            </Button>
-          </div>
-        </Card>
-      </div>
+      <VideoEndMessage
+        language={language}
+        suggestedActivity={activity}
+        onClose={handleEndMessageClose}
+      />
     );
   }
 

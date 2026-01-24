@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Clock, Volume2, Tv, Sparkles, MessageCircle, Waves, Calendar, Users } from 'lucide-react';
+import { ArrowLeft, Clock, Volume2, Tv, Sparkles, MessageCircle, Waves, Calendar, Users, Star, GraduationCap, Play } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -8,6 +8,8 @@ import { Slider } from '@/components/ui/slider';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useVideoRoom } from '@/hooks/useVideoRoom';
+import { useVideoChannels } from '@/hooks/useVideoChannels';
+import { useParentChannelSettings } from '@/hooks/useParentChannelSettings';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import RequireChildGuard from '@/components/RequireChildGuard';
@@ -41,11 +43,23 @@ const categoryConfig: Record<string, {
   },
 };
 
+// Icons for channels
+const channelIconMap: Record<string, React.ElementType> = {
+  speech: MessageCircle,
+  sensory_calm: Waves,
+  daily_skills: Calendar,
+  social_stories: Users,
+  school: GraduationCap,
+  recommended: Star,
+};
+
 const VideoRoomSettings: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { activeChild } = useActiveChild();
   const { settings, updateSettings, loading, hasVideoRoomAccess } = useVideoRoom();
+  const { allChannels } = useVideoChannels();
+  const { isChannelEnabled, toggleChannel, loading: channelSettingsLoading } = useParentChannelSettings();
   const { toast } = useToast();
 
   // Redirect if no access
@@ -59,8 +73,8 @@ const VideoRoomSettings: React.FC = () => {
       await updateSettings({ is_enabled: !settings.is_enabled });
       toast({
         title: settings.is_enabled 
-          ? (language === 'bm' ? 'Bilik Video dimatikan' : 'Video Room disabled')
-          : (language === 'bm' ? 'Bilik Video dihidupkan' : 'Video Room enabled'),
+          ? (language === 'bm' ? 'Tab Video dimatikan' : 'Video Tab disabled')
+          : (language === 'bm' ? 'Tab Video dihidupkan' : 'Video Tab enabled'),
       });
     } catch {
       toast({
@@ -117,6 +131,31 @@ const VideoRoomSettings: React.FC = () => {
     }
   };
 
+  const handleChannelToggle = async (channelId: string) => {
+    try {
+      const allChannelIds = allChannels.map(c => c.channel_id);
+      await toggleChannel(channelId, allChannelIds);
+    } catch {
+      toast({
+        title: language === 'bm' ? 'Ralat' : 'Error',
+        description: language === 'bm' ? 'Gagal menyimpan tetapan saluran' : 'Failed to save channel settings',
+        variant: 'destructive',
+      });
+    }
+  };
+
+  const getChannelIcon = (channel: { categories: string[]; icon?: string }): React.ElementType => {
+    if (channel.icon && channelIconMap[channel.icon]) {
+      return channelIconMap[channel.icon];
+    }
+    for (const cat of channel.categories) {
+      if (channelIconMap[cat]) {
+        return channelIconMap[cat];
+      }
+    }
+    return Play;
+  };
+
   return (
     <RequireChildGuard>
       <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
@@ -128,7 +167,7 @@ const VideoRoomSettings: React.FC = () => {
             </Button>
             <div>
               <h1 className="text-xl font-bold text-foreground">
-                {language === 'bm' ? 'Tetapan Bilik Video' : 'Video Room Settings'}
+                {language === 'bm' ? 'Tetapan Video' : 'Video Settings'}
               </h1>
               {activeChild && (
                 <p className="text-sm text-muted-foreground">
@@ -149,7 +188,7 @@ const VideoRoomSettings: React.FC = () => {
                 </div>
                 <div>
                   <p className="font-bold text-foreground text-lg">
-                    {language === 'bm' ? 'Bilik Video' : 'Video Room'}
+                    {language === 'bm' ? 'Tab Video' : 'Video Tab'}
                   </p>
                   <p className="text-sm text-muted-foreground">
                     {settings.is_enabled 
@@ -248,6 +287,77 @@ const VideoRoomSettings: React.FC = () => {
             </div>
           </Card>
 
+          {/* Channel toggles */}
+          {allChannels.length > 0 && (
+            <Card className="p-5 space-y-5 rounded-3xl">
+              <div className="flex items-center gap-4">
+                <div className="w-12 h-12 rounded-2xl bg-pastel-mint/50 flex items-center justify-center">
+                  <Tv className="w-6 h-6 text-primary" />
+                </div>
+                <div>
+                  <p className="font-bold text-foreground">
+                    {language === 'bm' ? 'Saluran Dibenarkan' : 'Allowed Channels'}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {language === 'bm' 
+                      ? 'Pilih saluran yang anak boleh lihat'
+                      : 'Choose which channels your child can see'}
+                  </p>
+                </div>
+              </div>
+
+              <div className="space-y-3">
+                {allChannels.map((channel) => {
+                  const isEnabled = isChannelEnabled(channel.channel_id);
+                  const Icon = getChannelIcon(channel);
+                  const displayName = language === 'bm' && channel.channel_name_bm 
+                    ? channel.channel_name_bm 
+                    : channel.channel_name;
+                  
+                  return (
+                    <div
+                      key={channel.id}
+                      className={cn(
+                        "flex items-center justify-between p-4 rounded-2xl transition-all duration-300",
+                        isEnabled ? "bg-pastel-sky/30" : "bg-muted/50"
+                      )}
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className={cn(
+                          "w-10 h-10 rounded-xl flex items-center justify-center",
+                          isEnabled ? "bg-white/70" : "bg-muted"
+                        )}>
+                          {channel.channel_thumbnail_url ? (
+                            <img 
+                              src={channel.channel_thumbnail_url} 
+                              alt="" 
+                              className="w-8 h-8 rounded-lg object-cover"
+                            />
+                          ) : (
+                            <Icon className="w-5 h-5 text-foreground" />
+                          )}
+                        </div>
+                        <div>
+                          <span className="font-semibold text-foreground block">
+                            {displayName}
+                          </span>
+                          <span className="text-xs text-muted-foreground">
+                            {channel.videoCount} {language === 'bm' ? 'video' : 'videos'}
+                          </span>
+                        </div>
+                      </div>
+                      <Switch
+                        checked={isEnabled}
+                        onCheckedChange={() => handleChannelToggle(channel.channel_id)}
+                        disabled={channelSettingsLoading || channel.isLocked}
+                      />
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+          )}
+
           {/* Volume default */}
           <Card className="p-5 space-y-5 rounded-3xl">
             <div className="flex items-center gap-4">
@@ -279,9 +389,9 @@ const VideoRoomSettings: React.FC = () => {
             />
             
             <p className="text-xs text-muted-foreground text-center">
-              {language === 'bm' 
-                ? '💡 Kelantangan rendah lebih baik untuk kanak-kanak sensitif deria'
-                : '💡 Lower volume is better for sensory-sensitive children'}
+              💡 {language === 'bm' 
+                ? 'Kelantangan rendah lebih baik untuk kanak-kanak sensitif deria'
+                : 'Lower volume is better for sensory-sensitive children'}
             </p>
           </Card>
 
