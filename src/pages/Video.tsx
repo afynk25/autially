@@ -10,6 +10,7 @@ import ChannelCard from '@/components/video-room/ChannelCard';
 import ChannelDetailView from '@/components/video-room/ChannelDetailView';
 import VideoPlayer from '@/components/video-room/VideoPlayer';
 import TimeLimitBanner from '@/components/video-room/TimeLimitBanner';
+import VideoEmptyState from '@/components/video-room/VideoEmptyStates';
 import { useVideoChannels } from '@/hooks/useVideoChannels';
 import { useVideoRoom } from '@/hooks/useVideoRoom';
 import { cn } from '@/lib/utils';
@@ -230,16 +231,9 @@ const Video: React.FC = () => {
                   ))}
                 </div>
               ) : channels.length === 0 ? (
-                <div className="flex flex-col items-center justify-center py-16">
-                  <div className="w-20 h-20 rounded-3xl bg-pastel-lavender/50 flex items-center justify-center mb-5">
-                    <Tv className="w-10 h-10 text-muted-foreground" />
-                  </div>
-                  <p className="text-lg text-muted-foreground text-center">
-                    {language === 'bm' 
-                      ? 'Tiada saluran tersedia.'
-                      : 'No channels available.'}
-                  </p>
-                </div>
+                <VideoEmptyState type="no_channels_enabled" language={language} />
+              ) : isTimeLimitReached ? (
+                <VideoEmptyState type="time_limit_reached" language={language} />
               ) : (
                 <div className="grid grid-cols-2 gap-4">
                   {channels.map((channel) => (
