@@ -80,8 +80,18 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     onClose();
   }, [onClose]);
 
-  // YouTube embed URL with privacy-enhanced mode and restricted controls
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=0&playsinline=1`;
+  // YouTube embed URL with strict safety parameters
+  // - youtube-nocookie.com: Privacy-enhanced mode (no tracking cookies)
+  // - rel=0: No related videos after playback
+  // - modestbranding=1: Minimal YouTube branding
+  // - controls=0: Hide player controls (we use custom)
+  // - disablekb=1: Disable keyboard controls
+  // - fs=0: Disable fullscreen button
+  // - iv_load_policy=3: Hide video annotations
+  // - playsinline=1: Play inline on mobile
+  // - showinfo=0: Hide video title/uploader info (deprecated but kept)
+  // - origin: Set origin for added security
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=0&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
 
   // Show calm end message
   if (showEndMessage) {
