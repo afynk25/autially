@@ -1,5 +1,5 @@
 import React from 'react';
-import { ArrowLeft, Clock, Volume2, Tv, Sparkles, MessageCircle, Waves, Calendar, Users, Star, GraduationCap, Play } from 'lucide-react';
+import { ArrowLeft, Clock, Volume2, Tv, Sparkles, MessageCircle, Waves, Calendar, Users, Star, GraduationCap, Play, Eye, EyeOff } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -10,6 +10,7 @@ import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useVideoRoom } from '@/hooks/useVideoRoom';
 import { useVideoChannels } from '@/hooks/useVideoChannels';
 import { useParentChannelSettings } from '@/hooks/useParentChannelSettings';
+import { useVideoWatchHistory } from '@/hooks/useVideoWatchHistory';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import RequireChildGuard from '@/components/RequireChildGuard';
@@ -60,6 +61,7 @@ const VideoRoomSettings: React.FC = () => {
   const { settings, updateSettings, loading, hasVideoRoomAccess } = useVideoRoom();
   const { allChannels } = useVideoChannels();
   const { isChannelEnabled, toggleChannel, loading: channelSettingsLoading } = useParentChannelSettings();
+  const { trackingEnabled, toggleTracking, canTrack, loading: trackingLoading } = useVideoWatchHistory();
   const { toast } = useToast();
 
   // Redirect if no access
@@ -394,6 +396,57 @@ const VideoRoomSettings: React.FC = () => {
                 : 'Lower volume is better for sensory-sensitive children'}
             </p>
           </Card>
+
+          {/* Tracking toggle */}
+          {canTrack && (
+            <Card className="p-5 rounded-3xl">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-2xl bg-pastel-lavender/50 flex items-center justify-center">
+                    {trackingEnabled ? (
+                      <Eye className="w-6 h-6 text-primary" />
+                    ) : (
+                      <EyeOff className="w-6 h-6 text-muted-foreground" />
+                    )}
+                  </div>
+                  <div>
+                    <p className="font-bold text-foreground">
+                      {language === 'bm' ? 'Penjejakan Aktiviti' : 'Activity Tracking'}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {trackingEnabled 
+                        ? (language === 'bm' ? 'Aktif - lihat sejarah di Profil' : 'Active - view history in Profile')
+                        : (language === 'bm' ? 'Dimatikan' : 'Disabled')}
+                    </p>
+                  </div>
+                </div>
+                <Switch
+                  checked={trackingEnabled}
+                  onCheckedChange={async () => {
+                    try {
+                      await toggleTracking(!trackingEnabled);
+                      toast({
+                        title: !trackingEnabled 
+                          ? (language === 'bm' ? 'Penjejakan dihidupkan' : 'Tracking enabled')
+                          : (language === 'bm' ? 'Penjejakan dimatikan' : 'Tracking disabled'),
+                      });
+                    } catch {
+                      toast({
+                        title: language === 'bm' ? 'Ralat' : 'Error',
+                        variant: 'destructive',
+                      });
+                    }
+                  }}
+                  disabled={trackingLoading}
+                />
+              </div>
+              <p className="text-xs text-muted-foreground mt-3 text-center">
+                🔒 {language === 'bm' 
+                  ? 'Sejarah disimpan 30 hari sahaja dan hanya ibu bapa boleh lihat.'
+                  : 'History is kept for 30 days and only parents can view it.'}
+              </p>
+            </Card>
+          )}
 
           {/* Safety note */}
           <Card variant="calm" className="p-5 border-0 rounded-3xl">

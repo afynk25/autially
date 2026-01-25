@@ -61,19 +61,25 @@ const Video: React.FC = () => {
     setWatchedSeconds(0);
   }, [isTimeLimitReached]);
 
-  // Handle time update from player
-  const handleTimeUpdate = useCallback((seconds: number) => {
+  // Handle time update from player with channel and completion tracking
+  const handleTimeUpdate = useCallback((seconds: number, channelId?: string, completed?: boolean) => {
     setWatchedSeconds(prev => prev + seconds);
   }, []);
 
   // Handle video close
   const handleCloseVideo = useCallback(() => {
     if (selectedVideoId && watchedSeconds > 0) {
-      logWatchTime(selectedVideoId, watchedSeconds);
+      // Pass channelId for tracking
+      const video = allVideos.find(v => v.video_id === selectedVideoId);
+      const channelId = selectedChannel?.channel_id || video?.categories?.[0];
+      const isCompleted = video?.duration_seconds 
+        ? watchedSeconds >= video.duration_seconds * 0.8 
+        : false;
+      logWatchTime(selectedVideoId, watchedSeconds, channelId, isCompleted);
     }
     setSelectedVideoId(null);
     setWatchedSeconds(0);
-  }, [selectedVideoId, watchedSeconds, logWatchTime]);
+  }, [selectedVideoId, watchedSeconds, logWatchTime, allVideos, selectedChannel]);
 
   // Handle video end
   const handleVideoEnd = useCallback(() => {
@@ -154,6 +160,7 @@ const Video: React.FC = () => {
         {selectedVideo && (
           <VideoPlayer
             videoId={selectedVideo.video_id}
+            channelId={selectedChannel?.channel_id}
             title={language === 'bm' && selectedVideo.title_bm ? selectedVideo.title_bm : selectedVideo.title}
             suggestedActivity={selectedVideo.suggested_activity || undefined}
             suggestedActivityBm={selectedVideo.suggested_activity_bm || undefined}
@@ -164,6 +171,7 @@ const Video: React.FC = () => {
             onVideoEnd={handleVideoEnd}
             timeRemaining={timeRemainingSeconds - watchedSeconds}
             isTimeLimitReached={timeRemainingSeconds - watchedSeconds <= 0}
+            videoDuration={selectedVideo.duration_seconds || undefined}
           />
         )}
 

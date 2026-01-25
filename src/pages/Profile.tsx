@@ -10,6 +10,7 @@ import EditChildDialog from '@/components/profile/EditChildDialog';
 import SettingsDialog from '@/components/profile/SettingsDialog';
 import SubscriptionReminder from '@/components/SubscriptionReminder';
 import OnboardingTooltip from '@/components/OnboardingTooltip';
+import VideoWatchInsights from '@/components/profile/VideoWatchInsights';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
@@ -170,6 +171,13 @@ const Profile: React.FC = () => {
 
       {/* Subscription Expiry Reminder */}
       <SubscriptionReminder className="mb-4" />
+
+      {/* Video Watch Insights - For Expert & Expert Plus */}
+      {(profile.subscription === 'expert' || profile.subscription === 'expert_plus') && profile.child.name && (
+        <div className="mb-4">
+          <VideoWatchInsights />
+        </div>
+      )}
 
       {/* Language Toggle */}
       <Card variant="elevated" className="mb-4">
