@@ -1,10 +1,10 @@
 import React from 'react';
-import { Moon, Heart, Tv, Clock } from 'lucide-react';
+import { Moon, Heart, Tv, Clock, Leaf, AlertCircle } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
 interface VideoEmptyStateProps {
-  type: 'no_channels_enabled' | 'time_limit_reached' | 'no_videos';
+  type: 'no_channels_enabled' | 'time_limit_reached' | 'no_videos' | 'video_unavailable';
   language: 'en' | 'bm';
   className?: string;
 }
@@ -44,6 +44,18 @@ const emptyStateContent = {
     message: {
       en: 'This channel is waiting for videos. Check back soon!',
       bm: 'Saluran ini menunggu video. Semak semula nanti!',
+    },
+  },
+  video_unavailable: {
+    icon: Leaf,
+    iconBg: 'bg-gradient-to-br from-pastel-mint to-pastel-cream',
+    title: {
+      en: 'This Video is Unavailable',
+      bm: 'Video Ini Tidak Tersedia',
+    },
+    message: {
+      en: "This video isn't available right now. Let's try another one! 🌱",
+      bm: 'Video ini tidak tersedia sekarang. Mari cuba yang lain! 🌱',
     },
   },
 };
@@ -96,6 +108,22 @@ const VideoEmptyState: React.FC<VideoEmptyStateProps> = ({ type, language, class
               {language === 'bm' 
                 ? 'Ibu/Ayah boleh aktifkan video di tetapan.'
                 : 'Parents can enable videos in settings.'}
+            </p>
+          </div>
+        </Card>
+      )}
+
+      {/* Gentle message for unavailable video */}
+      {type === 'video_unavailable' && (
+        <Card variant="calm" className="mt-8 p-4 max-w-xs border-0">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-pastel-mint flex items-center justify-center flex-shrink-0">
+              <Leaf className="w-5 h-5 text-primary" />
+            </div>
+            <p className="text-sm text-muted-foreground">
+              {language === 'bm' 
+                ? 'Pilih video lain dari saluran ini.'
+                : 'Choose another video from this channel.'}
             </p>
           </div>
         </Card>

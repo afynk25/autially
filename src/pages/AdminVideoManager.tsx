@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink, MessageCircle, Waves, Calendar, Users, Layers } from 'lucide-react';
+import { ArrowLeft, Plus, Trash2, Video, Tv, ExternalLink, MessageCircle, Waves, Calendar, Users, Layers, Pencil, Check, X } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -100,6 +100,11 @@ const AdminVideoManager: React.FC = () => {
   const [formMinTier, setFormMinTier] = useState('expert');
   const [formChannelId, setFormChannelId] = useState<string>('');
   const [formSubmitting, setFormSubmitting] = useState(false);
+  
+  // Edit state
+  const [editingVideoId, setEditingVideoId] = useState<string | null>(null);
+  const [editChannelId, setEditChannelId] = useState<string>('');
+  const [editMinTier, setEditMinTier] = useState<string>('expert');
 
   // Check if user is admin
   const checkAdmin = useCallback(async () => {
@@ -287,6 +292,42 @@ const AdminVideoManager: React.FC = () => {
     if (!channelId) return null;
     const channel = channels.find(c => c.channel_id === channelId);
     return channel?.channel_name || channelId;
+  };
+
+  // Start editing a video
+  const startEditingVideo = (video: WhitelistedVideo) => {
+    setEditingVideoId(video.id);
+    setEditChannelId(video.channel_id || '');
+    setEditMinTier(video.min_tier);
+  };
+
+  // Cancel editing
+  const cancelEditing = () => {
+    setEditingVideoId(null);
+    setEditChannelId('');
+    setEditMinTier('expert');
+  };
+
+  // Save video edit
+  const handleSaveVideoEdit = async (videoId: string) => {
+    try {
+      const { error } = await supabase
+        .from('whitelisted_videos')
+        .update({ 
+          channel_id: editChannelId || null,
+          min_tier: editMinTier,
+        })
+        .eq('id', videoId);
+
+      if (error) throw error;
+
+      toast({ title: language === 'bm' ? 'Video dikemas kini' : 'Video updated' });
+      cancelEditing();
+      fetchVideos();
+    } catch (err) {
+      console.error('Error updating video:', err);
+      toast({ title: language === 'bm' ? 'Gagal mengemas kini' : 'Failed to update', variant: 'destructive' });
+    }
   };
 
   // Not admin - show access denied
@@ -530,12 +571,15 @@ const AdminVideoManager: React.FC = () => {
                   const primaryCat = video.categories[0];
                   const catConfig = categoryConfig[primaryCat];
                   const channelName = getChannelName(video.channel_id);
+                  const isEditing = editingVideoId === video.id;
+                  
                   return (
                     <Card 
                       key={video.id} 
                       className={cn(
                         "p-4 rounded-2xl",
-                        !video.is_active && "opacity-50"
+                        !video.is_active && "opacity-50",
+                        isEditing && "ring-2 ring-primary"
                       )}
                     >
                       <div className="flex gap-3">
@@ -553,55 +597,138 @@ const AdminVideoManager: React.FC = () => {
                           <h3 className="font-bold text-foreground truncate">
                             {video.title}
                           </h3>
-                          {channelName && (
-                            <p className="text-xs text-muted-foreground mb-1">
-                              📺 {channelName}
-                            </p>
-                          )}
-                          <div className="flex flex-wrap gap-1">
-                            {video.categories.slice(0, 2).map(cat => {
-                              const config = categoryConfig[cat];
-                              if (!config) return null;
-                              return (
-                                <Badge 
-                                  key={cat} 
-                                  variant="secondary" 
-                                  className={cn("text-xs", config.color)}
+                          
+                          {isEditing ? (
+                            <div className="space-y-2 mt-2">
+                              {/* Channel selector */}
+                              <div className="flex items-center gap-2">
+                                <span className="text-xs text-muted-foreground">📺</span>
+                                <Select value={editChannelId} onValueChange={setEditChannelId}>
+                                  <SelectTrigger className="h-7 text-xs rounded-lg flex-1">
+                                    <SelectValue placeholder="Select channel..." />
+                                  </SelectTrigger>
+                                  <SelectContent>
+                                    {channels.map(channel => (
+                                      <SelectItem key={channel.channel_id} value={channel.channel_id}>
+                                        {channel.channel_name}
+                                      </SelectItem>
+                                    ))}
+                                  </SelectContent>
+                                </Select>
+                              </div>
+                              
+                              {/* Tier selector */}
+                              <div className="flex gap-1">
+                                <button
+                                  type="button"
+                                  onClick={() => setEditMinTier('expert')}
+                                  className={cn(
+                                    "px-2 py-1 rounded-lg text-xs font-medium transition-all",
+                                    editMinTier === 'expert'
+                                      ? "bg-primary text-primary-foreground"
+                                      : "bg-muted text-muted-foreground"
+                                  )}
                                 >
-                                  {config.label[language]}
-                                </Badge>
-                              );
-                            })}
-                            {video.min_tier === 'expert_plus' && (
-                              <Badge className="text-xs bg-premium-gold text-white border-0">
-                                Plus
-                              </Badge>
-                            )}
-                          </div>
+                                  Expert
+                                </button>
+                                <button
+                                  type="button"
+                                  onClick={() => setEditMinTier('expert_plus')}
+                                  className={cn(
+                                    "px-2 py-1 rounded-lg text-xs font-medium transition-all",
+                                    editMinTier === 'expert_plus'
+                                      ? "bg-premium-gold text-white"
+                                      : "bg-muted text-muted-foreground"
+                                  )}
+                                >
+                                  Expert+
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <>
+                              {channelName && (
+                                <p className="text-xs text-muted-foreground mb-1">
+                                  📺 {channelName}
+                                </p>
+                              )}
+                              <div className="flex flex-wrap gap-1">
+                                {video.categories.slice(0, 2).map(cat => {
+                                  const config = categoryConfig[cat];
+                                  if (!config) return null;
+                                  return (
+                                    <Badge 
+                                      key={cat} 
+                                      variant="secondary" 
+                                      className={cn("text-xs", config.color)}
+                                    >
+                                      {config.label[language]}
+                                    </Badge>
+                                  );
+                                })}
+                                {video.min_tier === 'expert_plus' && (
+                                  <Badge className="text-xs bg-premium-gold text-white border-0">
+                                    Plus
+                                  </Badge>
+                                )}
+                              </div>
+                            </>
+                          )}
                         </div>
 
                         {/* Actions */}
-                        <div className="flex items-center gap-2">
-                          <a
-                            href={`https://youtube.com/watch?v=${video.video_id}`}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="p-2 text-muted-foreground hover:text-foreground rounded-lg"
-                          >
-                            <ExternalLink className="w-4 h-4" />
-                          </a>
-                          <Switch
-                            checked={video.is_active}
-                            onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
-                          />
-                          <Button
-                            variant="ghost"
-                            size="icon"
-                            onClick={() => handleDeleteVideo(video.id)}
-                            className="text-destructive hover:text-destructive rounded-lg"
-                          >
-                            <Trash2 className="w-4 h-4" />
-                          </Button>
+                        <div className="flex items-center gap-1">
+                          {isEditing ? (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleSaveVideoEdit(video.id)}
+                                className="text-primary hover:text-primary rounded-lg h-8 w-8"
+                              >
+                                <Check className="w-4 h-4" />
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={cancelEditing}
+                                className="text-muted-foreground hover:text-foreground rounded-lg h-8 w-8"
+                              >
+                                <X className="w-4 h-4" />
+                              </Button>
+                            </>
+                          ) : (
+                            <>
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => startEditingVideo(video)}
+                                className="text-muted-foreground hover:text-foreground rounded-lg h-8 w-8"
+                              >
+                                <Pencil className="w-4 h-4" />
+                              </Button>
+                              <a
+                                href={`https://youtube.com/watch?v=${video.video_id}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="p-2 text-muted-foreground hover:text-foreground rounded-lg"
+                              >
+                                <ExternalLink className="w-4 h-4" />
+                              </a>
+                              <Switch
+                                checked={video.is_active}
+                                onCheckedChange={() => handleToggleActive(video.id, video.is_active)}
+                              />
+                              <Button
+                                variant="ghost"
+                                size="icon"
+                                onClick={() => handleDeleteVideo(video.id)}
+                                className="text-destructive hover:text-destructive rounded-lg h-8 w-8"
+                              >
+                                <Trash2 className="w-4 h-4" />
+                              </Button>
+                            </>
+                          )}
                         </div>
                       </div>
                     </Card>
