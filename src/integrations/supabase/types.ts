@@ -14,6 +14,99 @@ export type Database = {
   }
   public: {
     Tables: {
+      custom_video_settings: {
+        Row: {
+          child_id: string
+          created_at: string
+          custom_mode_enabled: boolean
+          daily_time_limit_minutes: number
+          id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          custom_mode_enabled?: boolean
+          daily_time_limit_minutes?: number
+          id?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          custom_mode_enabled?: boolean
+          daily_time_limit_minutes?: number
+          id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      custom_videos: {
+        Row: {
+          added_by: string
+          added_by_role: string
+          category: string
+          child_id: string | null
+          class_id: string | null
+          created_at: string
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          is_approved: boolean
+          min_tier: string
+          notes: string | null
+          tags: string[] | null
+          thumbnail_url: string | null
+          title: string
+          title_bm: string | null
+          updated_at: string
+          youtube_video_id: string
+        }
+        Insert: {
+          added_by: string
+          added_by_role?: string
+          category?: string
+          child_id?: string | null
+          class_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          is_approved?: boolean
+          min_tier?: string
+          notes?: string | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title: string
+          title_bm?: string | null
+          updated_at?: string
+          youtube_video_id: string
+        }
+        Update: {
+          added_by?: string
+          added_by_role?: string
+          category?: string
+          child_id?: string | null
+          class_id?: string | null
+          created_at?: string
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          is_approved?: boolean
+          min_tier?: string
+          notes?: string | null
+          tags?: string[] | null
+          thumbnail_url?: string | null
+          title?: string
+          title_bm?: string | null
+          updated_at?: string
+          youtube_video_id?: string
+        }
+        Relationships: []
+      }
       parent_channel_settings: {
         Row: {
           child_id: string

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Play, Crown, Lock, MessageCircle, Waves, Calendar, Users, Star, GraduationCap, Shield } from 'lucide-react';
+import { Play, Crown, Lock, MessageCircle, Waves, Calendar, Users, Star, GraduationCap, Shield, Heart, Music, Tv, Sparkles } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
 
@@ -12,6 +12,7 @@ interface ChannelCardProps {
   videoCount: number;
   categories: string[];
   isLocked: boolean;
+  isCustom?: boolean;
   language: 'en' | 'bm';
   onSelect: (channelId: string) => void;
 }
@@ -24,6 +25,10 @@ const categoryIcons: Record<string, React.ElementType> = {
   social_stories: Users,
   school: GraduationCap,
   recommended: Star,
+  parent_picks: Heart,
+  music: Music,
+  cartoon: Tv,
+  custom: Sparkles,
 };
 
 // Calm pastel colors for channels - gradient pairs
@@ -63,11 +68,12 @@ const ChannelCard: React.FC<ChannelCardProps> = ({
   videoCount,
   categories,
   isLocked,
+  isCustom,
   language,
   onSelect,
 }) => {
   const displayName = language === 'bm' && channelNameBm ? channelNameBm : channelName;
-  const colorIndex = channelId.charCodeAt(0) % channelColors.length;
+  const colorIndex = isCustom ? 5 : channelId.charCodeAt(0) % channelColors.length; // Custom gets special color
   const IconComponent = getChannelIcon(categories, icon);
   
   return (
@@ -119,10 +125,21 @@ const ChannelCard: React.FC<ChannelCardProps> = ({
           
           {/* Safety badge */}
           <div className="flex items-center gap-1 px-2 py-0.5 rounded-full bg-white/50 backdrop-blur-sm">
-            <Shield className="w-3 h-3 text-primary" />
-            <span className="text-[10px] font-medium text-muted-foreground">
-              {language === 'bm' ? 'Pendidikan • Selamat' : 'Educational • Safe'}
-            </span>
+            {isCustom ? (
+              <>
+                <Heart className="w-3 h-3 text-pink-500" />
+                <span className="text-[10px] font-medium text-muted-foreground">
+                  {language === 'bm' ? 'Pilihan Anda' : 'Your Picks'}
+                </span>
+              </>
+            ) : (
+              <>
+                <Shield className="w-3 h-3 text-primary" />
+                <span className="text-[10px] font-medium text-muted-foreground">
+                  {language === 'bm' ? 'Pendidikan • Selamat' : 'Educational • Safe'}
+                </span>
+              </>
+            )}
           </div>
         </div>
         

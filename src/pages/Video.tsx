@@ -255,6 +255,7 @@ const Video: React.FC = () => {
                       videoCount={channel.videoCount}
                       categories={channel.categories}
                       isLocked={channel.isLocked}
+                      isCustom={(channel as { isCustom?: boolean }).isCustom}
                       language={language}
                       onSelect={handleSelectChannel}
                     />
