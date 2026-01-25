@@ -7,20 +7,23 @@ import VideoEndMessage from './VideoEndMessage';
 
 interface VideoPlayerProps {
   videoId: string;
+  channelId?: string;
   title: string;
   suggestedActivity?: string;
   suggestedActivityBm?: string;
   language: 'en' | 'bm';
   volume: number;
   onClose: () => void;
-  onTimeUpdate: (seconds: number) => void;
+  onTimeUpdate: (seconds: number, channelId?: string, completed?: boolean) => void;
   onVideoEnd: () => void;
   timeRemaining: number; // in seconds
   isTimeLimitReached: boolean;
+  videoDuration?: number; // in seconds for completion tracking
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
   videoId,
+  channelId,
   title,
   suggestedActivity,
   suggestedActivityBm,
@@ -31,21 +34,26 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   onVideoEnd,
   timeRemaining,
   isTimeLimitReached,
+  videoDuration,
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [currentVolume, setCurrentVolume] = useState(volume);
   const [showEndMessage, setShowEndMessage] = useState(false);
+  const [watchedSeconds, setWatchedSeconds] = useState(0);
   const timeTrackerRef = useRef<NodeJS.Timeout | null>(null);
 
   const activity = language === 'bm' && suggestedActivityBm ? suggestedActivityBm : suggestedActivity;
 
-  // Track watch time
+  // Track watch time with channel info
   useEffect(() => {
     if (isPlaying && !isTimeLimitReached) {
       timeTrackerRef.current = setInterval(() => {
-        onTimeUpdate(1);
+        setWatchedSeconds(prev => prev + 1);
+        // Check if video completed (watched at least 80% if duration known)
+        const isCompleted = videoDuration ? watchedSeconds >= videoDuration * 0.8 : false;
+        onTimeUpdate(1, channelId, isCompleted);
       }, 1000);
     }
 
@@ -54,7 +62,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
         clearInterval(timeTrackerRef.current);
       }
     };
-  }, [isPlaying, isTimeLimitReached, onTimeUpdate]);
+  }, [isPlaying, isTimeLimitReached, onTimeUpdate, channelId, videoDuration, watchedSeconds]);
 
   // Handle time limit reached
   useEffect(() => {

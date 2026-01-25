@@ -197,8 +197,13 @@ export const useVideoRoom = () => {
     }
   }, [userId, childId, settings]);
 
-  // Log watch time
-  const logWatchTime = useCallback(async (videoId: string, durationSeconds: number) => {
+  // Log watch time with channel and completion tracking
+  const logWatchTime = useCallback(async (
+    videoId: string, 
+    durationSeconds: number, 
+    channelId?: string,
+    completed?: boolean
+  ) => {
     if (!userId || !childId) return;
 
     try {
@@ -216,11 +221,17 @@ export const useVideoRoom = () => {
 
       if (existing) {
         // Update existing session
+        const updateData: Record<string, unknown> = {
+          watch_duration_seconds: existing.watch_duration_seconds + durationSeconds,
+          watched_at: new Date().toISOString(),
+        };
+        if (completed !== undefined) {
+          updateData.completed = completed;
+        }
+        
         await supabase
           .from('video_watch_sessions')
-          .update({
-            watch_duration_seconds: existing.watch_duration_seconds + durationSeconds,
-          })
+          .update(updateData)
           .eq('id', existing.id);
       } else {
         // Create new session
@@ -230,7 +241,10 @@ export const useVideoRoom = () => {
             user_id: userId,
             child_id: childId,
             video_id: videoId,
+            channel_id: channelId || null,
             watch_duration_seconds: durationSeconds,
+            completed: completed || false,
+            watched_at: new Date().toISOString(),
           }]);
       }
 

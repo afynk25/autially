@@ -159,6 +159,7 @@ export type Database = {
           id: string
           is_enabled: boolean
           min_subscription_tier: string
+          tracking_enabled: boolean
           updated_at: string
           user_id: string
           volume_default: number
@@ -172,6 +173,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           min_subscription_tier?: string
+          tracking_enabled?: boolean
           updated_at?: string
           user_id: string
           volume_default?: number
@@ -185,6 +187,7 @@ export type Database = {
           id?: string
           is_enabled?: boolean
           min_subscription_tier?: string
+          tracking_enabled?: boolean
           updated_at?: string
           user_id?: string
           volume_default?: number
@@ -193,7 +196,9 @@ export type Database = {
       }
       video_watch_sessions: {
         Row: {
+          channel_id: string | null
           child_id: string
+          completed: boolean
           created_at: string
           id: string
           updated_at: string
@@ -201,9 +206,12 @@ export type Database = {
           video_id: string
           watch_date: string
           watch_duration_seconds: number
+          watched_at: string
         }
         Insert: {
+          channel_id?: string | null
           child_id: string
+          completed?: boolean
           created_at?: string
           id?: string
           updated_at?: string
@@ -211,9 +219,12 @@ export type Database = {
           video_id: string
           watch_date?: string
           watch_duration_seconds?: number
+          watched_at?: string
         }
         Update: {
+          channel_id?: string | null
           child_id?: string
+          completed?: boolean
           created_at?: string
           id?: string
           updated_at?: string
@@ -221,6 +232,7 @@ export type Database = {
           video_id?: string
           watch_date?: string
           watch_duration_seconds?: number
+          watched_at?: string
         }
         Relationships: []
       }
@@ -334,6 +346,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      cleanup_old_watch_sessions: { Args: never; Returns: undefined }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
