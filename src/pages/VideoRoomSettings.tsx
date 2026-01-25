@@ -14,6 +14,7 @@ import { useVideoWatchHistory } from '@/hooks/useVideoWatchHistory';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 import RequireChildGuard from '@/components/RequireChildGuard';
+import CustomVideoManager from '@/components/video-room/CustomVideoManager';
 
 const timeLimitOptions = [10, 15, 20, 30, 45, 60];
 
@@ -448,12 +449,23 @@ const VideoRoomSettings: React.FC = () => {
             </Card>
           )}
 
+          {/* Custom Video Mode Section */}
+          <div className="space-y-3">
+            <div className="flex items-center gap-2 px-1">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <h2 className="font-bold text-foreground">
+                {language === 'bm' ? 'Video Pilihan Ibu Bapa' : 'Parent Custom Videos'}
+              </h2>
+            </div>
+            <CustomVideoManager />
+          </div>
+
           {/* Safety note */}
           <Card variant="calm" className="p-5 border-0 rounded-3xl">
             <p className="text-sm text-foreground leading-relaxed text-center">
               🛡️ {language === 'bm' 
-                ? 'Semua video disaring dan dipilih oleh pasukan AutiAlly. Tiada iklan, tiada cadangan automatik, tiada kejutan.'
-                : 'All videos are screened and curated by the AutiAlly team. No ads, no auto-suggestions, no surprises.'}
+                ? 'Semua video AutiAlly disaring oleh pasukan kami. Video pilihan anda juga selamat untuk anak.'
+                : 'All AutiAlly videos are screened by our team. Your custom videos are also safe for your child.'}
             </p>
           </Card>
         </main>
