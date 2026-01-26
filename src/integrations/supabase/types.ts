@@ -14,6 +14,293 @@ export type Database = {
   }
   public: {
     Tables: {
+      creator_earnings: {
+        Row: {
+          calculated_earnings_cents: number
+          created_at: string
+          creator_id: string
+          id: string
+          period_end: string
+          period_start: string
+          status: string
+          total_completions: number
+          total_watch_minutes: number
+          unique_families: number
+          updated_at: string
+        }
+        Insert: {
+          calculated_earnings_cents?: number
+          created_at?: string
+          creator_id: string
+          id?: string
+          period_end: string
+          period_start: string
+          status?: string
+          total_completions?: number
+          total_watch_minutes?: number
+          unique_families?: number
+          updated_at?: string
+        }
+        Update: {
+          calculated_earnings_cents?: number
+          created_at?: string
+          creator_id?: string
+          id?: string
+          period_end?: string
+          period_start?: string
+          status?: string
+          total_completions?: number
+          total_watch_minutes?: number
+          unique_families?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_earnings_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_payouts: {
+        Row: {
+          amount_cents: number
+          created_at: string
+          creator_id: string
+          currency: string
+          id: string
+          notes: string | null
+          payout_method: string
+          payout_reference: string | null
+          processed_at: string | null
+          status: string
+          updated_at: string
+        }
+        Insert: {
+          amount_cents: number
+          created_at?: string
+          creator_id: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payout_method?: string
+          payout_reference?: string | null
+          processed_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          amount_cents?: number
+          created_at?: string
+          creator_id?: string
+          currency?: string
+          id?: string
+          notes?: string | null
+          payout_method?: string
+          payout_reference?: string | null
+          processed_at?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_payouts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_profiles: {
+        Row: {
+          bio: string | null
+          category: string[]
+          created_at: string
+          display_name: string
+          guidelines_accepted_at: string | null
+          id: string
+          identity_verified: boolean
+          is_active: boolean
+          school_name: string | null
+          school_verified: boolean
+          total_families_reached: number
+          total_minutes_watched: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          bio?: string | null
+          category?: string[]
+          created_at?: string
+          display_name: string
+          guidelines_accepted_at?: string | null
+          id?: string
+          identity_verified?: boolean
+          is_active?: boolean
+          school_name?: string | null
+          school_verified?: boolean
+          total_families_reached?: number
+          total_minutes_watched?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          bio?: string | null
+          category?: string[]
+          created_at?: string
+          display_name?: string
+          guidelines_accepted_at?: string | null
+          id?: string
+          identity_verified?: boolean
+          is_active?: boolean
+          school_name?: string | null
+          school_verified?: boolean
+          total_families_reached?: number
+          total_minutes_watched?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      creator_videos: {
+        Row: {
+          age_range_max: number
+          age_range_min: number
+          category: string
+          created_at: string
+          creator_id: string
+          description: string | null
+          duration_seconds: number | null
+          id: string
+          is_active: boolean
+          learning_goal: string | null
+          learning_goal_bm: string | null
+          min_tier: string
+          moderated_at: string | null
+          moderated_by: string | null
+          moderation_notes: string | null
+          moderation_status: string
+          thumbnail_url: string | null
+          title: string
+          title_bm: string | null
+          total_completions: number
+          total_watch_minutes: number
+          updated_at: string
+          youtube_video_id: string
+        }
+        Insert: {
+          age_range_max?: number
+          age_range_min?: number
+          category?: string
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          learning_goal?: string | null
+          learning_goal_bm?: string | null
+          min_tier?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_notes?: string | null
+          moderation_status?: string
+          thumbnail_url?: string | null
+          title: string
+          title_bm?: string | null
+          total_completions?: number
+          total_watch_minutes?: number
+          updated_at?: string
+          youtube_video_id: string
+        }
+        Update: {
+          age_range_max?: number
+          age_range_min?: number
+          category?: string
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          duration_seconds?: number | null
+          id?: string
+          is_active?: boolean
+          learning_goal?: string | null
+          learning_goal_bm?: string | null
+          min_tier?: string
+          moderated_at?: string | null
+          moderated_by?: string | null
+          moderation_notes?: string | null
+          moderation_status?: string
+          thumbnail_url?: string | null
+          title?: string
+          title_bm?: string | null
+          total_completions?: number
+          total_watch_minutes?: number
+          updated_at?: string
+          youtube_video_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_videos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      creator_watch_sessions: {
+        Row: {
+          calm_session: boolean
+          child_id: string
+          completed: boolean
+          created_at: string
+          creator_video_id: string
+          id: string
+          updated_at: string
+          user_id: string
+          watch_date: string
+          watch_duration_seconds: number
+          watched_at: string
+        }
+        Insert: {
+          calm_session?: boolean
+          child_id: string
+          completed?: boolean
+          created_at?: string
+          creator_video_id: string
+          id?: string
+          updated_at?: string
+          user_id: string
+          watch_date?: string
+          watch_duration_seconds?: number
+          watched_at?: string
+        }
+        Update: {
+          calm_session?: boolean
+          child_id?: string
+          completed?: boolean
+          created_at?: string
+          creator_video_id?: string
+          id?: string
+          updated_at?: string
+          user_id?: string
+          watch_date?: string
+          watch_duration_seconds?: number
+          watched_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "creator_watch_sessions_creator_video_id_fkey"
+            columns: ["creator_video_id"]
+            isOneToOne: false
+            referencedRelation: "creator_videos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       custom_video_settings: {
         Row: {
           child_id: string
@@ -134,6 +421,45 @@ export type Database = {
         }
         Relationships: []
       }
+      parent_creator_settings: {
+        Row: {
+          child_id: string
+          created_at: string
+          creator_content_enabled: boolean
+          daily_creator_limit_minutes: number
+          enabled_creator_ids: string[]
+          enabled_playlist_ids: string[]
+          id: string
+          school_content_enabled: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          child_id: string
+          created_at?: string
+          creator_content_enabled?: boolean
+          daily_creator_limit_minutes?: number
+          enabled_creator_ids?: string[]
+          enabled_playlist_ids?: string[]
+          id?: string
+          school_content_enabled?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          child_id?: string
+          created_at?: string
+          creator_content_enabled?: boolean
+          daily_creator_limit_minutes?: number
+          enabled_creator_ids?: string[]
+          enabled_playlist_ids?: string[]
+          id?: string
+          school_content_enabled?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       push_subscriptions: {
         Row: {
           auth: string
@@ -221,6 +547,65 @@ export type Database = {
         }
         Relationships: []
       }
+      school_playlists: {
+        Row: {
+          category: string
+          created_at: string
+          creator_id: string
+          description: string | null
+          id: string
+          is_active: boolean
+          min_tier: string
+          skill_focus: string | null
+          subject: string | null
+          title: string
+          title_bm: string | null
+          updated_at: string
+          video_ids: string[]
+          week_number: number | null
+        }
+        Insert: {
+          category?: string
+          created_at?: string
+          creator_id: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_tier?: string
+          skill_focus?: string | null
+          subject?: string | null
+          title: string
+          title_bm?: string | null
+          updated_at?: string
+          video_ids?: string[]
+          week_number?: number | null
+        }
+        Update: {
+          category?: string
+          created_at?: string
+          creator_id?: string
+          description?: string | null
+          id?: string
+          is_active?: boolean
+          min_tier?: string
+          skill_focus?: string | null
+          subject?: string | null
+          title?: string
+          title_bm?: string | null
+          updated_at?: string
+          video_ids?: string[]
+          week_number?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "school_playlists_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       user_roles: {
         Row: {
           created_at: string
@@ -241,6 +626,59 @@ export type Database = {
           user_id?: string
         }
         Relationships: []
+      }
+      video_reports: {
+        Row: {
+          created_at: string
+          creator_video_id: string | null
+          details: string | null
+          id: string
+          reason: string
+          reported_by: string
+          resolution_notes: string | null
+          reviewed_at: string | null
+          reviewed_by: string | null
+          status: string
+          updated_at: string
+          video_id: string | null
+        }
+        Insert: {
+          created_at?: string
+          creator_video_id?: string | null
+          details?: string | null
+          id?: string
+          reason: string
+          reported_by: string
+          resolution_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          video_id?: string | null
+        }
+        Update: {
+          created_at?: string
+          creator_video_id?: string | null
+          details?: string | null
+          id?: string
+          reason?: string
+          reported_by?: string
+          resolution_notes?: string | null
+          reviewed_at?: string | null
+          reviewed_by?: string | null
+          status?: string
+          updated_at?: string
+          video_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "video_reports_creator_video_id_fkey"
+            columns: ["creator_video_id"]
+            isOneToOne: false
+            referencedRelation: "creator_videos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       video_room_settings: {
         Row: {
@@ -449,7 +887,7 @@ export type Database = {
       }
     }
     Enums: {
-      app_role: "admin" | "moderator" | "user"
+      app_role: "admin" | "moderator" | "user" | "creator" | "school_creator"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -577,7 +1015,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
-      app_role: ["admin", "moderator", "user"],
+      app_role: ["admin", "moderator", "user", "creator", "school_creator"],
     },
   },
 } as const
