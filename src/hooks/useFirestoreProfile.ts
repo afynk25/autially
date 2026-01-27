@@ -31,10 +31,13 @@ export interface NotificationPreferences {
   lastAskedAt?: Timestamp | null;
 }
 
+export type AppRole = 'free' | 'expert' | 'expert_plus' | 'creator' | 'admin';
+
 export interface FirestoreProfile {
   parent: ParentProfile;
   child: ChildProfile;
   subscription: 'free' | 'basic' | 'expert' | 'expert_plus';
+  role?: AppRole;
   subscriptionStartDate?: Timestamp | null;
   subscriptionEndDate?: Timestamp | null;
   dailyCredits: number;
@@ -438,12 +441,22 @@ export const useFirestoreProfile = () => {
   // Check if user has credits available - unlimited plans always have credits
   const hasCredits = isUnlimitedPlan(profile.subscription) || profile.dailyCredits > 0;
 
+  // Get user role (default to 'free' if not set)
+  const role: AppRole = profile.role || 'free';
+  
+  // Role check helpers
+  const isAdmin = role === 'admin';
+  const isCreator = role === 'creator' || role === 'admin';
+
   return {
     profile,
     loading,
     error,
     hasCredits,
     daysUntilExpiry,
+    role,
+    isAdmin,
+    isCreator,
     updateParentProfile,
     updateChildProfile,
     updateSubscription,

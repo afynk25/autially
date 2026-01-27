@@ -18,6 +18,7 @@ import { SplashScreen } from "@/components/SplashScreen";
 import { OfflineIndicator } from "@/components/OfflineIndicator";
 import GuidedTourOverlay from "@/components/GuidedTourOverlay";
 import ProtectedRoute from "@/components/ProtectedRoute";
+import RoleGuard from "@/components/RoleGuard";
 import RequireChildGuard from "@/components/RequireChildGuard";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
@@ -47,6 +48,9 @@ import VideoRoom from "./pages/VideoRoom";
 import Video from "./pages/Video";
 import VideoRoomSettings from "./pages/VideoRoomSettings";
 import AdminVideoManager from "./pages/AdminVideoManager";
+import AdminDashboard from "./pages/AdminDashboard";
+import CreatorDashboard from "./pages/CreatorDashboard";
+import CreatorOnboarding from "./pages/CreatorOnboarding";
 
 const queryClient = new QueryClient();
 
@@ -219,6 +223,25 @@ const AppRoutes = () => {
         <Route path="/admin/videos" element={
           <ProtectedRoute>
             <AdminVideoManager />
+          </ProtectedRoute>
+        } />
+        
+        {/* Admin Panel - admin role only */}
+        <Route path="/admin" element={
+          <RoleGuard allowedRoles={['admin']} redirectTo="/">
+            <AdminDashboard />
+          </RoleGuard>
+        } />
+        
+        {/* Creator routes - creator and admin roles */}
+        <Route path="/creator" element={
+          <RoleGuard allowedRoles={['creator', 'admin']} redirectTo="/creator/onboarding">
+            <CreatorDashboard />
+          </RoleGuard>
+        } />
+        <Route path="/creator/onboarding" element={
+          <ProtectedRoute>
+            <CreatorOnboarding />
           </ProtectedRoute>
         } />
         

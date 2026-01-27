@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen, Shield, Video } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -23,7 +23,7 @@ const Profile: React.FC = () => {
   const navigate = useNavigate();
   const { t, language, setLanguage } = useLanguage();
   const { user: authUser, logout } = useAuth();
-  const { profile, loading, updateParentProfile, updateChildProfile } = useFirestoreProfile();
+  const { profile, loading, updateParentProfile, updateChildProfile, role, isAdmin, isCreator } = useFirestoreProfile();
   const { startTour } = useGuidedTour();
   const { toast } = useToast();
 
@@ -54,7 +54,26 @@ const Profile: React.FC = () => {
     expert_plus: { bm: 'Mimi Expert Plus', en: 'Mimi Expert Plus' },
   };
 
+  // Build menu items dynamically based on role
   const menuItems = [
+    // Admin Panel - only visible to admins
+    ...(isAdmin ? [{
+      icon: Shield,
+      labelKey: 'profile.adminPanel',
+      customLabel: language === 'bm' ? 'Panel Admin' : 'Admin Panel',
+      description: language === 'bm' ? 'Pengurusan sistem' : 'System management',
+      action: () => navigate('/admin'),
+      highlight: true,
+    }] : []),
+    // Creator Studio - only visible to creators (and admins)
+    ...(isCreator ? [{
+      icon: Video,
+      labelKey: 'profile.creatorStudio',
+      customLabel: language === 'bm' ? 'Studio Pencipta' : 'Creator Studio',
+      description: language === 'bm' ? 'Urus video anda' : 'Manage your videos',
+      action: () => navigate('/creator'),
+      highlight: true,
+    }] : []),
     {
       icon: User,
       labelKey: 'profile.parent',
@@ -218,41 +237,46 @@ const Profile: React.FC = () => {
 
       {/* Menu Items */}
       <div className="space-y-2">
-        {menuItems.map(({ icon: Icon, labelKey, description, action, highlight }, index) => (
-          <Card
-            key={labelKey}
-            variant="interactive"
-            className={cn(
-              "animate-slide-up",
-              highlight && "border-primary/30 bg-primary/5"
-            )}
-            style={{ animationDelay: `${index * 50}ms` }}
-            onClick={action}
-          >
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className={cn(
-                    "w-10 h-10 rounded-xl flex items-center justify-center",
-                    highlight ? "bg-primary/20" : "bg-muted"
-                  )}>
-                    <Icon className={cn(
-                      "w-5 h-5",
-                      highlight ? "text-primary" : "text-muted-foreground"
-                    )} />
-                  </div>
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{t(labelKey)}</p>
-                    {description && (
-                      <p className="text-xs text-muted-foreground">{description}</p>
-                    )}
+        {menuItems.map((menuItem, index) => {
+          const { icon: Icon, labelKey, description, action, highlight, customLabel } = menuItem as any;
+          return (
+            <Card
+              key={labelKey}
+              variant="interactive"
+              className={cn(
+                "animate-slide-up",
+                highlight && "border-primary/30 bg-primary/5"
+              )}
+              style={{ animationDelay: `${index * 50}ms` }}
+              onClick={action}
+            >
+              <CardContent className="p-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className={cn(
+                      "w-10 h-10 rounded-xl flex items-center justify-center",
+                      highlight ? "bg-primary/20" : "bg-muted"
+                    )}>
+                      <Icon className={cn(
+                        "w-5 h-5",
+                        highlight ? "text-primary" : "text-muted-foreground"
+                      )} />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-foreground">
+                        {customLabel || t(labelKey)}
+                      </p>
+                      {description && (
+                        <p className="text-xs text-muted-foreground">{description}</p>
+                      )}
                   </div>
                 </div>
                 <ChevronRight className="w-4 h-4 text-muted-foreground" />
               </div>
             </CardContent>
           </Card>
-        ))}
+          );
+        })}
       </div>
 
       {/* Logout */}
