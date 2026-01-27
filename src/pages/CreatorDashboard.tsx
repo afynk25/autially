@@ -74,18 +74,18 @@ const CreatorDashboard: React.FC = () => {
 
   const impactSummary = getImpactSummary();
 
-  // Redirect if not a creator
-  if (!loading && !isCreator) {
-    navigate('/creator/onboarding');
-    return null;
-  }
-
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  // If no creator profile exists yet, redirect to onboarding
+  if (!isCreator && !profile) {
+    navigate('/creator/onboarding');
+    return null;
   }
 
   // Profile not yet approved
