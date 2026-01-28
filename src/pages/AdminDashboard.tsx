@@ -2,7 +2,7 @@ import React, { useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   ArrowLeft, Users, Video, Shield, Search, Loader2, Save, 
-  CheckCircle2, XCircle, Clock3, AlertTriangle, RefreshCw
+  CheckCircle2, XCircle, Clock3, AlertTriangle, RefreshCw, UserPlus
 } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -33,6 +33,8 @@ import {
 } from 'firebase/firestore';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
+import CreatorApplicationsManager from '@/components/admin/CreatorApplicationsManager';
+import { useCreatorApplications } from '@/hooks/useCreatorApplications';
 
 type UserRole = 'free' | 'expert' | 'expert_plus' | 'creator' | 'admin';
 
@@ -96,7 +98,11 @@ const AdminDashboard: React.FC = () => {
     totalUsers: 0,
     totalCreators: 0,
     totalVideos: 0,
+    pendingApplications: 0,
   });
+
+  // Creator applications
+  const { allApplications, loadAllApplications } = useCreatorApplications();
 
   // Load users from Firestore profiles collection
   const loadUsers = useCallback(async () => {
@@ -190,14 +196,20 @@ const AdminDashboard: React.FC = () => {
   useEffect(() => {
     loadUsers();
     loadVideos();
-  }, [loadUsers, loadVideos]);
+    loadAllApplications();
+  }, [loadUsers, loadVideos, loadAllApplications]);
+
+  // Update stats when applications load
+  useEffect(() => {
+    const pendingCount = allApplications.filter((a) => a.status === 'pending').length;
+    setStats((prev) => ({ ...prev, pendingApplications: pendingCount }));
+  }, [allApplications]);
 
   // Handle role change (local state)
   const handleRoleChange = (uid: string, newRole: UserRole) => {
     setPendingRoleChanges(prev => ({ ...prev, [uid]: newRole }));
   };
 
-  // Save role change to Firestore
   const saveRoleChange = async (uid: string) => {
     const newRole = pendingRoleChanges[uid];
     if (!newRole) return;
@@ -391,17 +403,31 @@ const AdminDashboard: React.FC = () => {
         )}
 
         {/* Tabs */}
-        <Tabs defaultValue="users" className="w-full">
-          <TabsList className="w-full grid grid-cols-2 rounded-2xl">
+        <Tabs defaultValue="applications" className="w-full">
+          <TabsList className="w-full grid grid-cols-3 rounded-2xl">
+            <TabsTrigger value="applications" className="rounded-xl relative">
+              <UserPlus className="w-4 h-4 mr-1" />
+              <span className="hidden sm:inline">{language === 'bm' ? 'Permohonan' : 'Applications'}</span>
+              {stats.pendingApplications > 0 && (
+                <span className="absolute -top-1 -right-1 w-5 h-5 bg-amber-500 text-white text-xs rounded-full flex items-center justify-center">
+                  {stats.pendingApplications}
+                </span>
+              )}
+            </TabsTrigger>
             <TabsTrigger value="users" className="rounded-xl">
-              <Users className="w-4 h-4 mr-2" />
-              {language === 'bm' ? 'Pengguna' : 'Users'}
+              <Users className="w-4 h-4 mr-1" />
+              <span className="hidden sm:inline">{language === 'bm' ? 'Pengguna' : 'Users'}</span>
             </TabsTrigger>
             <TabsTrigger value="videos" className="rounded-xl">
-              <Video className="w-4 h-4 mr-2" />
-              {language === 'bm' ? 'Video' : 'Videos'}
+              <Video className="w-4 h-4 mr-1" />
+              <span className="hidden sm:inline">{language === 'bm' ? 'Video' : 'Videos'}</span>
             </TabsTrigger>
           </TabsList>
+
+          {/* Applications Tab */}
+          <TabsContent value="applications" className="mt-4">
+            <CreatorApplicationsManager />
+          </TabsContent>
 
           {/* Users Tab */}
           <TabsContent value="users" className="mt-4 space-y-4">

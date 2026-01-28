@@ -51,6 +51,7 @@ import AdminVideoManager from "./pages/AdminVideoManager";
 import AdminDashboard from "./pages/AdminDashboard";
 import CreatorDashboard from "./pages/CreatorDashboard";
 import CreatorOnboarding from "./pages/CreatorOnboarding";
+import CreatorApplication from "./pages/CreatorApplication";
 
 const queryClient = new QueryClient();
 
@@ -242,6 +243,11 @@ const AppRoutes = () => {
         <Route path="/creator/onboarding" element={
           <ProtectedRoute>
             <CreatorOnboarding />
+          </ProtectedRoute>
+        } />
+        <Route path="/creator/apply" element={
+          <ProtectedRoute>
+            <CreatorApplication />
           </ProtectedRoute>
         } />
         

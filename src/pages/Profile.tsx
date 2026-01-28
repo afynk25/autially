@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen, Shield, Video } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen, Shield, Video, UserPlus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -15,6 +15,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useGuidedTour } from '@/contexts/GuidedTourContext';
+import { useCreatorApplications } from '@/hooks/useCreatorApplications';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
@@ -26,6 +27,7 @@ const Profile: React.FC = () => {
   const { profile, loading, updateParentProfile, updateChildProfile, role, isAdmin, isCreator } = useFirestoreProfile();
   const { startTour } = useGuidedTour();
   const { toast } = useToast();
+  const { hasApplication, applicationStatus } = useCreatorApplications();
 
   const [showParentDialog, setShowParentDialog] = useState(false);
   const [showChildDialog, setShowChildDialog] = useState(false);
@@ -73,6 +75,22 @@ const Profile: React.FC = () => {
       description: language === 'bm' ? 'Urus video anda' : 'Manage your videos',
       action: () => navigate('/creator'),
       highlight: true,
+    }] : []),
+    // Apply as Creator - only visible if NOT a creator and NOT admin
+    ...(!isCreator && !isAdmin ? [{
+      icon: UserPlus,
+      labelKey: 'profile.applyCreator',
+      customLabel: language === 'bm' ? 'Mohon Jadi Pencipta' : 'Apply as Creator',
+      description: hasApplication 
+        ? (applicationStatus === 'pending' 
+            ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
+            : applicationStatus === 'rejected'
+              ? (language === 'bm' ? 'Permohonan ditolak' : 'Application rejected')
+              : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'))
+        : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'),
+      action: () => navigate('/creator/apply'),
+      highlight: !hasApplication,
+      badge: hasApplication ? applicationStatus : undefined,
     }] : []),
     {
       icon: User,
@@ -238,7 +256,7 @@ const Profile: React.FC = () => {
       {/* Menu Items */}
       <div className="space-y-2">
         {menuItems.map((menuItem, index) => {
-          const { icon: Icon, labelKey, description, action, highlight, customLabel } = menuItem as any;
+          const { icon: Icon, labelKey, description, action, highlight, customLabel, badge } = menuItem as any;
           return (
             <Card
               key={labelKey}
@@ -263,18 +281,34 @@ const Profile: React.FC = () => {
                       )} />
                     </div>
                     <div>
-                      <p className="text-sm font-medium text-foreground">
-                        {customLabel || t(labelKey)}
-                      </p>
+                      <div className="flex items-center gap-2">
+                        <p className="text-sm font-medium text-foreground">
+                          {customLabel || t(labelKey)}
+                        </p>
+                        {badge && (
+                          <span className={cn(
+                            "text-xs px-2 py-0.5 rounded-full",
+                            badge === 'pending' && "bg-amber-100 text-amber-700",
+                            badge === 'approved' && "bg-green-100 text-green-700",
+                            badge === 'rejected' && "bg-red-100 text-red-700"
+                          )}>
+                            {badge === 'pending' 
+                              ? (language === 'bm' ? 'Menunggu' : 'Pending')
+                              : badge === 'approved'
+                                ? (language === 'bm' ? 'Diluluskan' : 'Approved')
+                                : (language === 'bm' ? 'Ditolak' : 'Rejected')}
+                          </span>
+                        )}
+                      </div>
                       {description && (
                         <p className="text-xs text-muted-foreground">{description}</p>
                       )}
+                    </div>
                   </div>
+                  <ChevronRight className="w-4 h-4 text-muted-foreground" />
                 </div>
-                <ChevronRight className="w-4 h-4 text-muted-foreground" />
-              </div>
-            </CardContent>
-          </Card>
+              </CardContent>
+            </Card>
           );
         })}
       </div>
