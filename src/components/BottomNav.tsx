@@ -26,7 +26,7 @@ const BottomNav: React.FC = () => {
   // Expert users get: Home, Mimi, Video, Schedule, Profile
   // Free users get: Home, Mimi, Games, Schedule, Profile
   const navItems: NavItem[] = [
-    { path: '/', labelKey: 'nav.home', icon: Home },
+    { path: '/app', labelKey: 'nav.home', icon: Home },
     { path: '/mimi', labelKey: 'nav.mimi', icon: MessageCircleHeart },
     isExpert 
       ? { path: '/video', label: { bm: 'Video', en: 'Video' }, labelKey: '', icon: Play, expertOnly: true }
@@ -40,7 +40,8 @@ const BottomNav: React.FC = () => {
       <div className="flex items-center justify-around h-16 max-w-lg mx-auto px-2">
         {navItems.map(({ path, labelKey, label, icon: Icon, expertOnly }) => {
           const isActive = location.pathname === path || 
-            (path === '/video' && location.pathname.startsWith('/video'));
+            (path === '/video' && location.pathname.startsWith('/video')) ||
+            (path === '/app' && location.pathname === '/app');
           const displayLabel = label ? label[language] : t(labelKey);
           
           return (
