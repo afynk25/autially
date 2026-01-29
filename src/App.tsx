@@ -20,6 +20,7 @@ import GuidedTourOverlay from "@/components/GuidedTourOverlay";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleGuard from "@/components/RoleGuard";
 import RequireChildGuard from "@/components/RequireChildGuard";
+import LandingPage from "./pages/LandingPage";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
 import Schedule from "./pages/Schedule";
@@ -67,213 +68,294 @@ const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     );
   }
   
-  // If already logged in, redirect to home
+  // If already logged in, redirect to app home
   if (user) {
-    return <Navigate to="/" replace />;
+    return <Navigate to="/app" replace />;
   }
   
   return <>{children}</>;
 };
 
 const AppRoutes = () => {
+  const { user } = useAuth();
+  
   return (
-    <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-      <Routes>
-        {/* Public auth route */}
-        <Route 
-          path="/auth" 
-          element={
-            <AuthRoute>
-              <Auth />
-            </AuthRoute>
-          } 
-        />
-        
-        {/* Public legal pages */}
-        <Route path="/privacy" element={<PrivacyPolicy />} />
-        <Route path="/terms" element={<TermsOfService />} />
-        
-        {/* Protected routes */}
-        <Route path="/" element={
-          <ProtectedRoute>
+    <Routes>
+      {/* PUBLIC LANDING PAGE - No auth required */}
+      <Route path="/" element={<LandingPage />} />
+      
+      {/* Public auth route */}
+      <Route 
+        path="/auth" 
+        element={
+          <AuthRoute>
+            <Auth />
+          </AuthRoute>
+        } 
+      />
+      
+      {/* Public legal pages */}
+      <Route path="/privacy" element={<PrivacyPolicy />} />
+      <Route path="/terms" element={<TermsOfService />} />
+      
+      {/* PROTECTED APP ROUTES - Wrapped in container with bottom nav */}
+      <Route path="/app" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Home />
-          </ProtectedRoute>
-        } />
-        <Route path="/mimi" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/mimi" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <RequireChildGuard featureName="Mimi">
               <Mimi />
             </RequireChildGuard>
-          </ProtectedRoute>
-        } />
-        <Route path="/schedule" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/schedule" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <RequireChildGuard featureName="Schedule">
               <Schedule />
             </RequireChildGuard>
-          </ProtectedRoute>
-        } />
-        <Route path="/logs" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/logs" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <RequireChildGuard featureName="Daily Logs">
               <Logs />
             </RequireChildGuard>
-          </ProtectedRoute>
-        } />
-        <Route path="/profile" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/profile" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Profile />
-          </ProtectedRoute>
-        } />
-        <Route path="/subscription" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/subscription" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Subscription />
-          </ProtectedRoute>
-        } />
-        <Route path="/payment-success" element={
-          <ProtectedRoute>
+            <BottomNav />
+            <GuidedTourOverlay />
+            <PWAInstallPrompt />
+            <PWAUpdatePrompt />
+            <OfflineIndicator />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/payment-success" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <PaymentSuccess />
-          </ProtectedRoute>
-        } />
-        <Route path="/weekly-report" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/weekly-report" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <RequireChildGuard featureName="Weekly Report">
               <WeeklyReport />
             </RequireChildGuard>
-          </ProtectedRoute>
-        } />
-        <Route path="/reminders" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/reminders" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Reminders />
-          </ProtectedRoute>
-        } />
-        <Route path="/games" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Games />
-          </ProtectedRoute>
-        } />
-        <Route path="/modules" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/modules" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <RequireChildGuard featureName="Development Modules">
               <Modules />
             </RequireChildGuard>
-          </ProtectedRoute>
-        } />
-        <Route path="/education" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/education" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <EducationHub />
-          </ProtectedRoute>
-        } />
-        <Route path="/help" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/help" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Help />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/breathing-bubble" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/breathing-bubble" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <BreathingBubble />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/calm-waves" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/calm-waves" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <CalmWaves />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/animal-breathing" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/animal-breathing" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <AnimalBreathing />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/gentle-touch" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/gentle-touch" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <GentleTouchAnimal />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/animal-sound-match" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/animal-sound-match" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <AnimalSoundMatch />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/color-match" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/color-match" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <ColorMatch />
-          </ProtectedRoute>
-        } />
-        <Route path="/games/life-skills" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/games/life-skills" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <LifeSkillsSequence />
-          </ProtectedRoute>
-        } />
-        
-        {/* Video routes */}
-        <Route path="/video" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      
+      {/* Video routes */}
+      <Route path="/video" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <Video />
-          </ProtectedRoute>
-        } />
-        <Route path="/video-room" element={
-          <ProtectedRoute>
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/video-room" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <VideoRoom />
-          </ProtectedRoute>
-        } />
-        <Route path="/video-room/settings" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/video-room/settings" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <VideoRoomSettings />
-          </ProtectedRoute>
-        } />
-        <Route path="/admin/videos" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/admin/videos" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <AdminVideoManager />
-          </ProtectedRoute>
-        } />
-        
-        {/* Admin Panel - admin role only */}
-        <Route path="/admin" element={
-          <RoleGuard allowedRoles={['admin']} redirectTo="/">
+          </div>
+        </ProtectedRoute>
+      } />
+      
+      {/* Admin Panel - admin role only */}
+      <Route path="/admin" element={
+        <RoleGuard allowedRoles={['admin']} redirectTo="/app">
+          <div className="min-h-screen bg-background">
             <AdminDashboard />
-          </RoleGuard>
-        } />
-        
-        {/* Creator routes - creator and admin roles */}
-        <Route path="/creator" element={
-          <RoleGuard allowedRoles={['creator', 'admin']} redirectTo="/creator/onboarding">
+          </div>
+        </RoleGuard>
+      } />
+      
+      {/* Creator routes - creator and admin roles */}
+      <Route path="/creator" element={
+        <RoleGuard allowedRoles={['creator', 'admin']} redirectTo="/creator/onboarding">
+          <div className="min-h-screen bg-background">
             <CreatorDashboard />
-          </RoleGuard>
-        } />
-        <Route path="/creator/onboarding" element={
-          <ProtectedRoute>
+          </div>
+        </RoleGuard>
+      } />
+      <Route path="/creator/onboarding" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <CreatorOnboarding />
-          </ProtectedRoute>
-        } />
-        <Route path="/creator/apply" element={
-          <ProtectedRoute>
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/creator/apply" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
             <CreatorApplication />
-          </ProtectedRoute>
-        } />
-        
-        {/* Catch-all */}
-        <Route path="*" element={<NotFound />} />
-      </Routes>
+          </div>
+        </ProtectedRoute>
+      } />
       
-      {/* Only show bottom nav on protected routes when user is logged in */}
-      <AuthenticatedNav />
-      
-      {/* Guided Tour Overlay */}
-      <GuidedTourOverlay />
-      
-      {/* PWA Components */}
-      <PWAInstallPrompt />
-      <PWAUpdatePrompt />
-      <OfflineIndicator />
-    </div>
+      {/* Catch-all */}
+      <Route path="*" element={<NotFound />} />
+    </Routes>
   );
 };
 
-// Separate component to conditionally render BottomNav
-const AuthenticatedNav = () => {
-  const { user } = useAuth();
-  return user ? <BottomNav /> : null;
-};
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
