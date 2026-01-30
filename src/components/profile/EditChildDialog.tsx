@@ -80,27 +80,42 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
   };
 
   const onSubmit = async (data: ChildFormData) => {
-    const success = await onSave({
-      name: data.name,
-      age: data.age,
-      dateOfBirth: data.dateOfBirth || '',
-      notes: data.notes || '',
-      sensoryPreferences: data.sensoryPreferences || '',
-      triggers: data.triggers || '',
-      calmingStrategies: data.calmingStrategies || '',
-      photoURL,
-    });
-
-    if (success) {
-      toast({
-        title: language === 'bm' ? 'Berjaya!' : 'Success!',
-        description: language === 'bm' ? 'Profil anak dikemaskini' : 'Child profile updated',
+    try {
+      const success = await onSave({
+        name: data.name,
+        age: data.age,
+        dateOfBirth: data.dateOfBirth || '',
+        notes: data.notes || '',
+        sensoryPreferences: data.sensoryPreferences || '',
+        triggers: data.triggers || '',
+        calmingStrategies: data.calmingStrategies || '',
+        photoURL,
       });
-      onOpenChange(false);
-    } else {
+
+      if (success) {
+        toast({
+          title: language === 'bm' ? 'Berjaya!' : 'Success!',
+          description: language === 'bm' 
+            ? 'Profil anak berjaya dikemaskini' 
+            : 'Child profile saved successfully',
+        });
+        onOpenChange(false);
+      } else {
+        toast({
+          title: language === 'bm' ? 'Ralat Simpanan' : 'Save Error',
+          description: language === 'bm' 
+            ? 'Tidak dapat menyimpan profil. Sila cuba lagi.' 
+            : 'Could not save profile. Please try again.',
+          variant: 'destructive',
+        });
+      }
+    } catch (error) {
+      console.error('Error in onSubmit:', error);
       toast({
-        title: language === 'bm' ? 'Ralat' : 'Error',
-        description: language === 'bm' ? 'Gagal mengemaskini profil' : 'Failed to update profile',
+        title: language === 'bm' ? 'Ralat Tidak Dijangka' : 'Unexpected Error',
+        description: language === 'bm' 
+          ? 'Sila semak sambungan internet anda dan cuba lagi.' 
+          : 'Please check your internet connection and try again.',
         variant: 'destructive',
       });
     }
