@@ -267,41 +267,25 @@ export const useFirestoreProfile = () => {
     }
   };
 
-  // Update child profile - works for ALL users regardless of subscription/role
+  // Update child profile
   const updateChildProfile = async (data: Partial<ChildProfile>): Promise<boolean> => {
-    if (!authUser?.uid) {
-      console.error('Cannot update child profile: No authenticated user');
-      return false;
-    }
+    if (!authUser?.uid) return false;
 
     try {
       const docRef = doc(db, 'profiles', authUser.uid);
-      
-      // Merge with existing child data, ensuring all fields are preserved
-      const updatedChild = {
-        ...defaultProfile.child,
-        ...profile.child,
-        ...data,
-      };
-      
       await updateDoc(docRef, {
-        child: updatedChild,
+        child: { ...profile.child, ...data },
         updatedAt: serverTimestamp(),
       });
       
       setProfile(prev => ({
         ...prev,
-        child: updatedChild,
+        child: { ...prev.child, ...data },
       }));
       
-      console.log('Child profile updated successfully for user:', authUser.uid);
       return true;
     } catch (err) {
-      // Log detailed error for debugging
       console.error('Error updating child profile:', err);
-      if (err instanceof Error) {
-        console.error('Error message:', err.message);
-      }
       return false;
     }
   };

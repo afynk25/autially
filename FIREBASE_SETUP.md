@@ -29,78 +29,71 @@ Go to Firestore → Rules and paste:
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-    
-    // Helper: Check if user is signed in
-    function isSignedIn() {
+    // Helper function to check if user is authenticated
+    function isAuthenticated() {
       return request.auth != null;
     }
     
-    // Helper: Check if user owns the document
+    // Helper function to check if user owns the document
     function isOwner(userId) {
       return request.auth.uid == userId;
     }
     
-    // ============================================
-    // PROFILES COLLECTION (Primary user data)
-    // ============================================
-    // Stores: parent info, child info, subscription, credits
-    // Child profile is a FIELD inside the profile document
-    // NO subscription/role restrictions for CRUD
-    match /profiles/{userId} {
-      allow read: if isSignedIn() && isOwner(userId);
-      allow create: if isSignedIn() && isOwner(userId);
-      allow update: if isSignedIn() && isOwner(userId);
-      allow delete: if false; // Users cannot delete their profile
+    // Users collection
+    match /users/{userId} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && isOwner(userId);
+      allow delete: if false; // Users cannot delete their own profile
     }
     
-    // ============================================
-    // CREATOR APPLICATIONS
-    // ============================================
-    match /creator_applications/{appId} {
-      // Users can read their own applications
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      // Users can create applications for themselves
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      // Only admins can update (approve/reject) - handled via admin SDK or cloud functions
+    // Child profiles collection
+    match /child_profiles/{profileId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    // Logs collection
+    match /logs/{logId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+    
+    // Credits collection
+    match /credits/{userId} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      allow create: if isAuthenticated() && isOwner(userId);
+      allow update: if isAuthenticated() && isOwner(userId);
+      allow delete: if false; // Credits cannot be deleted
+    }
+    
+    // Subscriptions collection
+    match /subscriptions/{userId} {
+      allow read: if isAuthenticated() && isOwner(userId);
+      // Only server/admin can create/update subscriptions (via Cloud Functions)
+      allow create: if false;
       allow update: if false;
       allow delete: if false;
     }
     
-    // ============================================
-    // LOGS COLLECTION
-    // ============================================
-    match /logs/{logId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-    }
-    
-    // ============================================
-    // SCHEDULES COLLECTION
-    // ============================================
+    // Schedules collection
     match /schedules/{scheduleId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
     
-    // ============================================
-    // CHAT HISTORY COLLECTION
-    // ============================================
+    // Chat history collection
     match /chat_history/{chatId} {
-      allow read: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow create: if isSignedIn() && request.resource.data.userId == request.auth.uid;
-      allow update: if isSignedIn() && resource.data.userId == request.auth.uid;
-      allow delete: if isSignedIn() && resource.data.userId == request.auth.uid;
-    }
-    
-    // ============================================
-    // DEFAULT: Deny all other paths
-    // ============================================
-    match /{document=**} {
-      allow read, write: if false;
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAuthenticated() && request.resource.data.userId == request.auth.uid;
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
     }
   }
 }
