@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
+import { LandingLanguageProvider } from '@/contexts/LandingLanguageContext';
 import Navbar from '@/components/landing/Navbar';
 import HeroSection from '@/components/landing/HeroSection';
 import ProblemSection from '@/components/landing/ProblemSection';
@@ -36,20 +37,22 @@ const LandingPage: React.FC = () => {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <Navbar />
-      <main>
-        <HeroSection />
-        <ProblemSection />
-        <SolutionSection />
-        <FeaturesSection />
-        <section id="about">
-          <TrustSection />
-        </section>
-        <CTASection />
-      </main>
-      <Footer />
-    </div>
+    <LandingLanguageProvider>
+      <div className="min-h-screen bg-background">
+        <Navbar />
+        <main>
+          <HeroSection />
+          <ProblemSection />
+          <SolutionSection />
+          <FeaturesSection />
+          <section id="about">
+            <TrustSection />
+          </section>
+          <CTASection />
+        </main>
+        <Footer />
+      </div>
+    </LandingLanguageProvider>
   );
 };
 
