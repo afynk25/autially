@@ -8,6 +8,7 @@ import ProblemSection from '@/components/landing/ProblemSection';
 import SolutionSection from '@/components/landing/SolutionSection';
 import FeaturesSection from '@/components/landing/FeaturesSection';
 import TrustSection from '@/components/landing/TrustSection';
+import TestimonialSection from '@/components/landing/TestimonialSection';
 import CTASection from '@/components/landing/CTASection';
 import Footer from '@/components/landing/Footer';
 
@@ -45,10 +46,11 @@ const LandingPage: React.FC = () => {
           <ProblemSection />
           <SolutionSection />
           <FeaturesSection />
-          <section id="about">
-            <TrustSection />
-          </section>
-          <CTASection />
+        <section id="about">
+          <TrustSection />
+        </section>
+        <TestimonialSection />
+        <CTASection />
         </main>
         <Footer />
       </div>
