@@ -1,11 +1,13 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Heart, Menu, X } from 'lucide-react';
+import { Heart, Menu, X, Globe } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const Navbar: React.FC = () => {
   const navigate = useNavigate();
+  const { language, setLanguage, t } = useLandingLanguage();
   const [isScrolled, setIsScrolled] = useState(false);
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
@@ -21,6 +23,10 @@ const Navbar: React.FC = () => {
     setIsMobileMenuOpen(false);
     const element = document.getElementById(id);
     element?.scrollIntoView({ behavior: 'smooth' });
+  };
+
+  const toggleLanguage = () => {
+    setLanguage(language === 'en' ? 'bm' : 'en');
   };
 
   return (
@@ -47,36 +53,59 @@ const Navbar: React.FC = () => {
             onClick={() => scrollToSection('features')}
             className="text-muted-foreground hover:text-foreground transition-colors font-medium"
           >
-            Ciri-Ciri
+            {t('nav.features')}
           </button>
           <button 
             onClick={() => scrollToSection('about')}
             className="text-muted-foreground hover:text-foreground transition-colors font-medium"
           >
-            Tentang Kami
+            {t('nav.about')}
           </button>
+          
+          {/* Language Toggle */}
+          <button
+            onClick={toggleLanguage}
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-muted/50 hover:bg-muted transition-colors text-sm font-medium"
+            aria-label="Toggle language"
+          >
+            <Globe className="w-4 h-4" />
+            <span>{language === 'en' ? 'EN' : 'BM'}</span>
+          </button>
+
           <Button 
             variant="outline" 
             size="sm"
             onClick={() => navigate('/auth')}
           >
-            Log Masuk
+            {t('nav.login')}
           </Button>
           <Button 
             size="sm"
             onClick={() => navigate('/auth')}
           >
-            Cuba Percuma
+            {t('nav.tryFree')}
           </Button>
         </div>
 
         {/* Mobile menu button */}
-        <button 
-          className="md:hidden p-2 rounded-lg hover:bg-muted transition-colors"
-          onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-        >
-          {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        <div className="md:hidden flex items-center gap-2">
+          {/* Language Toggle - Mobile */}
+          <button
+            onClick={toggleLanguage}
+            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-muted/50 hover:bg-muted transition-colors text-sm font-medium"
+            aria-label="Toggle language"
+          >
+            <Globe className="w-4 h-4" />
+            <span>{language === 'en' ? 'EN' : 'BM'}</span>
+          </button>
+          
+          <button 
+            className="p-2 rounded-lg hover:bg-muted transition-colors"
+            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
+          >
+            {isMobileMenuOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
+          </button>
+        </div>
       </div>
 
       {/* Mobile menu */}
@@ -87,25 +116,25 @@ const Navbar: React.FC = () => {
               onClick={() => scrollToSection('features')}
               className="py-3 text-left text-foreground font-medium border-b border-border/30"
             >
-              Ciri-Ciri
+              {t('nav.features')}
             </button>
             <button 
               onClick={() => scrollToSection('about')}
               className="py-3 text-left text-foreground font-medium border-b border-border/30"
             >
-              Tentang Kami
+              {t('nav.about')}
             </button>
             <div className="flex flex-col gap-2 pt-2">
               <Button 
                 variant="outline"
                 onClick={() => { navigate('/auth'); setIsMobileMenuOpen(false); }}
               >
-                Log Masuk
+                {t('nav.login')}
               </Button>
               <Button 
                 onClick={() => { navigate('/auth'); setIsMobileMenuOpen(false); }}
               >
-                Cuba Percuma
+                {t('nav.tryFree')}
               </Button>
             </div>
           </div>

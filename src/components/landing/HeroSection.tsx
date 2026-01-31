@@ -2,9 +2,11 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
 import { Heart, ArrowRight, Sparkles } from 'lucide-react';
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const HeroSection: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLandingLanguage();
 
   return (
     <section className="relative min-h-[90vh] flex items-center justify-center px-5 pt-20 pb-16 overflow-hidden">
@@ -21,20 +23,19 @@ const HeroSection: React.FC = () => {
         <div className="inline-flex items-center gap-2 px-4 py-2 mb-8 rounded-full bg-card/80 backdrop-blur-sm border border-border/50 shadow-soft animate-fade-in">
           <Sparkles className="w-4 h-4 text-primary" />
           <span className="text-sm font-medium text-muted-foreground">
-            Sokongan ibu bapa autism #1 di Malaysia
+            {t('hero.badge')}
           </span>
         </div>
 
         {/* Main Headline */}
         <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold text-foreground mb-6 leading-tight animate-fade-in">
-          Memahami anak anda,{' '}
-          <span className="text-primary">langkah demi langkah</span>
+          {t('hero.headline')}{' '}
+          <span className="text-primary">{t('hero.headlineHighlight')}</span>
         </h1>
 
         {/* Subheadline - Emotional connection */}
         <p className="text-lg md:text-xl text-muted-foreground mb-10 max-w-xl mx-auto leading-relaxed animate-fade-in" style={{ animationDelay: '0.1s' }}>
-          Anda tidak perlu menghadapi ini sendirian. Autially membantu ibu bapa 
-          memahami, membimbing, dan berkembang bersama anak autisme dengan kasih sayang.
+          {t('hero.subheadline')}
         </p>
 
         {/* CTA Buttons */}
@@ -45,7 +46,7 @@ const HeroSection: React.FC = () => {
             onClick={() => navigate('/auth')}
           >
             <Heart className="w-5 h-5" />
-            Cuba Autially
+            {t('hero.cta.primary')}
           </Button>
           <Button 
             variant="outline" 
@@ -56,7 +57,7 @@ const HeroSection: React.FC = () => {
               element?.scrollIntoView({ behavior: 'smooth' });
             }}
           >
-            Ketahui Lebih Lanjut
+            {t('hero.cta.secondary')}
             <ArrowRight className="w-5 h-5" />
           </Button>
         </div>
@@ -65,11 +66,11 @@ const HeroSection: React.FC = () => {
         <div className="mt-12 flex items-center justify-center gap-6 text-sm text-muted-foreground animate-fade-in" style={{ animationDelay: '0.3s' }}>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-primary" />
-            <span>Percuma untuk bermula</span>
+            <span>{t('hero.trust.free')}</span>
           </div>
           <div className="flex items-center gap-2">
             <div className="w-2 h-2 rounded-full bg-primary" />
-            <span>Selamat & peribadi</span>
+            <span>{t('hero.trust.safe')}</span>
           </div>
         </div>
       </div>

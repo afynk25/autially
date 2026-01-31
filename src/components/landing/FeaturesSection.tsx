@@ -1,56 +1,59 @@
 import React from 'react';
 import { Brain, Shield, BookHeart, Gamepad2, Bell, FileText } from 'lucide-react';
-
-const features = [
-  {
-    icon: Brain,
-    title: 'AI Pendamping Mesra',
-    description: 'Mimi menjawab soalan anda dengan bahasa mudah difahami, tanpa istilah klinikal yang menakutkan.',
-    color: 'bg-pastel-mint',
-  },
-  {
-    icon: BookHeart,
-    title: 'Penjelasan Untuk Ibu Bapa',
-    description: 'Setiap panduan ditulis khusus untuk ibu bapa, bukan pakar perubatan.',
-    color: 'bg-pastel-sky',
-  },
-  {
-    icon: Gamepad2,
-    title: 'Aktiviti Menenangkan',
-    description: 'Permainan pernafasan dan sensori yang membantu anak anda bertenang.',
-    color: 'bg-pastel-lavender',
-  },
-  {
-    icon: Bell,
-    title: 'Peringatan Pintar',
-    description: 'Terima notifikasi untuk temu janji, ubat, dan rutin penting.',
-    color: 'bg-pastel-peach',
-  },
-  {
-    icon: FileText,
-    title: 'Laporan Perkembangan',
-    description: 'Ringkasan AI mingguan yang membantu anda berkongsi dengan ahli terapi.',
-    color: 'bg-pastel-cream',
-  },
-  {
-    icon: Shield,
-    title: 'Selamat & Peribadi',
-    description: 'Data anda adalah milik anda. Tiada iklan, tiada perkongsian dengan pihak ketiga.',
-    color: 'bg-pastel-yellow',
-  },
-];
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const FeaturesSection: React.FC = () => {
+  const { t } = useLandingLanguage();
+
+  const features = [
+    {
+      icon: Brain,
+      titleKey: 'features.ai.title',
+      descKey: 'features.ai.desc',
+      color: 'bg-pastel-mint',
+    },
+    {
+      icon: BookHeart,
+      titleKey: 'features.parent.title',
+      descKey: 'features.parent.desc',
+      color: 'bg-pastel-sky',
+    },
+    {
+      icon: Gamepad2,
+      titleKey: 'features.games.title',
+      descKey: 'features.games.desc',
+      color: 'bg-pastel-lavender',
+    },
+    {
+      icon: Bell,
+      titleKey: 'features.reminders.title',
+      descKey: 'features.reminders.desc',
+      color: 'bg-pastel-peach',
+    },
+    {
+      icon: FileText,
+      titleKey: 'features.reports.title',
+      descKey: 'features.reports.desc',
+      color: 'bg-pastel-cream',
+    },
+    {
+      icon: Shield,
+      titleKey: 'features.privacy.title',
+      descKey: 'features.privacy.desc',
+      color: 'bg-pastel-yellow',
+    },
+  ];
+
   return (
     <section className="py-20 px-5 bg-card">
       <div className="max-w-5xl mx-auto">
         {/* Section header */}
         <div className="text-center mb-14">
           <p className="text-sm font-medium text-primary mb-3 uppercase tracking-wide">
-            Ciri-Ciri Utama
+            {t('features.label')}
           </p>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-5">
-            Semua yang anda perlukan, dalam satu tempat
+            {t('features.headline')}
           </h2>
         </div>
 
@@ -65,10 +68,10 @@ const FeaturesSection: React.FC = () => {
                 <feature.icon className="w-7 h-7 text-foreground" />
               </div>
               <h3 className="text-lg font-bold text-foreground mb-2">
-                {feature.title}
+                {t(feature.titleKey)}
               </h3>
               <p className="text-muted-foreground leading-relaxed">
-                {feature.description}
+                {t(feature.descKey)}
               </p>
             </div>
           ))}

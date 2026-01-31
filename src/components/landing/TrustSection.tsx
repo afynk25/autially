@@ -1,44 +1,46 @@
 import React from 'react';
 import { Heart, Users, BookOpen, Shield } from 'lucide-react';
-
-const trustPoints = [
-  {
-    icon: Heart,
-    title: 'Dibina Dengan Kasih Sayang',
-    description: 'Dicipta oleh pasukan yang memahami cabaran ibu bapa anak autisme.',
-  },
-  {
-    icon: Users,
-    title: 'Pandangan Ibu Bapa Sebenar',
-    description: 'Setiap ciri diuji dan disemak oleh ibu bapa dalam komuniti kami.',
-  },
-  {
-    icon: BookOpen,
-    title: 'Berasaskan Kajian',
-    description: 'Kandungan kami disokong oleh penyelidikan autism terkini.',
-  },
-  {
-    icon: Shield,
-    title: 'Bukan Nasihat Perubatan',
-    description: 'Autially adalah alat sokongan pendidikan, bukan pengganti pakar.',
-  },
-];
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const TrustSection: React.FC = () => {
+  const { t } = useLandingLanguage();
+
+  const trustPoints = [
+    {
+      icon: Heart,
+      titleKey: 'trust.love.title',
+      descKey: 'trust.love.desc',
+    },
+    {
+      icon: Users,
+      titleKey: 'trust.parents.title',
+      descKey: 'trust.parents.desc',
+    },
+    {
+      icon: BookOpen,
+      titleKey: 'trust.research.title',
+      descKey: 'trust.research.desc',
+    },
+    {
+      icon: Shield,
+      titleKey: 'trust.medical.title',
+      descKey: 'trust.medical.desc',
+    },
+  ];
+
   return (
     <section className="py-20 px-5 bg-gradient-to-b from-background to-pastel-mint/20">
       <div className="max-w-4xl mx-auto text-center">
         {/* Main trust message */}
         <div className="mb-14">
           <p className="text-sm font-medium text-primary mb-3 uppercase tracking-wide">
-            Kenapa Percaya Autially?
+            {t('trust.label')}
           </p>
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-5">
-            Dibina dengan hati, untuk keluarga seperti anda
+            {t('trust.headline')}
           </h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-            Kami tidak membuat janji-janji kosong. Autially adalah alat sokongan 
-            yang direka untuk membantu anda dalam perjalanan unik anda.
+            {t('trust.subheadline')}
           </p>
         </div>
 
@@ -54,10 +56,10 @@ const TrustSection: React.FC = () => {
               </div>
               <div>
                 <h3 className="font-semibold text-foreground mb-1">
-                  {point.title}
+                  {t(point.titleKey)}
                 </h3>
                 <p className="text-sm text-muted-foreground">
-                  {point.description}
+                  {t(point.descKey)}
                 </p>
               </div>
             </div>
@@ -67,9 +69,7 @@ const TrustSection: React.FC = () => {
         {/* Disclaimer */}
         <div className="mt-12 p-4 rounded-xl bg-muted/50 text-sm text-muted-foreground">
           <p>
-            <strong>Nota Penting:</strong> Autially adalah platform sokongan pendidikan dan 
-            bukan pengganti diagnosis atau rawatan profesional. Sentiasa rujuk pakar untuk 
-            nasihat perubatan.
+            <strong>{t('trust.disclaimer').split(':')[0]}:</strong>{t('trust.disclaimer').split(':').slice(1).join(':')}
           </p>
         </div>
       </div>

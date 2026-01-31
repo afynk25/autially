@@ -1,9 +1,11 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import { Heart } from 'lucide-react';
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const Footer: React.FC = () => {
   const currentYear = new Date().getFullYear();
+  const { t } = useLandingLanguage();
 
   return (
     <footer className="py-12 px-5 bg-muted/30 border-t border-border/50">
@@ -18,7 +20,7 @@ const Footer: React.FC = () => {
               <span className="text-xl font-bold text-foreground">Autially</span>
             </div>
             <p className="text-sm text-muted-foreground">
-              Menyokong keluarga autism dengan kasih sayang
+              {t('footer.tagline')}
             </p>
           </div>
 
@@ -28,19 +30,19 @@ const Footer: React.FC = () => {
               to="/privacy" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              Polisi Privasi
+              {t('footer.privacy')}
             </Link>
             <Link 
               to="/terms" 
               className="text-muted-foreground hover:text-foreground transition-colors"
             >
-              Terma Perkhidmatan
+              {t('footer.terms')}
             </Link>
             <Link 
               to="/auth" 
               className="text-primary font-medium hover:underline"
             >
-              Log Masuk
+              {t('footer.login')}
             </Link>
           </div>
         </div>
@@ -48,10 +50,10 @@ const Footer: React.FC = () => {
         {/* Copyright */}
         <div className="mt-8 pt-6 border-t border-border/50 text-center">
           <p className="text-sm text-muted-foreground">
-            © {currentYear} Autially. Hak cipta terpelihara.
+            © {currentYear} Autially. {t('footer.copyright')}
           </p>
           <p className="text-xs text-muted-foreground/70 mt-2">
-            Dibuat dengan 💚 untuk keluarga Malaysia & Asia Tenggara
+            {t('footer.madeWith')}
           </p>
         </div>
       </div>

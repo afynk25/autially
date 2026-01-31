@@ -1,10 +1,12 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Button } from '@/components/ui/button';
-import { Heart, ArrowRight } from 'lucide-react';
+import { Heart } from 'lucide-react';
+import { useLandingLanguage } from '@/contexts/LandingLanguageContext';
 
 const CTASection: React.FC = () => {
   const navigate = useNavigate();
+  const { t } = useLandingLanguage();
 
   return (
     <section className="py-20 px-5 bg-card">
@@ -12,12 +14,11 @@ const CTASection: React.FC = () => {
         {/* Emotional headline */}
         <div className="mb-10">
           <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-5">
-            Anda sudah buat yang terbaik. <br className="hidden sm:block" />
-            <span className="text-primary">Biar kami membantu.</span>
+            {t('cta.headline1')} <br className="hidden sm:block" />
+            <span className="text-primary">{t('cta.headline2')}</span>
           </h2>
           <p className="text-muted-foreground text-lg max-w-xl mx-auto">
-            Langkah pertama tidak perlu besar. Cuba Autially hari ini dan 
-            lihat bagaimana kami boleh menyokong perjalanan anda.
+            {t('cta.subheadline')}
           </p>
         </div>
 
@@ -29,13 +30,13 @@ const CTASection: React.FC = () => {
             onClick={() => navigate('/auth')}
           >
             <Heart className="w-5 h-5" />
-            Mula Percuma Sekarang
+            {t('cta.button')}
           </Button>
         </div>
 
         {/* Reassurance */}
         <p className="mt-6 text-sm text-muted-foreground">
-          Tiada kad kredit diperlukan • Batalkan bila-bila masa
+          {t('cta.reassurance')}
         </p>
       </div>
     </section>
