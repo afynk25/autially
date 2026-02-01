@@ -20,6 +20,7 @@ import GuidedTourOverlay from "@/components/GuidedTourOverlay";
 import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleGuard from "@/components/RoleGuard";
 import RequireChildGuard from "@/components/RequireChildGuard";
+import ErrorBoundary from "@/components/ErrorBoundary";
 import LandingPage from "./pages/LandingPage";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
@@ -359,30 +360,32 @@ const AppRoutes = () => {
 
 const App = () => (
   <QueryClientProvider client={queryClient}>
-    <CalmModeProvider>
-      <SoundProvider>
-        <AuthProvider>
-          <GeolocationProvider>
-            <LanguageProvider>
-              <ActiveChildProvider>
-                <AppProvider>
-                  <TooltipProvider>
-                    <Toaster />
-                    <Sonner />
-                    <SplashScreen />
-                    <BrowserRouter>
-                      <GuidedTourProvider>
-                        <AppRoutes />
-                      </GuidedTourProvider>
-                    </BrowserRouter>
-                  </TooltipProvider>
-                </AppProvider>
-              </ActiveChildProvider>
-            </LanguageProvider>
-          </GeolocationProvider>
-        </AuthProvider>
-      </SoundProvider>
-    </CalmModeProvider>
+    <ErrorBoundary>
+      <CalmModeProvider>
+        <SoundProvider>
+          <AuthProvider>
+            <GeolocationProvider>
+              <LanguageProvider>
+                <ActiveChildProvider>
+                  <AppProvider>
+                    <TooltipProvider>
+                      <Toaster />
+                      <Sonner />
+                      <SplashScreen />
+                      <BrowserRouter>
+                        <GuidedTourProvider>
+                          <AppRoutes />
+                        </GuidedTourProvider>
+                      </BrowserRouter>
+                    </TooltipProvider>
+                  </AppProvider>
+                </ActiveChildProvider>
+              </LanguageProvider>
+            </GeolocationProvider>
+          </AuthProvider>
+        </SoundProvider>
+      </CalmModeProvider>
+    </ErrorBoundary>
   </QueryClientProvider>
 );
 

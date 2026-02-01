@@ -7,8 +7,9 @@ interface ActiveChildContextType {
   activeChildId: string | null;
   hasActiveChild: boolean;
   
-  // Loading state
+  // Loading and error states
   isLoading: boolean;
+  error: string | null;
   
   // Actions
   refreshChild: () => Promise<void>;
@@ -17,35 +18,50 @@ interface ActiveChildContextType {
   requiresChild: boolean;
 }
 
-const ActiveChildContext = createContext<ActiveChildContextType | undefined>(undefined);
+// Default context value for safety
+const defaultContextValue: ActiveChildContextType = {
+  activeChild: null,
+  activeChildId: null,
+  hasActiveChild: false,
+  isLoading: true,
+  error: null,
+  refreshChild: async () => {},
+  requiresChild: false,
+};
+
+const ActiveChildContext = createContext<ActiveChildContextType>(defaultContextValue);
 
 export const ActiveChildProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
-  const { profile, loading: profileLoading, reloadProfile } = useFirestoreProfile();
+  const { profile, loading: profileLoading, reloadProfile, error: profileError } = useFirestoreProfile();
   const [activeChildId, setActiveChildId] = useState<string | null>(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState<string | null>(null);
 
-  // Derive active child from Firestore profile
-  // Currently single-child model - uses profile.child directly
-  const activeChild = profile.child.name ? profile.child : null;
+  // Derive active child from Firestore profile with null-safety
+  const activeChild = profile?.child?.name ? profile.child : null;
   const hasActiveChild = Boolean(activeChild?.name?.trim());
 
   // Generate a stable ID for the active child (using parent UID + child name as composite key)
   useEffect(() => {
-    if (hasActiveChild && profile.parent.uid) {
+    if (hasActiveChild && profile?.parent?.uid) {
       // Create a stable ID for the child
       const childId = `${profile.parent.uid}_child`;
       setActiveChildId(childId);
     } else {
       setActiveChildId(null);
     }
-  }, [hasActiveChild, profile.parent.uid, profile.child.name]);
+  }, [hasActiveChild, profile?.parent?.uid, profile?.child?.name]);
 
   // CRITICAL: Refresh child by reloading the entire profile from Firestore
   // This ensures all components using hasActiveChild get updated state
   const refreshChild = useCallback(async () => {
     setIsRefreshing(true);
+    setRefreshError(null);
     try {
       await reloadProfile();
+    } catch (err) {
+      console.error('Failed to refresh child profile:', err);
+      setRefreshError(err instanceof Error ? err.message : 'Failed to refresh profile');
     } finally {
       setIsRefreshing(false);
     }
@@ -53,12 +69,16 @@ export const ActiveChildProvider: React.FC<{ children: ReactNode }> = ({ childre
 
   // Combined loading state (initial load or manual refresh)
   const isLoading = profileLoading || isRefreshing;
+  
+  // Combined error state
+  const error = profileError || refreshError;
 
   const value: ActiveChildContextType = {
     activeChild,
     activeChildId,
     hasActiveChild,
     isLoading,
+    error,
     refreshChild,
     requiresChild: !isLoading && !hasActiveChild,
   };
@@ -70,20 +90,17 @@ export const ActiveChildProvider: React.FC<{ children: ReactNode }> = ({ childre
   );
 };
 
+// Safe hook that never throws - always returns context (with defaults if not in provider)
 export const useActiveChild = (): ActiveChildContextType => {
-  const context = useContext(ActiveChildContext);
-  if (!context) {
-    throw new Error('useActiveChild must be used within an ActiveChildProvider');
-  }
-  return context;
+  return useContext(ActiveChildContext);
 };
 
-// Helper hook that throws if no active child (for use in features that require it)
-export const useRequiredActiveChild = (): { child: ChildProfile; childId: string } => {
+// Helper hook for features that require child - returns null safely instead of throwing
+export const useRequiredActiveChild = (): { child: ChildProfile; childId: string } | null => {
   const { activeChild, activeChildId, hasActiveChild } = useActiveChild();
   
   if (!hasActiveChild || !activeChild || !activeChildId) {
-    throw new Error('This feature requires an active child profile');
+    return null;
   }
   
   return { child: activeChild, childId: activeChildId };
