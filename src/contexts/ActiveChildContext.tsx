@@ -11,7 +11,7 @@ interface ActiveChildContextType {
   isLoading: boolean;
   
   // Actions
-  refreshChild: () => void;
+  refreshChild: () => Promise<void>;
   
   // Guard component helper
   requiresChild: boolean;
@@ -22,6 +22,7 @@ const ActiveChildContext = createContext<ActiveChildContextType | undefined>(und
 export const ActiveChildProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const { profile, loading: profileLoading, reloadProfile } = useFirestoreProfile();
   const [activeChildId, setActiveChildId] = useState<string | null>(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
 
   // Derive active child from Firestore profile
   // Currently single-child model - uses profile.child directly
@@ -39,17 +40,27 @@ export const ActiveChildProvider: React.FC<{ children: ReactNode }> = ({ childre
     }
   }, [hasActiveChild, profile.parent.uid, profile.child.name]);
 
-  const refreshChild = useCallback(() => {
-    reloadProfile();
+  // CRITICAL: Refresh child by reloading the entire profile from Firestore
+  // This ensures all components using hasActiveChild get updated state
+  const refreshChild = useCallback(async () => {
+    setIsRefreshing(true);
+    try {
+      await reloadProfile();
+    } finally {
+      setIsRefreshing(false);
+    }
   }, [reloadProfile]);
+
+  // Combined loading state (initial load or manual refresh)
+  const isLoading = profileLoading || isRefreshing;
 
   const value: ActiveChildContextType = {
     activeChild,
     activeChildId,
     hasActiveChild,
-    isLoading: profileLoading,
+    isLoading,
     refreshChild,
-    requiresChild: !profileLoading && !hasActiveChild,
+    requiresChild: !isLoading && !hasActiveChild,
   };
 
   return (

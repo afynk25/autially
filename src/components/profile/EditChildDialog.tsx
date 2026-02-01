@@ -12,6 +12,7 @@ import ProfileImageUpload from './ProfileImageUpload';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
+import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { ChildProfile } from '@/hooks/useFirestoreProfile';
 
 const childSchema = z.object({
@@ -42,6 +43,7 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
   const { language } = useLanguage();
   const { toast } = useToast();
   const { user: authUser } = useAuth();
+  const { refreshChild } = useActiveChild();
   const [photoURL, setPhotoURL] = useState(childProfile.photoURL || '');
 
   const form = useForm<ChildFormData>({
@@ -92,6 +94,10 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
     });
 
     if (success) {
+      // CRITICAL: Immediately refresh the global child state after save
+      // This ensures hasActiveChild updates across all features (Mimi, Modules, etc.)
+      refreshChild();
+      
       toast({
         title: language === 'bm' ? 'Berjaya!' : 'Success!',
         description: language === 'bm' ? 'Profil anak dikemaskini' : 'Child profile updated',
