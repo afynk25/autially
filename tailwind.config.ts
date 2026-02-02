@@ -159,6 +159,20 @@ export default {
           "0%, 100%": { opacity: "1" },
           "50%": { opacity: "0.85" },
         },
+        // Celebration animations
+        "confetti-fall": {
+          "0%": { transform: "translateY(-10px) rotate(0deg)", opacity: "1" },
+          "100%": { transform: "translateY(400px) rotate(720deg)", opacity: "0" },
+        },
+        "float-up": {
+          "0%": { transform: "translateY(0) scale(0.5)", opacity: "0" },
+          "20%": { transform: "translateY(-20px) scale(1)", opacity: "1" },
+          "100%": { transform: "translateY(-100px) scale(1.2)", opacity: "0" },
+        },
+        "celebrate-bounce": {
+          "0%, 100%": { transform: "translateY(0)" },
+          "50%": { transform: "translateY(-10px)" },
+        },
       },
       animation: {
         "accordion-down": "accordion-down 0.25s ease-out",
@@ -170,6 +184,10 @@ export default {
         "float": "float 5s ease-in-out infinite",
         "wiggle": "wiggle 2s ease-in-out infinite",
         "pulse-gentle": "pulse-gentle 3s ease-in-out infinite",
+        // Celebration animations
+        "confetti-fall": "confetti-fall 2s ease-in forwards",
+        "float-up": "float-up 1.5s ease-out forwards",
+        "celebrate-bounce": "celebrate-bounce 0.6s ease-in-out infinite",
       },
     },
   },

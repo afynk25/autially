@@ -9,6 +9,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { Loader2 } from 'lucide-react';
 import ProfileImageUpload from './ProfileImageUpload';
+import ProfileCompleteCelebration from '@/components/ProfileCompleteCelebration';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useToast } from '@/hooks/use-toast';
 import { useAuth } from '@/contexts/AuthContext';
@@ -34,6 +35,9 @@ interface EditChildDialogProps {
   onSave: (data: Partial<ChildProfile>) => Promise<boolean>;
 }
 
+// Key for tracking if celebration was shown
+const CELEBRATION_SHOWN_KEY = 'autially-profile-celebration-shown';
+
 const EditChildDialog: React.FC<EditChildDialogProps> = ({ 
   open, 
   onOpenChange,
@@ -43,8 +47,13 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
   const { language } = useLanguage();
   const { toast } = useToast();
   const { user: authUser } = useAuth();
-  const { refreshChild } = useActiveChild();
+  const { refreshChild, hasActiveChild } = useActiveChild();
   const [photoURL, setPhotoURL] = useState(childProfile.photoURL || '');
+  const [showCelebration, setShowCelebration] = useState(false);
+  const [savedChildName, setSavedChildName] = useState('');
+
+  // Check if this is a first-time profile (no name yet)
+  const isFirstTimeProfile = !childProfile.name?.trim();
 
   const form = useForm<ChildFormData>({
     resolver: zodResolver(childSchema),
@@ -81,6 +90,20 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
     await onSave({ photoURL: url });
   };
 
+  // Check if celebration was already shown for this user
+  const wasCelebrationShown = (): boolean => {
+    if (!authUser?.uid) return true;
+    const shown = localStorage.getItem(`${CELEBRATION_SHOWN_KEY}-${authUser.uid}`);
+    return shown === 'true';
+  };
+
+  // Mark celebration as shown
+  const markCelebrationShown = () => {
+    if (authUser?.uid) {
+      localStorage.setItem(`${CELEBRATION_SHOWN_KEY}-${authUser.uid}`, 'true');
+    }
+  };
+
   const onSubmit = async (data: ChildFormData) => {
     const success = await onSave({
       name: data.name,
@@ -98,11 +121,24 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
       // This ensures hasActiveChild updates across all features (Mimi, Modules, etc.)
       refreshChild();
       
-      toast({
-        title: language === 'bm' ? 'Berjaya!' : 'Success!',
-        description: language === 'bm' ? 'Profil anak dikemaskini' : 'Child profile updated',
-      });
-      onOpenChange(false);
+      // Check if this is first-time completion (was empty before, now has name)
+      const isFirstCompletion = isFirstTimeProfile && data.name.trim() && !wasCelebrationShown();
+      
+      if (isFirstCompletion) {
+        // Show celebration for first-time profile completion
+        setSavedChildName(data.name);
+        markCelebrationShown();
+        onOpenChange(false);
+        // Slight delay to let dialog close before celebration opens
+        setTimeout(() => setShowCelebration(true), 300);
+      } else {
+        // Regular update - just show toast
+        toast({
+          title: language === 'bm' ? 'Berjaya!' : 'Success!',
+          description: language === 'bm' ? 'Profil anak dikemaskini' : 'Child profile updated',
+        });
+        onOpenChange(false);
+      }
     } else {
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
@@ -113,6 +149,7 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
   };
 
   return (
+    <>
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md max-h-[90vh] overflow-y-auto">
         <DialogHeader>
@@ -272,6 +309,14 @@ const EditChildDialog: React.FC<EditChildDialogProps> = ({
         </Form>
       </DialogContent>
     </Dialog>
+
+    {/* First-time profile completion celebration */}
+    <ProfileCompleteCelebration
+      open={showCelebration}
+      onOpenChange={setShowCelebration}
+      childName={savedChildName}
+    />
+    </>
   );
 };
 
