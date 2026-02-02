@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
-import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2, Phone, Building2, ShieldAlert, Image, Video } from 'lucide-react';
+import { Send, Zap, Utensils, Moon, Sparkles, AlertCircle, Gamepad2, Phone, Building2, ShieldAlert, Image, Video, Loader2, UserPlus } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -11,6 +11,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useApp } from '@/contexts/AppContext';
 import { useGeolocation } from '@/contexts/GeolocationContext';
 import { useMimiChat } from '@/hooks/useMimiChat';
+import { useMimiAccess } from '@/hooks/useMimiAccess';
 import { isUnlimitedPlan, shouldShowCredits, getUnlimitedLabel, getPlanCapabilities } from '@/lib/subscription';
 import { getEmergencyInfo } from '@/lib/emergency';
 import { cn } from '@/lib/utils';
@@ -40,6 +41,14 @@ const Mimi: React.FC = () => {
   const { chatHistory } = useApp();
   const { country } = useGeolocation();
   const { sendMessage, isLoading, profile, hasCredits } = useMimiChat();
+  
+  // Database-first access check - bypasses local state/cache
+  const { 
+    isLoading: accessLoading, 
+    hasChildProfile, 
+    canAccessMimi,
+    error: accessError 
+  } = useMimiAccess();
   
   // Get emergency info based on user's country
   const emergencyInfo = useMemo(() => getEmergencyInfo(country), [country]);
@@ -218,6 +227,43 @@ const Mimi: React.FC = () => {
     { labelKey: 'mimi.sleep', icon: '😴', action: () => handleSend(t('mimi.sleep')) },
     { labelKey: 'mimi.sensory', icon: '⚠️', action: () => handleSend(t('mimi.sensory')) },
   ];
+
+  // Loading state while checking database access
+  if (accessLoading) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-pastel-mint/20 via-background to-background pb-20">
+        <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
+        <p className="text-muted-foreground text-sm">
+          {language === 'bm' ? 'Menyemak akses...' : 'Checking access...'}
+        </p>
+      </div>
+    );
+  }
+
+  // Access blocked - no child profile found in database
+  if (!canAccessMimi) {
+    return (
+      <div className="min-h-screen flex flex-col items-center justify-center bg-gradient-to-b from-pastel-mint/20 via-background to-background pb-20 px-4">
+        <div className="text-center max-w-sm">
+          <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
+            <UserPlus className="w-10 h-10 text-primary" />
+          </div>
+          <h2 className="text-xl font-bold text-foreground mb-2">
+            {language === 'bm' ? 'Profil Anak Diperlukan' : 'Child Profile Required'}
+          </h2>
+          <p className="text-muted-foreground mb-6 text-sm leading-relaxed">
+            {language === 'bm' 
+              ? 'Sila lengkapkan profil anak anda untuk mengakses Mimi AI. Ini membantu Mimi memberikan sokongan yang lebih bermakna.'
+              : 'Please complete your child\'s profile to access Mimi AI. This helps Mimi provide more meaningful support.'}
+          </p>
+          <Button onClick={() => navigate('/profile')} className="rounded-xl gap-2">
+            <UserPlus className="w-4 h-4" />
+            {language === 'bm' ? 'Lengkapkan Profil' : 'Complete Profile'}
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen flex flex-col pb-20 animate-fade-in bg-gradient-to-b from-pastel-mint/20 via-background to-background">
