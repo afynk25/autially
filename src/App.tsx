@@ -11,6 +11,7 @@ import { CalmModeProvider } from "@/contexts/CalmModeContext";
 import { SoundProvider } from "@/contexts/SoundContext";
 import { GuidedTourProvider } from "@/contexts/GuidedTourContext";
 import { GeolocationProvider } from "@/contexts/GeolocationContext";
+import { PWAInstallProvider } from "@/contexts/PWAInstallContext";
 import BottomNav from "@/components/BottomNav";
 import { PWAInstallPrompt } from "@/components/PWAInstallPrompt";
 import { PWAUpdatePrompt } from "@/components/PWAUpdatePrompt";
@@ -361,30 +362,32 @@ const AppRoutes = () => {
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <ErrorBoundary>
-      <CalmModeProvider>
-        <SoundProvider>
-          <AuthProvider>
-            <GeolocationProvider>
-              <LanguageProvider>
-                <ActiveChildProvider>
-                  <AppProvider>
-                    <TooltipProvider>
-                      <Toaster />
-                      <Sonner />
-                      <SplashScreen />
-                      <BrowserRouter>
-                        <GuidedTourProvider>
-                          <AppRoutes />
-                        </GuidedTourProvider>
-                      </BrowserRouter>
-                    </TooltipProvider>
-                  </AppProvider>
-                </ActiveChildProvider>
-              </LanguageProvider>
-            </GeolocationProvider>
-          </AuthProvider>
-        </SoundProvider>
-      </CalmModeProvider>
+      <PWAInstallProvider>
+        <CalmModeProvider>
+          <SoundProvider>
+            <AuthProvider>
+              <GeolocationProvider>
+                <LanguageProvider>
+                  <ActiveChildProvider>
+                    <AppProvider>
+                      <TooltipProvider>
+                        <Toaster />
+                        <Sonner />
+                        <SplashScreen />
+                        <BrowserRouter>
+                          <GuidedTourProvider>
+                            <AppRoutes />
+                          </GuidedTourProvider>
+                        </BrowserRouter>
+                      </TooltipProvider>
+                    </AppProvider>
+                  </ActiveChildProvider>
+                </LanguageProvider>
+              </GeolocationProvider>
+            </AuthProvider>
+          </SoundProvider>
+        </CalmModeProvider>
+      </PWAInstallProvider>
     </ErrorBoundary>
   </QueryClientProvider>
 );

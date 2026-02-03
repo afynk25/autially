@@ -15,47 +15,54 @@ export default defineConfig(({ mode }) => ({
     mode === "development" && componentTagger(),
     VitePWA({
       registerType: "prompt",
-      includeAssets: ["icon-192x192.png", "icon-512x512.png", "icon-maskable.png"],
+      includeAssets: ["icon-192x192.png", "icon-512x512.png", "icon-maskable.png", "favicon.ico"],
       manifest: {
-        name: "AutiAlly",
-        short_name: "AutiAlly",
-        description: "Rakan Sokongan Autisme Anda",
+        name: "Autially",
+        short_name: "Autially",
+        description: "Sokongan Ibu Bapa Anak Autisme",
         start_url: "/",
+        scope: "/",
         display: "standalone",
-        background_color: "#F3FAF8",
-        theme_color: "#8ECFC1",
+        background_color: "#ffffff",
+        theme_color: "#16a34a",
         orientation: "portrait",
+        id: "/",
         icons: [
           {
             src: "/icon-192x192.png",
             sizes: "192x192",
             type: "image/png",
+            purpose: "any"
           },
           {
             src: "/icon-512x512.png",
             sizes: "512x512",
             type: "image/png",
+            purpose: "any"
           },
           {
             src: "/icon-maskable.png",
             sizes: "512x512",
             type: "image/png",
-            purpose: "maskable",
-          },
-        ],
+            purpose: "maskable"
+          }
+        ]
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,svg,woff2}"],
-        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024, // 3 MB to accommodate larger chunks
+        maximumFileSizeToCacheInBytes: 3 * 1024 * 1024,
+        cleanupOutdatedCaches: true,
+        skipWaiting: true,
+        clientsClaim: true,
         runtimeCaching: [
           {
             urlPattern: /^https:\/\/fonts\.googleapis\.com\/.*/i,
             handler: "CacheFirst",
             options: {
-              cacheName: "google-fonts-cache",
+              cacheName: "autially-v2-google-fonts",
               expiration: {
                 maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+                maxAgeSeconds: 60 * 60 * 24 * 365,
               },
               cacheableResponse: {
                 statuses: [0, 200],
@@ -66,10 +73,10 @@ export default defineConfig(({ mode }) => ({
             urlPattern: /^https:\/\/fonts\.gstatic\.com\/.*/i,
             handler: "CacheFirst",
             options: {
-              cacheName: "gstatic-fonts-cache",
+              cacheName: "autially-v2-gstatic-fonts",
               expiration: {
                 maxEntries: 10,
-                maxAgeSeconds: 60 * 60 * 24 * 365, // 1 year
+                maxAgeSeconds: 60 * 60 * 24 * 365,
               },
               cacheableResponse: {
                 statuses: [0, 200],
@@ -77,12 +84,10 @@ export default defineConfig(({ mode }) => ({
             },
           },
           {
-            // Network-first for API calls - don't cache AI responses
             urlPattern: /\/functions\/v1\/.*/i,
             handler: "NetworkOnly",
           },
           {
-            // Network-first for Supabase/dynamic content
             urlPattern: /supabase\.co/i,
             handler: "NetworkOnly",
           },
