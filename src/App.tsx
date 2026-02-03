@@ -45,6 +45,7 @@ import AnimalSoundMatch from "./pages/games/AnimalSoundMatch";
 import Auth from "./pages/Auth";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
+import Install from "./pages/Install";
 import Reminders from "./pages/Reminders";
 import NotFound from "./pages/NotFound";
 import VideoRoom from "./pages/VideoRoom";
@@ -96,9 +97,10 @@ const AppRoutes = () => {
         } 
       />
       
-      {/* Public legal pages */}
+      {/* Public legal and utility pages */}
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
+      <Route path="/install" element={<Install />} />
       
       {/* PROTECTED APP ROUTES - Wrapped in container with bottom nav */}
       <Route path="/app" element={
