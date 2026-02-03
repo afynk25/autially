@@ -1,26 +1,20 @@
 import { useState, useEffect } from "react";
-import { X, Smartphone } from "lucide-react";
+import { X, Smartphone, Download } from "lucide-react";
 import { Button } from "@/components/ui/button";
-
-interface BeforeInstallPromptEvent extends Event {
-  prompt: () => Promise<void>;
-  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
-}
+import { usePWAInstall } from "@/contexts/PWAInstallContext";
 
 export const PWAInstallPrompt = () => {
-  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const { canInstall, isInstalled, isIOS, triggerInstall } = usePWAInstall();
   const [showPrompt, setShowPrompt] = useState(false);
-  const [isIOS, setIsIOS] = useState(false);
   const [isEnglish, setIsEnglish] = useState(false);
 
   useEffect(() => {
     // Detect language preference
     const lang = navigator.language || (navigator as any).userLanguage;
-    setIsEnglish(lang.startsWith('en'));
+    setIsEnglish(lang.startsWith("en"));
 
-    // Check if already installed
-    const isStandalone = window.matchMedia("(display-mode: standalone)").matches;
-    if (isStandalone) return;
+    // Don't show if already installed
+    if (isInstalled) return;
 
     // Check if dismissed recently (don't show for 7 days after dismissal)
     const dismissedAt = localStorage.getItem("pwa-prompt-dismissed");
@@ -30,41 +24,19 @@ export const PWAInstallPrompt = () => {
       if (daysSinceDismissed < 7) return;
     }
 
-    // Detect iOS
-    const isIOSDevice = /iPad|iPhone|iPod/.test(navigator.userAgent) && !(window as any).MSStream;
-    setIsIOS(isIOSDevice);
-
-    // For iOS, show prompt after a delay (no beforeinstallprompt event)
-    if (isIOSDevice) {
+    // Show prompt after a delay if can install or is iOS
+    if (canInstall || isIOS) {
       const timer = setTimeout(() => {
-        // Only show if not in standalone mode
-        if (!(navigator as any).standalone) {
-          setShowPrompt(true);
-        }
+        setShowPrompt(true);
       }, 5000);
       return () => clearTimeout(timer);
     }
-
-    // For Android/Chrome - listen for beforeinstallprompt
-    const handler = (e: Event) => {
-      e.preventDefault();
-      setDeferredPrompt(e as BeforeInstallPromptEvent);
-      // Show prompt after a short delay
-      setTimeout(() => setShowPrompt(true), 5000);
-    };
-
-    window.addEventListener("beforeinstallprompt", handler);
-    return () => window.removeEventListener("beforeinstallprompt", handler);
-  }, []);
+  }, [canInstall, isInstalled, isIOS]);
 
   const handleInstall = async () => {
-    if (deferredPrompt) {
-      await deferredPrompt.prompt();
-      const { outcome } = await deferredPrompt.userChoice;
-      if (outcome === "accepted") {
-        setShowPrompt(false);
-      }
-      setDeferredPrompt(null);
+    const success = await triggerInstall();
+    if (success) {
+      setShowPrompt(false);
     }
   };
 
@@ -73,20 +45,20 @@ export const PWAInstallPrompt = () => {
     localStorage.setItem("pwa-prompt-dismissed", new Date().toISOString());
   };
 
-  if (!showPrompt) return null;
+  if (!showPrompt || isInstalled) return null;
 
-  const title = isEnglish 
-    ? "Add AutiAlly to your home screen 🤍" 
-    : "Tambah AutiAlly ke skrin utama 🤍";
-  
+  const title = isEnglish
+    ? "Add Autially to your home screen 🤍"
+    : "Tambah Autially ke skrin utama 🤍";
+
   const subtitle = isEnglish
     ? "Calm daily support, just one tap away."
     : "Akses sokongan harian dengan lebih tenang, bila-bila masa.";
-  
+
   const iosInstruction = isEnglish
     ? "Tap the share icon ⬆ and select 'Add to Home Screen'"
     : "Ketik ikon kongsi ⬆ dan pilih 'Add to Home Screen'";
-  
+
   const installButton = isEnglish ? "Install Now" : "Pasang Sekarang";
 
   return (
@@ -97,18 +69,17 @@ export const PWAInstallPrompt = () => {
             <Smartphone className="w-6 h-6 text-primary" />
           </div>
           <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground mb-1">
-              {title}
-            </p>
+            <p className="text-sm font-semibold text-foreground mb-1">{title}</p>
             <p className="text-xs text-muted-foreground mb-3 leading-relaxed">
               {isIOS ? iosInstruction : subtitle}
             </p>
-            {!isIOS && deferredPrompt && (
+            {!isIOS && canInstall && (
               <Button
                 size="sm"
                 onClick={handleInstall}
                 className="w-full rounded-full bg-primary hover:bg-primary/90 text-primary-foreground font-medium"
               >
+                <Download className="w-4 h-4 mr-2" />
                 {installButton}
               </Button>
             )}
@@ -123,5 +94,57 @@ export const PWAInstallPrompt = () => {
         </div>
       </div>
     </div>
+  );
+};
+
+// Manual install button component for settings/profile pages
+export const InstallAppButton = () => {
+  const { canInstall, isInstalled, isIOS, triggerInstall } = usePWAInstall();
+  const [isInstalling, setIsInstalling] = useState(false);
+
+  if (isInstalled) {
+    return (
+      <div className="flex items-center gap-2 text-sm text-muted-foreground">
+        <Smartphone className="w-4 h-4" />
+        <span>App is installed</span>
+      </div>
+    );
+  }
+
+  if (isIOS) {
+    return (
+      <div className="text-sm text-muted-foreground">
+        <p className="flex items-center gap-2 mb-1">
+          <Smartphone className="w-4 h-4" />
+          <span>Install on iOS</span>
+        </p>
+        <p className="text-xs">
+          Tap the share icon ⬆ and select "Add to Home Screen"
+        </p>
+      </div>
+    );
+  }
+
+  if (!canInstall) {
+    return null;
+  }
+
+  const handleClick = async () => {
+    setIsInstalling(true);
+    await triggerInstall();
+    setIsInstalling(false);
+  };
+
+  return (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={handleClick}
+      disabled={isInstalling}
+      className="rounded-full"
+    >
+      <Download className="w-4 h-4 mr-2" />
+      {isInstalling ? "Installing..." : "Install App"}
+    </Button>
   );
 };
