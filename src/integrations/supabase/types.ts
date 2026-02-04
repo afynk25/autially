@@ -62,6 +62,13 @@ export type Database = {
             referencedRelation: "creator_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "creator_earnings_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       creator_payouts: {
@@ -110,6 +117,13 @@ export type Database = {
             columns: ["creator_id"]
             isOneToOne: false
             referencedRelation: "creator_profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_payouts_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles_public"
             referencedColumns: ["id"]
           },
         ]
@@ -249,6 +263,13 @@ export type Database = {
             referencedRelation: "creator_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "creator_videos_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       creator_watch_sessions: {
@@ -297,6 +318,13 @@ export type Database = {
             columns: ["creator_video_id"]
             isOneToOne: false
             referencedRelation: "creator_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "creator_watch_sessions_creator_video_id_fkey"
+            columns: ["creator_video_id"]
+            isOneToOne: false
+            referencedRelation: "creator_videos_public"
             referencedColumns: ["id"]
           },
         ]
@@ -604,6 +632,13 @@ export type Database = {
             referencedRelation: "creator_profiles"
             referencedColumns: ["id"]
           },
+          {
+            foreignKeyName: "school_playlists_creator_id_fkey"
+            columns: ["creator_id"]
+            isOneToOne: false
+            referencedRelation: "creator_profiles_public"
+            referencedColumns: ["id"]
+          },
         ]
       }
       user_roles: {
@@ -676,6 +711,13 @@ export type Database = {
             columns: ["creator_video_id"]
             isOneToOne: false
             referencedRelation: "creator_videos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "video_reports_creator_video_id_fkey"
+            columns: ["creator_video_id"]
+            isOneToOne: false
+            referencedRelation: "creator_videos_public"
             referencedColumns: ["id"]
           },
         ]
@@ -874,6 +916,58 @@ export type Database = {
       }
     }
     Views: {
+      creator_profiles_public: {
+        Row: {
+          bio: string | null
+          category: string[] | null
+          created_at: string | null
+          display_name: string | null
+          id: string | null
+          total_families_reached: number | null
+          total_minutes_watched: number | null
+        }
+        Insert: {
+          bio?: string | null
+          category?: string[] | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          total_families_reached?: number | null
+          total_minutes_watched?: number | null
+        }
+        Update: {
+          bio?: string | null
+          category?: string[] | null
+          created_at?: string | null
+          display_name?: string | null
+          id?: string | null
+          total_families_reached?: number | null
+          total_minutes_watched?: number | null
+        }
+        Relationships: []
+      }
+      creator_videos_public: {
+        Row: {
+          age_range_max: number | null
+          age_range_min: number | null
+          category: string | null
+          created_at: string | null
+          creator_display_name: string | null
+          description: string | null
+          duration_seconds: number | null
+          id: string | null
+          learning_goal: string | null
+          learning_goal_bm: string | null
+          min_tier: string | null
+          thumbnail_url: string | null
+          title: string | null
+          title_bm: string | null
+          total_completions: number | null
+          total_watch_minutes: number | null
+          youtube_video_id: string | null
+        }
+        Relationships: []
+      }
       school_playlists_public: {
         Row: {
           category: string | null
