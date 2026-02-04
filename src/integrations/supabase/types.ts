@@ -183,6 +183,7 @@ export type Database = {
         Row: {
           age_range_max: number
           age_range_min: number
+          aspect_ratio: string
           category: string
           created_at: string
           creator_id: string
@@ -197,6 +198,7 @@ export type Database = {
           moderated_by: string | null
           moderation_notes: string | null
           moderation_status: string
+          orientation: string
           thumbnail_url: string | null
           title: string
           title_bm: string | null
@@ -208,6 +210,7 @@ export type Database = {
         Insert: {
           age_range_max?: number
           age_range_min?: number
+          aspect_ratio?: string
           category?: string
           created_at?: string
           creator_id: string
@@ -222,6 +225,7 @@ export type Database = {
           moderated_by?: string | null
           moderation_notes?: string | null
           moderation_status?: string
+          orientation?: string
           thumbnail_url?: string | null
           title: string
           title_bm?: string | null
@@ -233,6 +237,7 @@ export type Database = {
         Update: {
           age_range_max?: number
           age_range_min?: number
+          aspect_ratio?: string
           category?: string
           created_at?: string
           creator_id?: string
@@ -247,6 +252,7 @@ export type Database = {
           moderated_by?: string | null
           moderation_notes?: string | null
           moderation_status?: string
+          orientation?: string
           thumbnail_url?: string | null
           title?: string
           title_bm?: string | null
@@ -363,6 +369,7 @@ export type Database = {
         Row: {
           added_by: string
           added_by_role: string
+          aspect_ratio: string
           category: string
           child_id: string | null
           class_id: string | null
@@ -373,6 +380,7 @@ export type Database = {
           is_approved: boolean
           min_tier: string
           notes: string | null
+          orientation: string
           tags: string[] | null
           thumbnail_url: string | null
           title: string
@@ -383,6 +391,7 @@ export type Database = {
         Insert: {
           added_by: string
           added_by_role?: string
+          aspect_ratio?: string
           category?: string
           child_id?: string | null
           class_id?: string | null
@@ -393,6 +402,7 @@ export type Database = {
           is_approved?: boolean
           min_tier?: string
           notes?: string | null
+          orientation?: string
           tags?: string[] | null
           thumbnail_url?: string | null
           title: string
@@ -403,6 +413,7 @@ export type Database = {
         Update: {
           added_by?: string
           added_by_role?: string
+          aspect_ratio?: string
           category?: string
           child_id?: string | null
           class_id?: string | null
@@ -413,6 +424,7 @@ export type Database = {
           is_approved?: boolean
           min_tier?: string
           notes?: string | null
+          orientation?: string
           tags?: string[] | null
           thumbnail_url?: string | null
           title?: string
@@ -860,6 +872,7 @@ export type Database = {
       whitelisted_videos: {
         Row: {
           added_by: string
+          aspect_ratio: string
           categories: string[]
           channel_id: string | null
           created_at: string
@@ -868,6 +881,7 @@ export type Database = {
           id: string
           is_active: boolean
           min_tier: string
+          orientation: string
           suggested_activity: string | null
           suggested_activity_bm: string | null
           thumbnail_url: string | null
@@ -878,6 +892,7 @@ export type Database = {
         }
         Insert: {
           added_by: string
+          aspect_ratio?: string
           categories?: string[]
           channel_id?: string | null
           created_at?: string
@@ -886,6 +901,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           min_tier?: string
+          orientation?: string
           suggested_activity?: string | null
           suggested_activity_bm?: string | null
           thumbnail_url?: string | null
@@ -896,6 +912,7 @@ export type Database = {
         }
         Update: {
           added_by?: string
+          aspect_ratio?: string
           categories?: string[]
           channel_id?: string | null
           created_at?: string
@@ -904,6 +921,7 @@ export type Database = {
           id?: string
           is_active?: boolean
           min_tier?: string
+          orientation?: string
           suggested_activity?: string | null
           suggested_activity_bm?: string | null
           thumbnail_url?: string | null
@@ -950,6 +968,7 @@ export type Database = {
         Row: {
           age_range_max: number | null
           age_range_min: number | null
+          aspect_ratio: string | null
           category: string | null
           created_at: string | null
           creator_display_name: string | null
@@ -959,6 +978,7 @@ export type Database = {
           learning_goal: string | null
           learning_goal_bm: string | null
           min_tier: string | null
+          orientation: string | null
           thumbnail_url: string | null
           title: string | null
           title_bm: string | null

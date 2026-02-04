@@ -4,6 +4,8 @@ import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { supabase } from '@/integrations/supabase/client';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 
+import { VideoOrientation, VideoAspectRatio } from '@/components/video-room/VideoPlayer';
+
 interface WhitelistedVideo {
   id: string;
   video_id: string;
@@ -16,6 +18,8 @@ interface WhitelistedVideo {
   suggested_activity: string | null;
   suggested_activity_bm: string | null;
   min_tier: string;
+  orientation: VideoOrientation;
+  aspect_ratio: VideoAspectRatio;
 }
 
 interface VideoRoomSettings {
@@ -72,6 +76,8 @@ export const useVideoRoom = () => {
         ...video,
         categories: (video.categories as unknown as string[]) || [],
         min_tier: (video as { min_tier?: string }).min_tier || 'expert',
+        orientation: ((video as { orientation?: string }).orientation || 'landscape') as VideoOrientation,
+        aspect_ratio: ((video as { aspect_ratio?: string }).aspect_ratio || '16:9') as VideoAspectRatio,
       }));
       
       // Filter videos based on subscription tier

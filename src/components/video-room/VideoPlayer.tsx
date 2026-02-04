@@ -1,9 +1,12 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { X, Volume2, VolumeX, Pause, Play } from 'lucide-react';
+import { X, Volume2, VolumeX, Pause, Play, Maximize2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
 import VideoEndMessage from './VideoEndMessage';
+
+export type VideoOrientation = 'portrait' | 'landscape';
+export type VideoAspectRatio = '9:16' | '16:9';
 
 interface VideoPlayerProps {
   videoId: string;
@@ -16,9 +19,11 @@ interface VideoPlayerProps {
   onClose: () => void;
   onTimeUpdate: (seconds: number, channelId?: string, completed?: boolean) => void;
   onVideoEnd: () => void;
-  timeRemaining: number; // in seconds
+  timeRemaining: number;
   isTimeLimitReached: boolean;
-  videoDuration?: number; // in seconds for completion tracking
+  videoDuration?: number;
+  orientation?: VideoOrientation;
+  aspectRatio?: VideoAspectRatio;
 }
 
 const VideoPlayer: React.FC<VideoPlayerProps> = ({
@@ -35,23 +40,43 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   timeRemaining,
   isTimeLimitReached,
   videoDuration,
+  orientation = 'landscape',
+  aspectRatio = '16:9',
 }) => {
   const iframeRef = useRef<HTMLIFrameElement>(null);
+  const containerRef = useRef<HTMLDivElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(false);
   const [currentVolume, setCurrentVolume] = useState(volume);
   const [showEndMessage, setShowEndMessage] = useState(false);
   const [watchedSeconds, setWatchedSeconds] = useState(0);
+  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [showOrientationHint, setShowOrientationHint] = useState(true);
   const timeTrackerRef = useRef<NodeJS.Timeout | null>(null);
 
   const activity = language === 'bm' && suggestedActivityBm ? suggestedActivityBm : suggestedActivity;
+  const isPortrait = orientation === 'portrait';
+
+  // Auto-enter fullscreen for portrait videos
+  useEffect(() => {
+    if (isPortrait && containerRef.current) {
+      enterFullscreen();
+    }
+  }, [isPortrait]);
+
+  // Hide orientation hint after 4 seconds
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      setShowOrientationHint(false);
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, []);
 
   // Track watch time with channel info
   useEffect(() => {
     if (isPlaying && !isTimeLimitReached) {
       timeTrackerRef.current = setInterval(() => {
         setWatchedSeconds(prev => prev + 1);
-        // Check if video completed (watched at least 80% if duration known)
         const isCompleted = videoDuration ? watchedSeconds >= videoDuration * 0.8 : false;
         onTimeUpdate(1, channelId, isCompleted);
       }, 1000);
@@ -72,16 +97,69 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   }, [isTimeLimitReached]);
 
+  // Listen for fullscreen changes
+  useEffect(() => {
+    const handleFullscreenChange = () => {
+      setIsFullscreen(!!document.fullscreenElement);
+    };
+
+    document.addEventListener('fullscreenchange', handleFullscreenChange);
+    document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
+
+    return () => {
+      document.removeEventListener('fullscreenchange', handleFullscreenChange);
+      document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+    };
+  }, []);
+
   const formatTimeRemaining = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
     const secs = seconds % 60;
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
+  const enterFullscreen = async () => {
+    try {
+      if (containerRef.current) {
+        if (containerRef.current.requestFullscreen) {
+          await containerRef.current.requestFullscreen();
+        } else if ((containerRef.current as any).webkitRequestFullscreen) {
+          await (containerRef.current as any).webkitRequestFullscreen();
+        }
+        setIsFullscreen(true);
+      }
+    } catch (err) {
+      console.log('Fullscreen not supported or denied');
+    }
+  };
+
+  const exitFullscreen = async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if ((document as any).webkitExitFullscreen) {
+        await (document as any).webkitExitFullscreen();
+      }
+      setIsFullscreen(false);
+    } catch (err) {
+      console.log('Exit fullscreen failed');
+    }
+  };
+
+  const toggleFullscreen = () => {
+    if (isFullscreen) {
+      exitFullscreen();
+    } else {
+      enterFullscreen();
+    }
+  };
+
   const handleClose = useCallback(() => {
-    // Always show end message when closing manually
+    if (isFullscreen) {
+      exitFullscreen();
+    }
     setShowEndMessage(true);
-  }, []);
+  }, [isFullscreen]);
 
   const handleEndMessageClose = useCallback(() => {
     setShowEndMessage(false);
@@ -89,17 +167,31 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }, [onClose]);
 
   // YouTube embed URL with strict safety parameters
-  // - youtube-nocookie.com: Privacy-enhanced mode (no tracking cookies)
-  // - rel=0: No related videos after playback
-  // - modestbranding=1: Minimal YouTube branding
-  // - controls=0: Hide player controls (we use custom)
-  // - disablekb=1: Disable keyboard controls
-  // - fs=0: Disable fullscreen button
-  // - iv_load_policy=3: Hide video annotations
-  // - playsinline=1: Play inline on mobile
-  // - showinfo=0: Hide video title/uploader info (deprecated but kept)
-  // - origin: Set origin for added security
   const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&modestbranding=1&rel=0&showinfo=0&controls=0&disablekb=1&fs=0&iv_load_policy=3&loop=0&playsinline=1&origin=${encodeURIComponent(window.location.origin)}`;
+
+  // Calculate video container styles based on orientation
+  const getVideoContainerStyles = (): string => {
+    if (isPortrait) {
+      // Portrait: Full height, centered width with 9:16 aspect ratio
+      return 'h-full w-auto aspect-[9/16] max-w-full';
+    } else {
+      // Landscape: Letterboxed with 16:9 aspect ratio
+      return 'w-full h-auto aspect-video max-h-full';
+    }
+  };
+
+  // Orientation hint text
+  const getOrientationHint = () => {
+    if (isPortrait) {
+      return language === 'bm' 
+        ? 'Tonton penuh untuk pengalaman terbaik' 
+        : 'Watch fullscreen for best experience';
+    } else {
+      return language === 'bm' 
+        ? 'Putar telefon untuk skrin penuh' 
+        : 'Rotate phone for fullscreen';
+    }
+  };
 
   // Show calm end message
   if (showEndMessage) {
@@ -113,27 +205,68 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   }
 
   return (
-    <div className="fixed inset-0 z-50 bg-black flex flex-col animate-fade-in">
+    <div 
+      ref={containerRef}
+      className={cn(
+        "fixed inset-0 z-50 bg-black flex flex-col animate-fade-in",
+        isPortrait && "items-center justify-center"
+      )}
+    >
       {/* Header */}
       <div className="absolute top-0 left-0 right-0 z-10 p-4 bg-gradient-to-b from-black/80 to-transparent">
         <div className="flex items-center justify-between">
           <h2 className="text-white font-semibold text-lg line-clamp-1 flex-1 mr-4">
             {title}
           </h2>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="text-white hover:bg-white/20"
-            onClick={handleClose}
-            aria-label={language === 'bm' ? 'Tutup' : 'Close'}
-          >
-            <X className="w-6 h-6" />
-          </Button>
+          <div className="flex items-center gap-2">
+            {/* Fullscreen toggle for landscape videos */}
+            {!isPortrait && (
+              <Button
+                variant="ghost"
+                size="icon"
+                className="text-white hover:bg-white/20"
+                onClick={toggleFullscreen}
+                aria-label={isFullscreen 
+                  ? (language === 'bm' ? 'Keluar skrin penuh' : 'Exit fullscreen')
+                  : (language === 'bm' ? 'Skrin penuh' : 'Fullscreen')
+                }
+              >
+                <Maximize2 className="w-5 h-5" />
+              </Button>
+            )}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-white hover:bg-white/20"
+              onClick={handleClose}
+              aria-label={language === 'bm' ? 'Tutup' : 'Close'}
+            >
+              <X className="w-6 h-6" />
+            </Button>
+          </div>
         </div>
       </div>
 
-      {/* Video iframe */}
-      <div className="flex-1 flex items-center justify-center">
+      {/* Orientation hint overlay */}
+      {showOrientationHint && (
+        <div className="absolute top-1/4 left-1/2 transform -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none animate-fade-in">
+          <div className="bg-black/70 backdrop-blur-sm px-6 py-3 rounded-full flex items-center gap-3">
+            <RotateCcw className={cn(
+              "w-5 h-5 text-white",
+              !isPortrait && "animate-spin"
+            )} style={{ animationDuration: '3s' }} />
+            <span className="text-white text-sm font-medium">
+              {getOrientationHint()}
+            </span>
+          </div>
+        </div>
+      )}
+
+      {/* Video iframe container */}
+      <div className={cn(
+        "flex-1 flex items-center justify-center",
+        isPortrait ? "w-full h-full p-0" : "w-full h-full p-4"
+      )}>
         {isTimeLimitReached ? (
           <div className="text-center text-white p-8">
             <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-white/10 flex items-center justify-center">
@@ -149,14 +282,19 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
             </p>
           </div>
         ) : (
-          <iframe
-            ref={iframeRef}
-            src={embedUrl}
-            className="w-full h-full"
-            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-            allowFullScreen={false}
-            title={title}
-          />
+          <div className={cn(
+            "relative bg-black",
+            getVideoContainerStyles()
+          )}>
+            <iframe
+              ref={iframeRef}
+              src={embedUrl}
+              className="absolute inset-0 w-full h-full"
+              allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+              allowFullScreen={false}
+              title={title}
+            />
+          </div>
         )}
       </div>
 
