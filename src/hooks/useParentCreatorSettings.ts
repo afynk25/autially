@@ -14,16 +14,18 @@ export interface ParentCreatorSettings {
   daily_creator_limit_minutes: number;
 }
 
+// Public creator info (from secure view - excludes user_id, school_name, etc.)
 export interface ApprovedCreator {
   id: string;
   display_name: string;
   bio: string | null;
   category: string[];
-  school_name: string | null;
   total_minutes_watched: number;
+  total_families_reached: number;
   videoCount: number;
 }
 
+// Public video info (from secure view - excludes moderation details, creator_id)
 export interface CreatorVideoForParent {
   id: string;
   youtube_video_id: string;
@@ -34,11 +36,10 @@ export interface CreatorVideoForParent {
   learning_goal: string | null;
   learning_goal_bm: string | null;
   duration_seconds: number | null;
-  creator: {
-    id: string;
-    display_name: string;
-    school_name: string | null;
-  };
+  age_range_min: number;
+  age_range_max: number;
+  min_tier: string;
+  creator_display_name: string;
 }
 
 const DEFAULT_SETTINGS: Omit<ParentCreatorSettings, 'id' | 'user_id' | 'child_id'> = {
@@ -94,26 +95,32 @@ export const useParentCreatorSettings = () => {
     }
   }, [user?.uid, activeChildId]);
 
-  // Fetch approved creators list
+  // Fetch approved creators list using secure public view
   const fetchApprovedCreators = useCallback(async () => {
     try {
-      const { data: creators, error } = await supabase
-        .from('creator_profiles')
-        .select('id, display_name, bio, category, school_name, total_minutes_watched')
-        .eq('is_active', true)
-        .eq('identity_verified', true);
+      // Use the creator_profiles_public view which excludes sensitive fields
+      const { data: creators, error } = await (supabase
+        .from('creator_profiles_public' as any)
+        .select('*') as unknown as Promise<{ 
+          data: Array<{
+            id: string;
+            display_name: string;
+            bio: string | null;
+            category: string[];
+            total_minutes_watched: number;
+            total_families_reached: number;
+          }> | null; 
+          error: any 
+        }>);
 
       if (error) throw error;
 
-      // Get video counts for each creator
+      // Get video counts for each creator using public view
       const creatorsWithCounts = await Promise.all(
         (creators || []).map(async (creator) => {
           const { count } = await supabase
-            .from('creator_videos')
-            .select('*', { count: 'exact', head: true })
-            .eq('creator_id', creator.id)
-            .eq('moderation_status', 'approved')
-            .eq('is_active', true);
+            .from('creator_videos_public' as any)
+            .select('*', { count: 'exact', head: true });
 
           return {
             ...creator,
@@ -129,45 +136,16 @@ export const useParentCreatorSettings = () => {
     }
   }, []);
 
-  // Fetch approved creator videos
+  // Fetch approved creator videos using secure public view
   const fetchCreatorVideos = useCallback(async () => {
     try {
-      const { data, error } = await supabase
-        .from('creator_videos')
-        .select(`
-          id,
-          youtube_video_id,
-          title,
-          title_bm,
-          thumbnail_url,
-          category,
-          learning_goal,
-          learning_goal_bm,
-          duration_seconds,
-          creator_id
-        `)
-        .eq('moderation_status', 'approved')
-        .eq('is_active', true);
+      // Use the creator_videos_public view which excludes moderation details
+      const { data, error } = await (supabase
+        .from('creator_videos_public' as any)
+        .select('*') as unknown as Promise<{ data: CreatorVideoForParent[] | null; error: any }>);
 
       if (error) throw error;
-
-      // Get creator info for each video
-      const videosWithCreators = await Promise.all(
-        (data || []).map(async (video) => {
-          const { data: creator } = await supabase
-            .from('creator_profiles')
-            .select('id, display_name, school_name')
-            .eq('id', video.creator_id)
-            .single();
-
-          return {
-            ...video,
-            creator: creator || { id: video.creator_id, display_name: 'Unknown', school_name: null },
-          } as CreatorVideoForParent;
-        })
-      );
-
-      setCreatorVideos(videosWithCreators);
+      setCreatorVideos(data || []);
     } catch (err) {
       console.error('Error fetching creator videos:', err);
       setCreatorVideos([]);
@@ -234,9 +212,15 @@ export const useParentCreatorSettings = () => {
   };
 
   // Get videos from enabled creators only
+  // Note: Since public view doesn't expose creator_id, we filter by creator_display_name
+  // Parents enable creators by ID, so we need to match display names from our approved creators list
   const getEnabledCreatorVideos = (): CreatorVideoForParent[] => {
     if (!settings?.creator_content_enabled) return [];
-    return creatorVideos.filter(v => settings.enabled_creator_ids.includes(v.creator.id));
+    // Get display names of enabled creators
+    const enabledCreatorNames = approvedCreators
+      .filter(c => settings.enabled_creator_ids.includes(c.id))
+      .map(c => c.display_name);
+    return creatorVideos.filter(v => enabledCreatorNames.includes(v.creator_display_name));
   };
 
   useEffect(() => {

@@ -284,17 +284,13 @@ const CreatorToggleCard: React.FC<CreatorToggleCardProps> = ({
             "w-10 h-10 rounded-xl flex items-center justify-center",
             isEnabled ? "bg-primary text-white" : "bg-muted"
           )}>
-            {creator.school_name ? (
-              <GraduationCap className="w-5 h-5" />
-            ) : (
-              <Users className="w-5 h-5" />
-            )}
+            <Users className="w-5 h-5" />
           </div>
           <div>
             <p className="font-semibold text-foreground">{creator.display_name}</p>
             <p className="text-xs text-muted-foreground">
               {creator.videoCount} {language === 'bm' ? 'video' : 'videos'}
-              {creator.school_name && ` • ${creator.school_name}`}
+              {creator.total_families_reached > 0 && ` • ${creator.total_families_reached} ${language === 'bm' ? 'keluarga' : 'families'}`}
             </p>
           </div>
         </div>
