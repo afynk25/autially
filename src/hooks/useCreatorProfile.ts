@@ -39,6 +39,8 @@ export interface CreatorVideo {
   total_watch_minutes: number;
   total_completions: number;
   min_tier: string;
+  orientation: 'portrait' | 'landscape';
+  aspect_ratio: '9:16' | '16:9';
   created_at: string;
   updated_at: string;
 }
@@ -243,6 +245,8 @@ export const useCreatorProfile = () => {
     age_range_max: number;
     learning_goal?: string;
     learning_goal_bm?: string;
+    orientation?: 'portrait' | 'landscape';
+    aspect_ratio?: '9:16' | '16:9';
   }) => {
     if (!profile?.id) throw new Error('No creator profile');
 
@@ -267,6 +271,8 @@ export const useCreatorProfile = () => {
         age_range_max: data.age_range_max,
         learning_goal: data.learning_goal || null,
         learning_goal_bm: data.learning_goal_bm || null,
+        orientation: data.orientation || 'landscape',
+        aspect_ratio: data.aspect_ratio || '16:9',
         moderation_status: 'pending',
         is_active: false,
         min_tier: 'expert',

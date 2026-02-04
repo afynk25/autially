@@ -1,7 +1,8 @@
 import React from 'react';
-import { Play, MessageCircle, Waves, Calendar, Users } from 'lucide-react';
+import { Play, MessageCircle, Waves, Calendar, Users, Smartphone, Monitor } from 'lucide-react';
 import { Card } from '@/components/ui/card';
 import { cn } from '@/lib/utils';
+import { VideoOrientation, VideoAspectRatio } from './VideoPlayer';
 
 interface VideoCardProps {
   videoId: string;
@@ -12,6 +13,8 @@ interface VideoCardProps {
   category: string;
   language: 'en' | 'bm';
   onSelect: (videoId: string) => void;
+  orientation?: VideoOrientation;
+  aspectRatio?: VideoAspectRatio;
 }
 
 const categoryConfig: Record<string, { 
@@ -62,11 +65,14 @@ const VideoCard: React.FC<VideoCardProps> = ({
   category,
   language,
   onSelect,
+  orientation = 'landscape',
+  aspectRatio = '16:9',
 }) => {
   const displayTitle = language === 'bm' && titleBm ? titleBm : title;
   const config = categoryConfig[category] || categoryConfig.speech;
   const categoryLabel = config.label[language];
   const CategoryIcon = config.icon;
+  const isPortrait = orientation === 'portrait';
   
   // Generate YouTube thumbnail if not provided
   const thumbnail = thumbnailUrl || `https://img.youtube.com/vi/${videoId}/mqdefault.jpg`;
@@ -104,7 +110,12 @@ const VideoCard: React.FC<VideoCardProps> = ({
         
         {/* Duration badge */}
         {durationSeconds && (
-          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/50 backdrop-blur-sm text-white text-xs font-semibold">
+          <div className="absolute bottom-3 right-3 px-3 py-1.5 rounded-xl bg-black/50 backdrop-blur-sm text-white text-xs font-semibold flex items-center gap-1.5">
+            {isPortrait ? (
+              <Smartphone className="w-3 h-3" />
+            ) : (
+              <Monitor className="w-3 h-3" />
+            )}
             {formatDuration(durationSeconds)}
           </div>
         )}

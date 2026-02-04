@@ -40,6 +40,8 @@ export interface CreatorVideoForParent {
   age_range_max: number;
   min_tier: string;
   creator_display_name: string;
+  orientation: 'portrait' | 'landscape';
+  aspect_ratio: '9:16' | '16:9';
 }
 
 const DEFAULT_SETTINGS: Omit<ParentCreatorSettings, 'id' | 'user_id' | 'child_id'> = {
