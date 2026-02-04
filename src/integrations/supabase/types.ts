@@ -874,7 +874,54 @@ export type Database = {
       }
     }
     Views: {
-      [_ in never]: never
+      school_playlists_public: {
+        Row: {
+          category: string | null
+          created_at: string | null
+          description: string | null
+          id: string | null
+          is_active: boolean | null
+          min_tier: string | null
+          skill_focus: string | null
+          subject: string | null
+          title: string | null
+          title_bm: string | null
+          updated_at: string | null
+          video_ids: string[] | null
+          week_number: number | null
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          min_tier?: string | null
+          skill_focus?: string | null
+          subject?: string | null
+          title?: string | null
+          title_bm?: string | null
+          updated_at?: string | null
+          video_ids?: string[] | null
+          week_number?: number | null
+        }
+        Update: {
+          category?: string | null
+          created_at?: string | null
+          description?: string | null
+          id?: string | null
+          is_active?: boolean | null
+          min_tier?: string | null
+          skill_focus?: string | null
+          subject?: string | null
+          title?: string | null
+          title_bm?: string | null
+          updated_at?: string | null
+          video_ids?: string[] | null
+          week_number?: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
       cleanup_old_watch_sessions: { Args: never; Returns: undefined }
