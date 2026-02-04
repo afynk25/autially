@@ -5,7 +5,24 @@ import { useCreatorProfile } from './useCreatorProfile';
 
 export interface SchoolPlaylist {
   id: string;
-  creator_id: string;
+  creator_id?: string; // Only available to creators/admins, hidden from public view
+  title: string;
+  title_bm: string | null;
+  description: string | null;
+  category: string;
+  week_number: number | null;
+  subject: string | null;
+  skill_focus: string | null;
+  video_ids: string[];
+  is_active: boolean;
+  min_tier: string;
+  created_at: string;
+  updated_at: string;
+}
+
+// Public view interface (excludes creator_id for security)
+export interface SchoolPlaylistPublic {
+  id: string;
   title: string;
   title_bm: string | null;
   description: string | null;
@@ -51,17 +68,18 @@ export const useSchoolPlaylists = () => {
     }
   }, [creatorProfile?.id]);
 
-  // Fetch all active playlists (for parents)
-  const fetchAllActivePlaylists = useCallback(async () => {
+  // Fetch all active playlists (for parents) - uses public view that hides creator_id
+  const fetchAllActivePlaylists = useCallback(async (): Promise<SchoolPlaylistPublic[]> => {
     try {
-      const { data, error } = await supabase
-        .from('school_playlists')
+      // Use the school_playlists_public view which excludes creator_id for security
+      // Cast to unknown first to avoid type errors since view is not in generated types
+      const { data, error } = await (supabase
+        .from('school_playlists_public' as any)
         .select('*')
-        .eq('is_active', true)
-        .order('week_number', { ascending: true });
+        .order('week_number', { ascending: true }) as unknown as Promise<{ data: SchoolPlaylistPublic[] | null; error: any }>);
 
       if (error) throw error;
-      return (data || []) as SchoolPlaylist[];
+      return data || [];
     } catch (err) {
       console.error('Error fetching all playlists:', err);
       return [];
