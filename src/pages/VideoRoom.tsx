@@ -5,17 +5,20 @@ import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useActiveChild } from '@/contexts/ActiveChildContext';
+import { useFirestoreProfile, ChildProfile } from '@/hooks/useFirestoreProfile';
 import RequireChildGuard from '@/components/RequireChildGuard';
 import VideoCard from '@/components/video-room/VideoCard';
 import VideoPlayer from '@/components/video-room/VideoPlayer';
 import TimeLimitBanner from '@/components/video-room/TimeLimitBanner';
 import CategoryFilter from '@/components/video-room/CategoryFilter';
+import VideoLaunchFlow from '@/components/video-room/VideoLaunchFlow';
 import { useVideoRoom } from '@/hooks/useVideoRoom';
 
 const VideoRoom: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { activeChild } = useActiveChild();
+  const { profile } = useFirestoreProfile();
   const {
     videos,
     settings,
@@ -25,12 +28,16 @@ const VideoRoom: React.FC = () => {
     loading,
     hasVideoRoomAccess,
     isExpertPlus,
+    subscriptionTier,
     logWatchTime,
   } = useVideoRoom();
 
   const [selectedVideoId, setSelectedVideoId] = useState<string | null>(null);
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
   const [watchedSeconds, setWatchedSeconds] = useState(0);
+  const [pendingVideoId, setPendingVideoId] = useState<string | null>(null);
+  const [showLaunchFlow, setShowLaunchFlow] = useState(false);
+  const [watchingAsGeneral, setWatchingAsGeneral] = useState(false);
 
   // Find selected video details
   const selectedVideo = videos.find(v => v.video_id === selectedVideoId);
@@ -40,12 +47,33 @@ const VideoRoom: React.FC = () => {
     ? videos.filter(v => v.categories.includes(selectedCategory))
     : videos;
 
-  // Handle video selection
+  // Check if user is on free tier
+  const isFreeUser = subscriptionTier === 'free';
+
+  // Handle video selection - now triggers launch flow
   const handleSelectVideo = useCallback((videoId: string) => {
     if (isTimeLimitReached) return;
-    setSelectedVideoId(videoId);
-    setWatchedSeconds(0);
+    setPendingVideoId(videoId);
+    setShowLaunchFlow(true);
   }, [isTimeLimitReached]);
+
+  // Handle launch flow completion
+  const handleLaunchFlowComplete = useCallback((selectedChild: ChildProfile | null, isGeneral: boolean) => {
+    setShowLaunchFlow(false);
+    setWatchingAsGeneral(isGeneral);
+    
+    if (pendingVideoId) {
+      setSelectedVideoId(pendingVideoId);
+      setWatchedSeconds(0);
+      setPendingVideoId(null);
+    }
+  }, [pendingVideoId]);
+
+  // Handle launch flow cancel
+  const handleLaunchFlowCancel = useCallback(() => {
+    setShowLaunchFlow(false);
+    setPendingVideoId(null);
+  }, []);
 
   // Handle time update from player
   const handleTimeUpdate = useCallback((seconds: number) => {
@@ -59,6 +87,7 @@ const VideoRoom: React.FC = () => {
     }
     setSelectedVideoId(null);
     setWatchedSeconds(0);
+    setWatchingAsGeneral(false);
   }, [selectedVideoId, watchedSeconds, logWatchTime]);
 
   // Handle video end
@@ -146,6 +175,16 @@ const VideoRoom: React.FC = () => {
   return (
     <RequireChildGuard>
       <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
+        {/* Video Launch Flow */}
+        <VideoLaunchFlow
+          isOpen={showLaunchFlow}
+          childProfile={profile.child?.name ? profile.child : null}
+          language={language}
+          isFreeUser={isFreeUser}
+          onComplete={handleLaunchFlowComplete}
+          onCancel={handleLaunchFlowCancel}
+        />
+
         {/* Video player overlay */}
         {selectedVideo && (
           <VideoPlayer
