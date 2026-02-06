@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, forwardRef } from 'react';
 import { MessageCircle, Brain, Ear, Volume2, ChevronRight, Lock, Sparkles, Shield, BookOpen, Gamepad2 } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
@@ -69,7 +69,7 @@ interface ExpertModulesHubProps {
 
 type ViewMode = 'list' | 'activity' | 'education';
 
-const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
+const ExpertModulesHub = forwardRef<HTMLDivElement, ExpertModulesHubProps>(({ isExpert }, ref) => {
   const { language } = useLanguage();
   const navigate = useNavigate();
   const [activeModule, setActiveModule] = useState<'speech' | 'sensory' | 'adhd' | null>(null);
@@ -77,7 +77,7 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
 
   if (!isExpert) {
     return (
-      <Card className="border-primary/20 bg-primary/5">
+      <Card ref={ref} className="border-primary/20 bg-primary/5">
         <CardContent className="p-6 text-center">
           <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-primary/10 flex items-center justify-center">
             <Lock className="w-8 h-8 text-primary" />
@@ -117,7 +117,7 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
     const currentModule = modules.find(m => m.id === activeModule);
     
     return (
-      <div className="space-y-4">
+      <div ref={ref} className="space-y-4">
         {/* Back button */}
         <Button
           variant="ghost"
@@ -163,7 +163,7 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
 
   // Module list view
   return (
-    <div className="space-y-4">
+    <div ref={ref} className="space-y-4">
       {/* Header */}
       <Card className="border-none bg-gradient-to-br from-pastel-mint/20 to-pastel-lavender/20">
         <CardContent className="p-4">
@@ -265,6 +265,8 @@ const ExpertModulesHub: React.FC<ExpertModulesHubProps> = ({ isExpert }) => {
       </Card>
     </div>
   );
-};
+});
+
+ExpertModulesHub.displayName = 'ExpertModulesHub';
 
 export default ExpertModulesHub;
