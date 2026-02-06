@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen, Shield, Video, UserPlus } from 'lucide-react';
+import { User, Baby, Globe, CreditCard, Settings, LogOut, ChevronRight, Sparkles, Loader2, HelpCircle, Mail, BookOpen, Shield, Video, UserPlus, Home } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Switch } from '@/components/ui/switch';
@@ -46,9 +46,19 @@ const Profile: React.FC = () => {
     }
   };
 
+  // Safe access to profile data with fallbacks
+  const parentData = profile?.parent ?? { uid: '', name: '', email: '', phone: '', address: '', photoURL: '' };
+  const childData = profile?.child ?? { name: '', age: 0, dateOfBirth: '', notes: '', sensoryPreferences: '', triggers: '', calmingStrategies: '', photoURL: '' };
+  const subscription = profile?.subscription ?? 'free';
+  const dailyCredits = profile?.dailyCredits ?? 0;
+  const maxDailyCredits = profile?.maxDailyCredits ?? 3;
+
   // Use Firebase auth user data if available
-  const displayName = profile.parent.name || authUser?.displayName || '';
-  const displayEmail = authUser?.email || profile.parent.email || '';
+  const displayName = parentData.name || authUser?.displayName || '';
+  const displayEmail = authUser?.email || parentData.email || '';
+
+  // Check if child profile exists
+  const hasChildProfile = Boolean(childData.name && childData.name.trim() !== '');
 
   const subscriptionLabels: Record<string, { bm: string; en: string }> = {
     free: { bm: 'Percuma', en: 'Free' },
@@ -101,17 +111,17 @@ const Profile: React.FC = () => {
     {
       icon: Baby,
       labelKey: 'profile.child',
-      description: profile.child.name 
-        ? `${profile.child.name}, ${profile.child.age} ${language === 'bm' ? 'tahun' : 'years old'}`
+      description: hasChildProfile 
+        ? `${childData.name}, ${childData.age} ${language === 'bm' ? 'tahun' : 'years old'}`
         : (language === 'bm' ? 'Tambah profil anak' : 'Add child profile'),
       action: () => setShowChildDialog(true),
     },
     {
       icon: CreditCard,
       labelKey: 'profile.subscription',
-      description: subscriptionLabels[profile.subscription][language],
+      description: subscriptionLabels[subscription]?.[language] ?? subscriptionLabels.free[language],
       action: () => navigate('/subscription'),
-      highlight: profile.subscription === 'free',
+      highlight: subscription === 'free',
     },
     {
       icon: Settings,
@@ -141,6 +151,147 @@ const Profile: React.FC = () => {
     );
   }
 
+  // Empty state for new users without child profile
+  if (!hasChildProfile) {
+    return (
+      <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
+        {/* Header */}
+        <div className="mb-6">
+          <h1 className="text-2xl font-bold text-foreground">{t('profile.title')}</h1>
+        </div>
+
+        {/* User Card */}
+        <Card variant="mimi" className="mb-6">
+          <CardContent className="p-5">
+            <div className="flex items-center gap-4">
+              <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
+                {parentData.photoURL ? (
+                  <img 
+                    src={parentData.photoURL} 
+                    alt="Profile" 
+                    className="w-full h-full object-cover"
+                  />
+                ) : (
+                  <User className="w-8 h-8 text-primary" />
+                )}
+              </div>
+              <div className="flex-1">
+                <h2 className="text-lg font-bold text-foreground">
+                  {displayName || (language === 'bm' ? 'Selamat Datang!' : 'Welcome!')}
+                </h2>
+                <p className="text-sm text-muted-foreground">{displayEmail}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Empty State - No Child Profile */}
+        <Card variant="elevated" className="mb-6 border-primary/30 bg-primary/5">
+          <CardContent className="p-8 text-center">
+            <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-primary/20 flex items-center justify-center">
+              <Baby className="w-10 h-10 text-primary" />
+            </div>
+            <h2 className="text-xl font-bold text-foreground mb-2">
+              {language === 'bm' ? 'Profil Belum Dibuat' : 'Profile Not Created Yet'}
+            </h2>
+            <p className="text-sm text-muted-foreground mb-6">
+              {language === 'bm' 
+                ? 'Buat profil anak untuk pengalaman yang lebih sesuai'
+                : 'Create a child profile for a more personalized experience'}
+            </p>
+            <div className="flex flex-col gap-3">
+              <Button
+                variant="mimi"
+                size="lg"
+                className="w-full"
+                onClick={() => setShowChildDialog(true)}
+              >
+                <Baby className="w-4 h-4 mr-2" />
+                {language === 'bm' ? 'Buat Profil Anak' : 'Create Child Profile'}
+              </Button>
+              <Button
+                variant="outline"
+                size="lg"
+                className="w-full"
+                onClick={() => navigate('/home')}
+              >
+                <Home className="w-4 h-4 mr-2" />
+                {language === 'bm' ? 'Kembali ke Laman Utama' : 'Back to Home'}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Quick Settings for New Users */}
+        <Card variant="elevated" className="mb-4">
+          <CardContent className="p-4">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center">
+                  <Globe className="w-5 h-5 text-primary" />
+                </div>
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t('profile.language')}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {language === 'bm' ? 'Bahasa Melayu' : 'English'}
+                  </p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className={cn(
+                  "text-xs font-medium transition-colors",
+                  language === 'bm' ? "text-primary" : "text-muted-foreground"
+                )}>
+                  BM
+                </span>
+                <Switch
+                  checked={language === 'en'}
+                  onCheckedChange={(checked) => setLanguage(checked ? 'en' : 'bm')}
+                />
+                <span className={cn(
+                  "text-xs font-medium transition-colors",
+                  language === 'en' ? "text-primary" : "text-muted-foreground"
+                )}>
+                  EN
+                </span>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* Logout for new users */}
+        <Button
+          variant="ghost"
+          className="w-full mt-6 text-destructive hover:text-destructive hover:bg-destructive/10"
+          onClick={handleLogout}
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          {t('profile.logout')}
+        </Button>
+
+        {/* Version */}
+        <p className="text-center text-xs text-muted-foreground mt-4">
+          AutiAlly v1.0.0
+        </p>
+
+        {/* Dialogs */}
+        <EditParentDialog 
+          open={showParentDialog} 
+          onOpenChange={setShowParentDialog}
+          parentProfile={parentData}
+          onSave={updateParentProfile}
+        />
+        <EditChildDialog 
+          open={showChildDialog} 
+          onOpenChange={setShowChildDialog}
+          childProfile={childData}
+          onSave={updateChildProfile}
+        />
+        <SettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} />
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen pb-24 px-4 pt-6 animate-fade-in">
       {/* Onboarding Tooltip */}
@@ -156,9 +307,9 @@ const Profile: React.FC = () => {
         <CardContent className="p-5">
           <div className="flex items-center gap-4">
             <div className="w-16 h-16 rounded-full bg-primary/20 flex items-center justify-center overflow-hidden">
-              {profile.parent.photoURL ? (
+              {parentData.photoURL ? (
                 <img 
-                  src={profile.parent.photoURL} 
+                  src={parentData.photoURL} 
                   alt="Profile" 
                   className="w-full h-full object-cover"
                 />
@@ -185,14 +336,14 @@ const Profile: React.FC = () => {
               <div>
                 <p className="text-sm font-medium text-foreground">{t('profile.credits')}</p>
                 <p className="text-xs text-muted-foreground">
-                  {profile.subscription === 'free' 
-                    ? `${profile.dailyCredits}/${profile.maxDailyCredits} ${t('mimi.credits')}`
+                  {subscription === 'free' 
+                    ? `${dailyCredits}/${maxDailyCredits} ${t('mimi.credits')}`
                     : language === 'bm' ? 'Tanpa Had' : 'Unlimited'
                   }
                 </p>
               </div>
             </div>
-            {profile.subscription === 'free' && (
+            {subscription === 'free' && (
               <Button
                 variant="mimi"
                 size="sm"
@@ -210,7 +361,7 @@ const Profile: React.FC = () => {
       <SubscriptionReminder className="mb-4" />
 
       {/* Video Watch Insights - For Expert & Expert Plus */}
-      {(profile.subscription === 'expert' || profile.subscription === 'expert_plus') && profile.child.name && (
+      {(subscription === 'expert' || subscription === 'expert_plus') && hasChildProfile && (
         <div className="mb-4">
           <VideoWatchInsights />
         </div>
@@ -347,13 +498,13 @@ const Profile: React.FC = () => {
       <EditParentDialog 
         open={showParentDialog} 
         onOpenChange={setShowParentDialog}
-        parentProfile={profile.parent}
+        parentProfile={parentData}
         onSave={updateParentProfile}
       />
       <EditChildDialog 
         open={showChildDialog} 
         onOpenChange={setShowChildDialog}
-        childProfile={profile.child}
+        childProfile={childData}
         onSave={updateChildProfile}
       />
       <SettingsDialog open={showSettingsDialog} onOpenChange={setShowSettingsDialog} />
