@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { forwardRef } from 'react';
 import { cn } from '@/lib/utils';
 import { useCalmMode } from '@/contexts/CalmModeContext';
 
@@ -17,13 +17,13 @@ const sizeClasses = {
   xl: 'w-28 h-28',
 };
 
-const MimiAvatar: React.FC<MimiAvatarProps> = ({ 
+const MimiAvatar = forwardRef<HTMLDivElement, MimiAvatarProps>(({ 
   size = 'md', 
   isTyping = false,
   mood = 'happy',
   className,
   animated = false
-}) => {
+}, ref) => {
   const { isCalmMode } = useCalmMode();
   
   // Mimi's expressions based on mood
@@ -45,6 +45,7 @@ const MimiAvatar: React.FC<MimiAvatarProps> = ({
 
   return (
     <div 
+      ref={ref}
       className={cn(
         "relative rounded-full flex items-center justify-center",
         sizeClasses[size],
@@ -161,6 +162,8 @@ const MimiAvatar: React.FC<MimiAvatarProps> = ({
       )}
     </div>
   );
-};
+});
+
+MimiAvatar.displayName = 'MimiAvatar';
 
 export default MimiAvatar;
