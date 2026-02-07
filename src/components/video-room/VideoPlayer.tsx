@@ -1,5 +1,5 @@
 import React, { useEffect, useRef, useState, useCallback } from 'react';
-import { X, Volume2, VolumeX, Pause, Play, Maximize2, RotateCcw } from 'lucide-react';
+import { X, Volume2, VolumeX, Pause, Play, Maximize2, Minimize2, RotateCcw } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Slider } from '@/components/ui/slider';
 import { cn } from '@/lib/utils';
@@ -56,13 +56,49 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const activity = language === 'bm' && suggestedActivityBm ? suggestedActivityBm : suggestedActivity;
   const isPortrait = orientation === 'portrait';
+  const isLandscape = orientation === 'landscape';
 
-  // Auto-enter fullscreen for portrait videos
+  // Lock orientation to landscape when in fullscreen for landscape videos
+  const lockToLandscape = useCallback(async () => {
+    try {
+      if ('orientation' in screen && 'lock' in (screen.orientation as any)) {
+        await (screen.orientation as any).lock('landscape');
+      }
+    } catch (err) {
+      // Orientation lock not supported or denied - fail silently
+      console.log('Orientation lock not supported');
+    }
+  }, []);
+
+  // Unlock orientation
+  const unlockOrientation = useCallback(() => {
+    try {
+      if ('orientation' in screen && 'unlock' in (screen.orientation as any)) {
+        (screen.orientation as any).unlock();
+      }
+    } catch (err) {
+      console.log('Orientation unlock failed');
+    }
+  }, []);
+
+  // Add/remove fullscreen class on body to hide app UI
   useEffect(() => {
-    if (isPortrait && containerRef.current) {
+    if (isFullscreen) {
+      document.body.classList.add('video-fullscreen-active');
+    } else {
+      document.body.classList.remove('video-fullscreen-active');
+    }
+    return () => {
+      document.body.classList.remove('video-fullscreen-active');
+    };
+  }, [isFullscreen]);
+
+  // Auto-enter fullscreen for both portrait and landscape videos
+  useEffect(() => {
+    if (containerRef.current) {
       enterFullscreen();
     }
-  }, [isPortrait]);
+  }, []);
 
   // Hide orientation hint after 4 seconds
   useEffect(() => {
@@ -99,8 +135,17 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   // Listen for fullscreen changes
   useEffect(() => {
-    const handleFullscreenChange = () => {
-      setIsFullscreen(!!document.fullscreenElement);
+    const handleFullscreenChange = async () => {
+      const inFullscreen = !!document.fullscreenElement || !!(document as any).webkitFullscreenElement;
+      setIsFullscreen(inFullscreen);
+      
+      if (inFullscreen && isLandscape) {
+        // Lock to landscape when entering fullscreen for landscape videos
+        await lockToLandscape();
+      } else if (!inFullscreen) {
+        // Unlock orientation when exiting fullscreen
+        unlockOrientation();
+      }
     };
 
     document.addEventListener('fullscreenchange', handleFullscreenChange);
@@ -109,8 +154,18 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     return () => {
       document.removeEventListener('fullscreenchange', handleFullscreenChange);
       document.removeEventListener('webkitfullscreenchange', handleFullscreenChange);
+      // Cleanup: ensure orientation is unlocked
+      unlockOrientation();
     };
-  }, []);
+  }, [isLandscape, lockToLandscape, unlockOrientation]);
+
+  // Cleanup on unmount
+  useEffect(() => {
+    return () => {
+      unlockOrientation();
+      document.body.classList.remove('video-fullscreen-active');
+    };
+  }, [unlockOrientation]);
 
   const formatTimeRemaining = (seconds: number): string => {
     const mins = Math.floor(seconds / 60);
@@ -127,6 +182,11 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
           await (containerRef.current as any).webkitRequestFullscreen();
         }
         setIsFullscreen(true);
+        
+        // Lock orientation for landscape videos
+        if (isLandscape) {
+          await lockToLandscape();
+        }
       }
     } catch (err) {
       console.log('Fullscreen not supported or denied');
@@ -135,10 +195,15 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
 
   const exitFullscreen = async () => {
     try {
-      if (document.fullscreenElement) {
-        await document.exitFullscreen();
-      } else if ((document as any).webkitExitFullscreen) {
-        await (document as any).webkitExitFullscreen();
+      // Unlock orientation first
+      unlockOrientation();
+      
+      if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          await (document as any).webkitExitFullscreen();
+        }
       }
       setIsFullscreen(false);
     } catch (err) {
@@ -154,12 +219,22 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
     }
   };
 
-  const handleClose = useCallback(() => {
-    if (isFullscreen) {
-      exitFullscreen();
+  const handleClose = useCallback(async () => {
+    // Exit fullscreen and unlock orientation before closing
+    unlockOrientation();
+    if (document.fullscreenElement || (document as any).webkitFullscreenElement) {
+      try {
+        if (document.exitFullscreen) {
+          await document.exitFullscreen();
+        } else if ((document as any).webkitExitFullscreen) {
+          await (document as any).webkitExitFullscreen();
+        }
+      } catch (err) {
+        // Continue even if fullscreen exit fails
+      }
     }
     setShowEndMessage(true);
-  }, [isFullscreen]);
+  }, [unlockOrientation]);
 
   const handleEndMessageClose = useCallback(() => {
     setShowEndMessage(false);
@@ -213,27 +288,29 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
       )}
     >
       {/* Header */}
-      <div className="absolute top-0 left-0 right-0 z-10 p-4 bg-gradient-to-b from-black/80 to-transparent">
+      <div className="absolute top-0 left-0 right-0 z-10 p-4 bg-gradient-to-b from-black/80 to-transparent safe-area-top">
         <div className="flex items-center justify-between">
           <h2 className="text-white font-semibold text-lg line-clamp-1 flex-1 mr-4">
             {title}
           </h2>
           <div className="flex items-center gap-2">
-            {/* Fullscreen toggle for landscape videos */}
-            {!isPortrait && (
-              <Button
-                variant="ghost"
-                size="icon"
-                className="text-white hover:bg-white/20"
-                onClick={toggleFullscreen}
-                aria-label={isFullscreen 
-                  ? (language === 'bm' ? 'Keluar skrin penuh' : 'Exit fullscreen')
-                  : (language === 'bm' ? 'Skrin penuh' : 'Fullscreen')
-                }
-              >
+            {/* Fullscreen toggle */}
+            <Button
+              variant="ghost"
+              size="icon"
+              className="text-white hover:bg-white/20"
+              onClick={toggleFullscreen}
+              aria-label={isFullscreen 
+                ? (language === 'bm' ? 'Keluar skrin penuh' : 'Exit fullscreen')
+                : (language === 'bm' ? 'Skrin penuh' : 'Fullscreen')
+              }
+            >
+              {isFullscreen ? (
+                <Minimize2 className="w-5 h-5" />
+              ) : (
                 <Maximize2 className="w-5 h-5" />
-              </Button>
-            )}
+              )}
+            </Button>
             <Button
               variant="ghost"
               size="icon"
