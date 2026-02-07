@@ -92,3 +92,35 @@ html, body {
 .offline-enter {
   animation: slide-down 0.3s ease-out forwards;
 }
+
+/* Video fullscreen mode - hide app UI */
+body.video-fullscreen-active nav,
+body.video-fullscreen-active .bottom-nav,
+body.video-fullscreen-active [class*="fixed bottom-0"] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* Ensure video container fills entire screen in fullscreen */
+body.video-fullscreen-active {
+  overflow: hidden !important;
+}
+
+/* Fullscreen pseudo-class fallback */
+:fullscreen {
+  background: black;
+}
+
+::backdrop {
+  background: black;
+}
+
+:-webkit-full-screen {
+  background: black;
+}
+
+::-webkit-backdrop {
+  background: black;
+}
