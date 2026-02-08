@@ -9,6 +9,7 @@ import RequireChildGuard from '@/components/RequireChildGuard';
 import VideoPlayer from '@/components/video-room/VideoPlayer';
 import HeroVideoCard from '@/components/video-room/HeroVideoCard';
 import VideoRow from '@/components/video-room/VideoRow';
+import ContinueWatchingRow from '@/components/video-room/ContinueWatchingRow';
 import TimeLimitPill from '@/components/video-room/TimeLimitPill';
 import VideoEmptyState from '@/components/video-room/VideoEmptyStates';
 import { useVideoChannels } from '@/hooks/useVideoChannels';
@@ -255,24 +256,32 @@ const Video: React.FC = () => {
             <VideoEmptyState type="time_limit_reached" language={language} />
           ) : (
             <>
-              {/* Hero Video Card */}
-              {heroVideo && (
-                <section>
-                  <HeroVideoCard
-                    videoId={heroVideo.video_id}
-                    title={heroVideo.title}
-                    titleBm={heroVideo.title_bm}
-                    thumbnailUrl={heroVideo.thumbnail_url}
-                    durationSeconds={heroVideo.duration_seconds}
-                    category={heroVideo.categories[0] || 'speech'}
-                    language={language}
-                    onSelect={handleSelectVideo}
-                    isDisabled={isTimeLimitReached}
-                  />
-                </section>
-              )}
+               {/* Hero Video Card */}
+               {heroVideo && (
+                 <section>
+                   <HeroVideoCard
+                     videoId={heroVideo.video_id}
+                     title={heroVideo.title}
+                     titleBm={heroVideo.title_bm}
+                     thumbnailUrl={heroVideo.thumbnail_url}
+                     durationSeconds={heroVideo.duration_seconds}
+                     category={heroVideo.categories[0] || 'speech'}
+                     language={language}
+                     onSelect={handleSelectVideo}
+                     isDisabled={isTimeLimitReached}
+                   />
+                 </section>
+               )}
 
-              {/* Category Rows */}
+               {/* Continue Watching Row */}
+               <ContinueWatchingRow
+                 videos={videos}
+                 language={language}
+                 onSelectVideo={handleSelectVideo}
+                 isDisabled={isTimeLimitReached}
+               />
+
+               {/* Category Rows */}
               {Object.entries(videosByCategory).map(([category, categoryVideos]) => {
                 // Skip if only hero video in category
                 const videosToShow = categoryVideos.filter(v => v.video_id !== heroVideo?.video_id);
