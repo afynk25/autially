@@ -11,6 +11,7 @@ import HeroVideoCard from '@/components/video-room/HeroVideoCard';
 import VideoRow from '@/components/video-room/VideoRow';
 import ContinueWatchingRow from '@/components/video-room/ContinueWatchingRow';
 import RecentlyAddedRow from '@/components/video-room/RecentlyAddedRow';
+import TrendingRow from '@/components/video-room/TrendingRow';
 import TimeLimitPill from '@/components/video-room/TimeLimitPill';
 import VideoEmptyState from '@/components/video-room/VideoEmptyStates';
 import { useVideoChannels } from '@/hooks/useVideoChannels';
@@ -284,6 +285,14 @@ const Video: React.FC = () => {
 
                {/* Recently Added Row */}
                <RecentlyAddedRow
+                 videos={videos}
+                 language={language}
+                 onSelectVideo={handleSelectVideo}
+                 isDisabled={isTimeLimitReached}
+               />
+
+               {/* Trending Row */}
+               <TrendingRow
                  videos={videos}
                  language={language}
                  onSelectVideo={handleSelectVideo}
