@@ -1039,6 +1039,15 @@ export type Database = {
     }
     Functions: {
       cleanup_old_watch_sessions: { Args: never; Returns: undefined }
+      get_trending_video_stats: {
+        Args: never
+        Returns: {
+          popularity_score: number
+          total_completions: number
+          total_watches: number
+          video_id: string
+        }[]
+      }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
