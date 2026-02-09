@@ -7,9 +7,11 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useLanguage } from '@/contexts/LanguageContext';
-import { useCreatorProfile } from '@/hooks/useCreatorProfile';
+import { useAuth } from '@/contexts/AuthContext';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { db } from '@/lib/firebase';
 
 const CATEGORY_CONFIG = {
   speech: { 
@@ -56,7 +58,7 @@ type Step = typeof STEPS[number];
 const CreatorOnboarding: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
-  const { createProfile, loading } = useCreatorProfile();
+  const { user, loading } = useAuth();
   const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState<Step>('type');
@@ -87,26 +89,62 @@ const CreatorOnboarding: React.FC = () => {
 
   const handleNext = async () => {
     if (currentStep === 'guidelines') {
-      // Submit the profile
-      setSubmitting(true);
-      try {
-        await createProfile({
-          display_name: displayName.trim(),
-          bio: bio.trim() || undefined,
-          category: selectedCategories,
-          school_name: isSchool ? schoolName.trim() : undefined,
-          is_school: isSchool,
-        });
-        setCurrentStep('complete');
-      } catch (err) {
-        console.error('Error creating profile:', err);
+      // Submit the profile to Firestore
+      if (!user?.uid) {
         toast({
           title: language === 'bm' ? 'Ralat' : 'Error',
           description: language === 'bm' 
-            ? 'Gagal mencipta profil. Sila cuba lagi.'
-            : 'Failed to create profile. Please try again.',
+            ? 'Sila log masuk semula.'
+            : 'Please log in again.',
           variant: 'destructive',
         });
+        return;
+      }
+
+      setSubmitting(true);
+      try {
+        // Create creator profile in Firestore with exact schema
+        // Using setDoc with docId = auth.uid (NOT auto-generated ID)
+        const creatorProfileRef = doc(db, 'creator_profiles', user.uid);
+        
+        await setDoc(creatorProfileRef, {
+          userId: user.uid,
+          role: 'creator',
+          status: 'pending',
+          agreedToEthics: true,
+          createdAt: serverTimestamp(),
+          // Additional fields for admin review
+          displayName: displayName.trim(),
+          bio: bio.trim() || null,
+          categories: selectedCategories,
+          schoolName: isSchool ? schoolName.trim() : null,
+          isSchool: isSchool,
+        });
+
+        console.log('Creator profile created successfully in Firestore:', user.uid);
+        setCurrentStep('complete');
+      } catch (err: any) {
+        // Log full error for debugging
+        console.error('Full Firestore error creating creator profile:', err);
+        console.error('Error code:', err?.code);
+        console.error('Error message:', err?.message);
+
+        // Check for permission-denied error
+        const errorMessage = err?.code === 'permission-denied'
+          ? (language === 'bm' 
+              ? 'Profil tidak dapat dicipta. Sila cuba lagi atau hubungi sokongan.'
+              : 'Profile could not be created. Please try again or contact support.')
+          : (language === 'bm' 
+              ? 'Gagal mencipta profil. Sila cuba lagi.'
+              : 'Failed to create profile. Please try again.');
+
+        toast({
+          title: language === 'bm' ? 'Ralat' : 'Error',
+          description: errorMessage,
+          variant: 'destructive',
+        });
+        // Do NOT continue onboarding if profile creation fails
+        return;
       } finally {
         setSubmitting(false);
       }
