@@ -53,7 +53,7 @@ const CreatorApplication: React.FC = () => {
   const { language } = useLanguage();
   const { user } = useAuth();
   const { profile } = useFirestoreProfile();
-  const { myApplication, loading, canApply, submitApplication } = useCreatorApplications();
+  const { myApplication, loading, canApply, submitApplication, isSubmitting } = useCreatorApplications();
   const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -200,11 +200,11 @@ const CreatorApplication: React.FC = () => {
   const canSubmit = formData.sampleLinks.some((l) => l.trim()) && formData.agreedToGuidelines;
 
   const handleSubmit = async () => {
-    if (!canSubmit) return;
+    if (!canSubmit || isSubmitting || submitting) return;
 
     setSubmitting(true);
     try {
-      const success = await submitApplication({
+      const result = await submitApplication({
         applicantName: formData.applicantName,
         email: formData.email,
         roleType: formData.roleType as RoleType,
@@ -214,7 +214,7 @@ const CreatorApplication: React.FC = () => {
         sampleLinks: formData.sampleLinks.filter((l) => l.trim()),
       });
 
-      if (success) {
+      if (result.success) {
         toast({
           title: language === 'bm' ? 'Permohonan dihantar!' : 'Application submitted!',
           description: language === 'bm' 
@@ -222,12 +222,18 @@ const CreatorApplication: React.FC = () => {
             : 'Your application is being reviewed.',
         });
       } else {
-        throw new Error('Failed to submit');
+        // Show specific error message (includes Firestore permission-denied handling)
+        toast({
+          title: language === 'bm' ? 'Ralat' : 'Error',
+          description: result.error || (language === 'bm' ? 'Gagal menghantar permohonan' : 'Failed to submit application'),
+          variant: 'destructive',
+        });
       }
     } catch (err) {
+      console.error('Unexpected error during submission:', err);
       toast({
         title: language === 'bm' ? 'Ralat' : 'Error',
-        description: language === 'bm' ? 'Gagal menghantar permohonan' : 'Failed to submit application',
+        description: 'Permohonan tidak dapat dihantar. Sila cuba lagi atau hubungi sokongan.',
         variant: 'destructive',
       });
     } finally {
@@ -529,10 +535,10 @@ const CreatorApplication: React.FC = () => {
           ) : (
             <Button
               onClick={handleSubmit}
-              disabled={!canSubmit || submitting}
+              disabled={!canSubmit || submitting || isSubmitting}
               className="flex-1 rounded-xl"
             >
-              {submitting ? (
+              {(submitting || isSubmitting) ? (
                 <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               ) : (
                 <CheckCircle2 className="w-4 h-4 mr-2" />
