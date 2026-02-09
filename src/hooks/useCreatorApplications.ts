@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { 
   collection, 
   doc, 
@@ -29,6 +29,8 @@ export interface CreatorApplication {
   experienceDescription: string;
   contentType: ContentType[];
   sampleLinks: string[];
+  exampleLinks?: string[];
+  agreedToGuidelines?: boolean;
   status: ApplicationStatus;
   adminNotes?: string;
   createdAt?: Timestamp;
@@ -42,6 +44,8 @@ export const useCreatorApplications = () => {
   const [allApplications, setAllApplications] = useState<CreatorApplication[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
+  const submittingRef = useRef(false);
 
   // Load user's own application
   const loadMyApplication = useCallback(async () => {
@@ -103,20 +107,54 @@ export const useCreatorApplications = () => {
     loadMyApplication();
   }, [loadMyApplication]);
 
-  // Submit new application
+  // Submit new application with exact schema required
   const submitApplication = async (
-    applicationData: Omit<CreatorApplication, 'id' | 'userId' | 'status' | 'createdAt'>
-  ): Promise<boolean> => {
-    if (!user?.uid) return false;
+    applicationData: Omit<CreatorApplication, 'id' | 'userId' | 'status' | 'createdAt' | 'exampleLinks' | 'agreedToGuidelines'>
+  ): Promise<{ success: boolean; error?: string }> => {
+    // Prevent duplicate submissions
+    if (submittingRef.current || isSubmitting) {
+      return { success: false, error: 'Submission in progress' };
+    }
+
+    if (!user?.uid) {
+      return { success: false, error: 'User not authenticated' };
+    }
+
+    submittingRef.current = true;
+    setIsSubmitting(true);
 
     try {
+      // Check if user already has a pending application
       const applicationsRef = collection(db, 'creator_applications');
-      
+      const existingQuery = query(
+        applicationsRef,
+        where('userId', '==', user.uid),
+        where('status', '==', 'pending')
+      );
+      const existingSnapshot = await getDocs(existingQuery);
+
+      if (!existingSnapshot.empty) {
+        return { 
+          success: false, 
+          error: 'Permohonan tidak dapat dihantar. Sila cuba lagi atau hubungi sokongan.' 
+        };
+      }
+
+      // Submit with exact schema as specified
       const newApplication = {
-        ...applicationData,
         userId: user.uid,
+        exampleLinks: applicationData.sampleLinks.filter((l) => l.trim()),
+        agreedToGuidelines: true,
         status: 'pending' as ApplicationStatus,
         createdAt: serverTimestamp(),
+        // Also store additional fields for admin review
+        applicantName: applicationData.applicantName,
+        email: applicationData.email,
+        roleType: applicationData.roleType,
+        organizationName: applicationData.organizationName || null,
+        experienceDescription: applicationData.experienceDescription,
+        contentType: applicationData.contentType,
+        sampleLinks: applicationData.sampleLinks.filter((l) => l.trim()),
       };
 
       const docRef = await addDoc(applicationsRef, newApplication);
@@ -128,11 +166,29 @@ export const useCreatorApplications = () => {
         status: 'pending',
       } as CreatorApplication);
 
-      return true;
-    } catch (err) {
-      console.error('Error submitting application:', err);
-      setError('Failed to submit application');
-      return false;
+      return { success: true };
+    } catch (err: any) {
+      // Log full error for debugging
+      console.error('Full error submitting application:', err);
+      console.error('Error code:', err?.code);
+      console.error('Error message:', err?.message);
+
+      // Handle Firestore permission-denied error
+      if (err?.code === 'permission-denied') {
+        return { 
+          success: false, 
+          error: 'Permohonan tidak dapat dihantar. Sila cuba lagi atau hubungi sokongan.' 
+        };
+      }
+
+      // Generic error fallback
+      return { 
+        success: false, 
+        error: 'Permohonan tidak dapat dihantar. Sila cuba lagi atau hubungi sokongan.' 
+      };
+    } finally {
+      submittingRef.current = false;
+      setIsSubmitting(false);
     }
   };
 
@@ -216,6 +272,7 @@ export const useCreatorApplications = () => {
     allApplications,
     loading,
     error,
+    isSubmitting,
     hasApplication,
     applicationStatus,
     canApply,
