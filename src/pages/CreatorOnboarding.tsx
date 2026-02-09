@@ -105,7 +105,7 @@ const CreatorOnboarding: React.FC = () => {
       try {
         // Create creator profile in Firestore with exact schema
         // Using setDoc with docId = auth.uid (NOT auto-generated ID)
-        const creatorProfileRef = doc(db, 'creator_profiles', user.uid);
+        const creatorProfileRef = doc(db, 'creators', user.uid);
         
         await setDoc(creatorProfileRef, {
           userId: user.uid,
@@ -113,30 +113,17 @@ const CreatorOnboarding: React.FC = () => {
           status: 'pending',
           agreedToEthics: true,
           createdAt: serverTimestamp(),
-          // Additional fields for admin review
-          displayName: displayName.trim(),
-          bio: bio.trim() || null,
-          categories: selectedCategories,
-          schoolName: isSchool ? schoolName.trim() : null,
-          isSchool: isSchool,
         });
 
         console.log('Creator profile created successfully in Firestore:', user.uid);
         setCurrentStep('complete');
-      } catch (err: any) {
+      } catch (error: any) {
         // Log full error for debugging
-        console.error('Full Firestore error creating creator profile:', err);
-        console.error('Error code:', err?.code);
-        console.error('Error message:', err?.message);
+        console.error(error.code, error.message);
 
-        // Check for permission-denied error
-        const errorMessage = err?.code === 'permission-denied'
-          ? (language === 'bm' 
-              ? 'Profil tidak dapat dicipta. Sila cuba lagi atau hubungi sokongan.'
-              : 'Profile could not be created. Please try again or contact support.')
-          : (language === 'bm' 
-              ? 'Gagal mencipta profil. Sila cuba lagi.'
-              : 'Failed to create profile. Please try again.');
+        const errorMessage = language === 'bm' 
+          ? 'Profil tidak dapat dicipta. Sila cuba lagi atau hubungi sokongan.'
+          : 'Profile could not be created. Please try again or contact support.';
 
         toast({
           title: language === 'bm' ? 'Ralat' : 'Error',
