@@ -15,7 +15,6 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useGuidedTour } from '@/contexts/GuidedTourContext';
-import { useCreatorApplications } from '@/hooks/useCreatorApplications';
 import { useCreatorStatus } from '@/hooks/useCreatorStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
@@ -28,7 +27,6 @@ const Profile: React.FC = () => {
   const { profile, loading, updateParentProfile, updateChildProfile, role, isAdmin, isCreator } = useFirestoreProfile();
   const { startTour } = useGuidedTour();
   const { toast } = useToast();
-  const { hasApplication, applicationStatus } = useCreatorApplications();
   const { isApprovedCreator, isPendingCreator, hasCreatorDoc, loading: creatorStatusLoading } = useCreatorStatus();
 
   const [showParentDialog, setShowParentDialog] = useState(false);
@@ -95,16 +93,10 @@ const Profile: React.FC = () => {
       customLabel: language === 'bm' ? 'Mohon Jadi Pencipta' : 'Apply as Creator',
       description: isPendingCreator
         ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
-        : hasApplication 
-          ? (applicationStatus === 'pending' 
-              ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
-              : applicationStatus === 'rejected'
-                ? (language === 'bm' ? 'Permohonan ditolak' : 'Application rejected')
-                : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'))
-          : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'),
+        : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'),
       action: () => navigate('/creator/apply'),
-      highlight: !hasApplication && !isPendingCreator,
-      badge: isPendingCreator ? 'pending' : (hasApplication ? applicationStatus : undefined),
+      highlight: !isPendingCreator && !hasCreatorDoc,
+      badge: isPendingCreator ? 'pending' : undefined,
     }] : []),
     {
       icon: User,
