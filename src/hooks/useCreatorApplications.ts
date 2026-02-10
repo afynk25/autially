@@ -5,7 +5,8 @@ import {
   getDoc, 
   getDocs, 
   addDoc, 
-  updateDoc, 
+  updateDoc,
+  setDoc, 
   query, 
   where, 
   orderBy, 
@@ -211,7 +212,29 @@ export const useCreatorApplications = () => {
         reviewedBy: adminUid,
       });
 
-      // Update user's role to 'creator'
+      // Update creators/{userId}.status to 'approved' (single source of truth)
+      const creatorRef = doc(db, 'creators', appData.userId);
+      const creatorSnap = await getDoc(creatorRef);
+      if (creatorSnap.exists()) {
+        await updateDoc(creatorRef, {
+          status: 'approved',
+          reviewedAt: serverTimestamp(),
+          reviewedBy: adminUid,
+        });
+      } else {
+        // Create the creators doc if it doesn't exist yet
+        await setDoc(creatorRef, {
+          userId: appData.userId,
+          role: 'creator',
+          status: 'approved',
+          agreedToEthics: true,
+          createdAt: serverTimestamp(),
+          reviewedAt: serverTimestamp(),
+          reviewedBy: adminUid,
+        });
+      }
+
+      // Also update user's role in profiles collection
       const profileRef = doc(db, 'profiles', appData.userId);
       await updateDoc(profileRef, {
         role: 'creator',
