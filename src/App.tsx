@@ -22,6 +22,7 @@ import ProtectedRoute from "@/components/ProtectedRoute";
 import RoleGuard from "@/components/RoleGuard";
 import RequireChildGuard from "@/components/RequireChildGuard";
 import ErrorBoundary from "@/components/ErrorBoundary";
+import { useCreatorStatus } from "@/hooks/useCreatorStatus";
 import LandingPage from "./pages/LandingPage";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
@@ -56,6 +57,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import CreatorDashboard from "./pages/CreatorDashboard";
 import CreatorOnboarding from "./pages/CreatorOnboarding";
 import CreatorApplication from "./pages/CreatorApplication";
+import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
 
@@ -76,6 +78,35 @@ const AuthRoute: React.FC<{ children: React.ReactNode }> = ({ children }) => {
     return <Navigate to="/app" replace />;
   }
   
+  return <>{children}</>;
+};
+
+// Guard for creator routes using Firestore creators/{uid}.status
+const CreatorRouteGuard: React.FC<{
+  children: React.ReactNode;
+  requireApproved?: boolean;
+  blockIfApproved?: boolean;
+}> = ({ children, requireApproved, blockIfApproved }) => {
+  const { isApprovedCreator, loading } = useCreatorStatus();
+
+  if (loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  // If route requires approved creator and user is not → redirect to onboarding
+  if (requireApproved && !isApprovedCreator) {
+    return <Navigate to="/creator/onboarding" replace />;
+  }
+
+  // If route should block approved creators → redirect to creator studio
+  if (blockIfApproved && isApprovedCreator) {
+    return <Navigate to="/creator" replace />;
+  }
+
   return <>{children}</>;
 };
 
@@ -331,26 +362,32 @@ const AppRoutes = () => {
         </RoleGuard>
       } />
       
-      {/* Creator routes - creator and admin roles */}
+      {/* Creator routes - use Firestore creators/{uid}.status as source of truth */}
       <Route path="/creator" element={
-        <RoleGuard allowedRoles={['creator', 'admin']} redirectTo="/creator/onboarding">
-          <div className="min-h-screen bg-background">
-            <CreatorDashboard />
-          </div>
-        </RoleGuard>
+        <ProtectedRoute>
+          <CreatorRouteGuard requireApproved>
+            <div className="min-h-screen bg-background">
+              <CreatorDashboard />
+            </div>
+          </CreatorRouteGuard>
+        </ProtectedRoute>
       } />
       <Route path="/creator/onboarding" element={
         <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <CreatorOnboarding />
-          </div>
+          <CreatorRouteGuard blockIfApproved>
+            <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+              <CreatorOnboarding />
+            </div>
+          </CreatorRouteGuard>
         </ProtectedRoute>
       } />
       <Route path="/creator/apply" element={
         <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <CreatorApplication />
-          </div>
+          <CreatorRouteGuard blockIfApproved>
+            <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+              <CreatorApplication />
+            </div>
+          </CreatorRouteGuard>
         </ProtectedRoute>
       } />
       

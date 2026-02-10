@@ -16,6 +16,7 @@ import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useGuidedTour } from '@/contexts/GuidedTourContext';
 import { useCreatorApplications } from '@/hooks/useCreatorApplications';
+import { useCreatorStatus } from '@/hooks/useCreatorStatus';
 import { cn } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { SUPPORT_EMAIL, getSupportCopy } from '@/config/support';
@@ -28,6 +29,7 @@ const Profile: React.FC = () => {
   const { startTour } = useGuidedTour();
   const { toast } = useToast();
   const { hasApplication, applicationStatus } = useCreatorApplications();
+  const { isApprovedCreator, isPendingCreator, hasCreatorDoc, loading: creatorStatusLoading } = useCreatorStatus();
 
   const [showParentDialog, setShowParentDialog] = useState(false);
   const [showChildDialog, setShowChildDialog] = useState(false);
@@ -77,8 +79,8 @@ const Profile: React.FC = () => {
       action: () => navigate('/admin'),
       highlight: true,
     }] : []),
-    // Creator Studio - only visible to creators (and admins)
-    ...(isCreator ? [{
+    // Creator Studio - visible to approved creators (from Firestore creators collection) and admins
+    ...(isApprovedCreator || isAdmin ? [{
       icon: Video,
       labelKey: 'profile.creatorStudio',
       customLabel: language === 'bm' ? 'Studio Pencipta' : 'Creator Studio',
@@ -86,21 +88,23 @@ const Profile: React.FC = () => {
       action: () => navigate('/creator'),
       highlight: true,
     }] : []),
-    // Apply as Creator - only visible if NOT a creator and NOT admin
-    ...(!isCreator && !isAdmin ? [{
+    // Apply as Creator - only visible if NOT an approved creator and NOT admin
+    ...(!isApprovedCreator && !isAdmin ? [{
       icon: UserPlus,
       labelKey: 'profile.applyCreator',
       customLabel: language === 'bm' ? 'Mohon Jadi Pencipta' : 'Apply as Creator',
-      description: hasApplication 
-        ? (applicationStatus === 'pending' 
-            ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
-            : applicationStatus === 'rejected'
-              ? (language === 'bm' ? 'Permohonan ditolak' : 'Application rejected')
-              : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'))
-        : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'),
+      description: isPendingCreator
+        ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
+        : hasApplication 
+          ? (applicationStatus === 'pending' 
+              ? (language === 'bm' ? 'Permohonan sedang disemak' : 'Application under review')
+              : applicationStatus === 'rejected'
+                ? (language === 'bm' ? 'Permohonan ditolak' : 'Application rejected')
+                : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'))
+          : (language === 'bm' ? 'Kongsi kandungan pendidikan' : 'Share educational content'),
       action: () => navigate('/creator/apply'),
-      highlight: !hasApplication,
-      badge: hasApplication ? applicationStatus : undefined,
+      highlight: !hasApplication && !isPendingCreator,
+      badge: isPendingCreator ? 'pending' : (hasApplication ? applicationStatus : undefined),
     }] : []),
     {
       icon: User,
