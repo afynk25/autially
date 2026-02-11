@@ -83,33 +83,12 @@ const CreatorDashboard: React.FC = () => {
   }
 
   // If no creator profile exists yet, redirect to onboarding
-  if (!isCreator && !profile) {
-    navigate('/creator/onboarding');
-    return null;
-  }
-
-  // Profile not yet approved
-  if (!profile?.is_active) {
+  // Route guard (CreatorRouteGuard in App.tsx) already ensures only approved creators reach here.
+  // If Supabase profile hasn't loaded yet, show loading instead of redirecting.
+  if (!profile) {
     return (
-      <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background p-4">
-        <header className="mb-8">
-          <Button variant="ghost" size="icon" onClick={() => navigate(-1)} className="rounded-xl mb-4">
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-        </header>
-        <div className="text-center py-12">
-          <div className="w-20 h-20 mx-auto mb-4 rounded-full bg-amber-100 flex items-center justify-center">
-            <Clock3 className="w-10 h-10 text-amber-600" />
-          </div>
-          <h2 className="text-xl font-bold text-foreground mb-2">
-            {language === 'bm' ? 'Menunggu Kelulusan' : 'Pending Approval'}
-          </h2>
-          <p className="text-muted-foreground max-w-sm mx-auto">
-            {language === 'bm' 
-              ? 'Profil pencipta anda sedang disemak. Kami akan menghubungi anda melalui e-mel.'
-              : 'Your creator profile is being reviewed. We will contact you via email.'}
-          </p>
-        </div>
+      <div className="min-h-screen flex items-center justify-center">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
   }
