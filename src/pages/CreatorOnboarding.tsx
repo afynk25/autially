@@ -8,9 +8,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
+import { useCreatorStatus } from '@/hooks/useCreatorStatus';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
-import { doc, setDoc, serverTimestamp } from 'firebase/firestore';
+import { doc, getDoc, setDoc, serverTimestamp } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 
 const CATEGORY_CONFIG = {
@@ -59,6 +60,7 @@ const CreatorOnboarding: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { user, loading } = useAuth();
+  const { isApprovedCreator, loading: creatorStatusLoading } = useCreatorStatus();
   const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState<Step>('type');
@@ -103,17 +105,26 @@ const CreatorOnboarding: React.FC = () => {
 
       setSubmitting(true);
       try {
-        // Create creator profile in Firestore with exact schema
-        // Using setDoc with docId = auth.uid (NOT auto-generated ID)
+        // CRITICAL: Check creators/{uid}.status before writing
+        // Prevent overwriting an already-approved status
         const creatorProfileRef = doc(db, 'creators', user.uid);
+        const existingDoc = await getDoc(creatorProfileRef);
         
+        if (existingDoc.exists() && existingDoc.data()?.status === 'approved') {
+          // Already approved — do NOT overwrite, redirect to studio
+          console.warn('Creator already approved, blocking onboarding write');
+          navigate('/creator', { replace: true });
+          return;
+        }
+
+        // Only create if no doc exists or status is not approved
         await setDoc(creatorProfileRef, {
           userId: user.uid,
           role: 'creator',
           status: 'pending',
           agreedToEthics: true,
           createdAt: serverTimestamp(),
-        });
+        }, { merge: false });
 
         console.log('Creator profile created successfully in Firestore:', user.uid);
         setCurrentStep('complete');
@@ -160,12 +171,18 @@ const CreatorOnboarding: React.FC = () => {
     );
   };
 
-  if (loading) {
+  if (loading || creatorStatusLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
     );
+  }
+
+  // If already approved, redirect immediately — never show onboarding
+  if (isApprovedCreator) {
+    navigate('/creator', { replace: true });
+    return null;
   }
 
   return (
