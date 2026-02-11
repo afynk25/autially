@@ -6,7 +6,8 @@ import {
   getDocs, 
   addDoc, 
   updateDoc,
-  setDoc, 
+  setDoc,
+  deleteDoc,
   query, 
   where, 
   orderBy, 
@@ -125,6 +126,17 @@ export const useCreatorApplications = () => {
     setIsSubmitting(true);
 
     try {
+      // CRITICAL: Check creators/{uid}.status before allowing submission
+      // If already approved, block the write entirely
+      const creatorRef = doc(db, 'creators', user.uid);
+      const creatorSnap = await getDoc(creatorRef);
+      if (creatorSnap.exists() && creatorSnap.data()?.status === 'approved') {
+        return { 
+          success: false, 
+          error: 'You are already an approved creator.' 
+        };
+      }
+
       // Check if user already has a pending application
       const applicationsRef = collection(db, 'creator_applications');
       const existingQuery = query(
@@ -206,8 +218,10 @@ export const useCreatorApplications = () => {
 
       const appData = appSnap.data() as CreatorApplication;
 
+      // Archive the application: mark as approved + read-only flag
       await updateDoc(appRef, {
         status: 'approved',
+        archived: true,
         reviewedAt: serverTimestamp(),
         reviewedBy: adminUid,
       });
@@ -218,8 +232,11 @@ export const useCreatorApplications = () => {
       if (creatorSnap.exists()) {
         await updateDoc(creatorRef, {
           status: 'approved',
-          reviewedAt: serverTimestamp(),
-          reviewedBy: adminUid,
+          approvedAt: serverTimestamp(),
+          approvedBy: adminUid,
+          // Clear any onboarding-related fields
+          onboardingStep: null,
+          onboardingComplete: null,
         });
       } else {
         // Create the creators doc if it doesn't exist yet
@@ -229,9 +246,17 @@ export const useCreatorApplications = () => {
           status: 'approved',
           agreedToEthics: true,
           createdAt: serverTimestamp(),
-          reviewedAt: serverTimestamp(),
-          reviewedBy: adminUid,
+          approvedAt: serverTimestamp(),
+          approvedBy: adminUid,
         });
+      }
+
+      // Clear any onboarding_steps doc for this user (if it exists)
+      try {
+        const onboardingRef = doc(db, 'onboarding_steps', appData.userId);
+        await deleteDoc(onboardingRef);
+      } catch {
+        // Silently ignore — doc may not exist
       }
 
       // Also update user's role in profiles collection
