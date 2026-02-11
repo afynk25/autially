@@ -23,6 +23,7 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useAuth } from '@/contexts/AuthContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { useCreatorApplications, RoleType, ContentType } from '@/hooks/useCreatorApplications';
+import { useCreatorStatus } from '@/hooks/useCreatorStatus';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
 
@@ -54,6 +55,7 @@ const CreatorApplication: React.FC = () => {
   const { user } = useAuth();
   const { profile } = useFirestoreProfile();
   const { myApplication, loading, canApply, submitApplication, isSubmitting } = useCreatorApplications();
+  const { isApprovedCreator, loading: creatorStatusLoading } = useCreatorStatus();
   const { toast } = useToast();
 
   const [currentStep, setCurrentStep] = useState(1);
@@ -71,8 +73,15 @@ const CreatorApplication: React.FC = () => {
     agreedToGuidelines: false,
   });
 
-  // If user has existing application, show status
-  if (!loading && myApplication) {
+  // If creators/{uid}.status is approved, redirect to Creator Studio immediately
+  // This overrides any stale data from creator_applications collection
+  if (!creatorStatusLoading && isApprovedCreator) {
+    navigate('/creator', { replace: true });
+    return null;
+  }
+
+  // If user has existing application and is NOT approved, show status from application
+  if (!loading && !creatorStatusLoading && myApplication) {
     return (
       <div className="min-h-screen bg-gradient-to-b from-pastel-cream to-background pb-24">
         <header className="sticky top-0 z-10 bg-pastel-cream/80 backdrop-blur-sm border-b border-border/30 px-4 py-4">
@@ -241,7 +250,7 @@ const CreatorApplication: React.FC = () => {
     }
   };
 
-  if (loading) {
+  if (loading || creatorStatusLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />

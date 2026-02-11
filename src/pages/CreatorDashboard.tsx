@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { 
   ArrowLeft, Plus, Video, Clock, Users, TrendingUp, 
@@ -15,8 +15,10 @@ import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useCreatorProfile, CreatorVideo } from '@/hooks/useCreatorProfile';
+import { useCreatorStatus } from '@/hooks/useCreatorStatus';
 import { useToast } from '@/hooks/use-toast';
 import { cn } from '@/lib/utils';
+import { supabase } from '@/integrations/supabase/client';
 
 const CATEGORY_OPTIONS = [
   { value: 'speech', en: 'Speech & Language', bm: 'Pertuturan' },
@@ -53,14 +55,16 @@ const CreatorDashboard: React.FC = () => {
   const { language } = useLanguage();
   const { 
     profile, videos, earnings, payouts, loading, isCreator,
-    addVideo, updateVideo, deleteVideo, getImpactSummary
+    addVideo, updateVideo, deleteVideo, getImpactSummary, refresh
   } = useCreatorProfile();
+  const { isApprovedCreator, creatorDoc, loading: creatorStatusLoading } = useCreatorStatus();
   const { toast } = useToast();
 
   const [showAddVideoDialog, setShowAddVideoDialog] = useState(false);
   const [showPreviewDialog, setShowPreviewDialog] = useState(false);
   const [previewVideoId, setPreviewVideoId] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [autoCreating, setAutoCreating] = useState(false);
 
   // Form state for new video
   const [newVideoUrl, setNewVideoUrl] = useState('');
@@ -72,9 +76,44 @@ const CreatorDashboard: React.FC = () => {
   const [newVideoAgeMin, setNewVideoAgeMin] = useState(2);
   const [newVideoAgeMax, setNewVideoAgeMax] = useState(12);
 
+  // Auto-create Supabase creator_profiles row if Firestore says approved but no Supabase profile exists
+  useEffect(() => {
+    const autoCreateProfile = async () => {
+      if (
+        isApprovedCreator &&
+        !loading &&
+        !creatorStatusLoading &&
+        !profile &&
+        !autoCreating &&
+        creatorDoc?.userId
+      ) {
+        setAutoCreating(true);
+        try {
+          const { error } = await supabase.from('creator_profiles').insert({
+            user_id: creatorDoc.userId,
+            display_name: 'Creator',
+            category: [],
+            is_active: true,
+          });
+          if (!error) {
+            // Refetch the profile after creation
+            refresh?.();
+          } else {
+            console.error('Auto-create creator profile failed:', error);
+          }
+        } catch (err) {
+          console.error('Auto-create creator profile error:', err);
+        } finally {
+          setAutoCreating(false);
+        }
+      }
+    };
+    autoCreateProfile();
+  }, [isApprovedCreator, loading, creatorStatusLoading, profile, autoCreating, creatorDoc?.userId, refresh]);
+
   const impactSummary = getImpactSummary();
 
-  if (loading) {
+  if (loading || creatorStatusLoading || autoCreating) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -82,9 +121,8 @@ const CreatorDashboard: React.FC = () => {
     );
   }
 
-  // If no creator profile exists yet, redirect to onboarding
-  // Route guard (CreatorRouteGuard in App.tsx) already ensures only approved creators reach here.
-  // If Supabase profile hasn't loaded yet, show loading instead of redirecting.
+  // Route guard already ensures only approved creators reach here.
+  // If Supabase profile still doesn't exist after auto-create attempt, show loading.
   if (!profile) {
     return (
       <div className="min-h-screen flex items-center justify-center">
