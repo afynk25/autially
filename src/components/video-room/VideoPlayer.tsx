@@ -52,7 +52,7 @@ const VideoPlayer: React.FC<VideoPlayerProps> = ({
   const [watchedSeconds, setWatchedSeconds] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [showOrientationHint, setShowOrientationHint] = useState(true);
-  const timeTrackerRef = useRef<NodeJS.Timeout | null>(null);
+  const timeTrackerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const activity = language === 'bm' && suggestedActivityBm ? suggestedActivityBm : suggestedActivity;
   const isPortrait = orientation === 'portrait';
