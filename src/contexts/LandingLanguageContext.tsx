@@ -18,13 +18,13 @@ export const landingTranslations: LandingTranslations = {
   'nav.tryFree': { en: 'Try Free', bm: 'Cuba Percuma' },
 
   // Hero Section
-  'hero.badge': { en: '#1 Autism parent support in Malaysia', bm: 'Sokongan ibu bapa autism #1 di Malaysia' },
-  'hero.headline': { en: 'Understanding your child,', bm: 'Memahami anak anda,' },
-  'hero.headlineHighlight': { en: 'step by step', bm: 'langkah demi langkah' },
-  'hero.subheadline': { en: "You don't have to face this alone. Autially helps parents understand, guide, and grow together with their autistic children with love and care.", bm: 'Anda tidak perlu menghadapi ini sendirian. Autially membantu ibu bapa memahami, membimbing, dan berkembang bersama anak autisme dengan kasih sayang.' },
-  'hero.cta.primary': { en: 'Try Autially', bm: 'Cuba Autially' },
-  'hero.cta.secondary': { en: 'Learn More', bm: 'Ketahui Lebih Lanjut' },
-  'hero.trust.free': { en: 'Free to start', bm: 'Percuma untuk bermula' },
+  'hero.badge': { en: 'Digital School & AI Support for Autism', bm: 'Sekolah Digital & Sokongan AI untuk Autisme' },
+  'hero.headline': { en: 'Digital School & AI Support for', bm: 'Sekolah Digital & Sokongan AI untuk' },
+  'hero.headlineHighlight': { en: 'Children of Heaven', bm: 'Anak Syurga' },
+  'hero.subheadline': { en: 'Helping kindergartens & parents with early screening, AI therapy, and inclusive digital classes.', bm: 'Membantu Tadika & Ibu Bapa dengan saringan awal, terapi AI, dan kelas digital inklusif.' },
+  'hero.cta.primary': { en: 'Screen My Child (Free)', bm: 'Saring Anak Saya (Percuma)' },
+  'hero.cta.secondary': { en: 'Register Inclusive Kindergarten', bm: 'Daftar Tadika Inklusif' },
+  'hero.trust.free': { en: 'Free screening', bm: 'Saringan percuma' },
   'hero.trust.safe': { en: 'Safe & private', bm: 'Selamat & peribadi' },
 
   // Problem Section
@@ -54,21 +54,15 @@ export const landingTranslations: LandingTranslations = {
   'solution.step4.title': { en: 'Track Progress', bm: 'Pantau Perkembangan' },
   'solution.step4.desc': { en: 'See mood and behavior patterns. Weekly reports help you understand your child better.', bm: 'Lihat corak mood dan tingkah laku. Laporan mingguan membantu anda memahami anak dengan lebih baik.' },
 
-  // Features Section
-  'features.label': { en: 'Key Features', bm: 'Ciri-Ciri Utama' },
-  'features.headline': { en: 'Everything you need, in one place', bm: 'Semua yang anda perlukan, dalam satu tempat' },
-  'features.ai.title': { en: 'Friendly AI Companion', bm: 'AI Pendamping Mesra' },
-  'features.ai.desc': { en: 'Mimi answers your questions in easy-to-understand language, without scary clinical terms.', bm: 'Mimi menjawab soalan anda dengan bahasa mudah difahami, tanpa istilah klinikal yang menakutkan.' },
-  'features.parent.title': { en: 'Parent-Friendly Explanations', bm: 'Penjelasan Untuk Ibu Bapa' },
-  'features.parent.desc': { en: 'Every guide is written specifically for parents, not medical professionals.', bm: 'Setiap panduan ditulis khusus untuk ibu bapa, bukan pakar perubatan.' },
-  'features.games.title': { en: 'Calming Activities', bm: 'Aktiviti Menenangkan' },
-  'features.games.desc': { en: 'Breathing and sensory games that help your child calm down.', bm: 'Permainan pernafasan dan sensori yang membantu anak anda bertenang.' },
-  'features.reminders.title': { en: 'Smart Reminders', bm: 'Peringatan Pintar' },
-  'features.reminders.desc': { en: 'Receive notifications for appointments, medications, and important routines.', bm: 'Terima notifikasi untuk temu janji, ubat, dan rutin penting.' },
-  'features.reports.title': { en: 'Progress Reports', bm: 'Laporan Perkembangan' },
-  'features.reports.desc': { en: 'Weekly AI summaries that help you share with therapists.', bm: 'Ringkasan AI mingguan yang membantu anda berkongsi dengan ahli terapi.' },
-  'features.privacy.title': { en: 'Safe & Private', bm: 'Selamat & Peribadi' },
-  'features.privacy.desc': { en: 'Your data belongs to you. No ads, no third-party sharing.', bm: 'Data anda adalah milik anda. Tiada iklan, tiada perkongsian dengan pihak ketiga.' },
+  // Features Section — 3 Value Proposition Cards
+  'features.label': { en: 'What We Offer', bm: 'Apa Yang Kami Tawarkan' },
+  'features.headline': { en: 'Built for inclusive education', bm: 'Dibina untuk pendidikan inklusif' },
+  'features.ai.title': { en: 'AI Therapist Buddy', bm: 'AI Therapist Buddy' },
+  'features.ai.desc': { en: 'Gemini-powered analysis that helps parents understand their child\'s behavior with compassionate AI guidance.', bm: 'Analisis berkuasa Gemini yang membantu ibu bapa memahami tingkah laku anak dengan panduan AI penuh kasih sayang.' },
+  'features.classroom.title': { en: 'Digital Classroom', bm: 'Kelas Digital' },
+  'features.classroom.desc': { en: 'Interactive learning with fun skins designed for autistic children — engaging, safe, and sensory-friendly.', bm: 'Pembelajaran interaktif dengan skin yang menyeronokkan direka untuk anak autisme — menarik, selamat, dan mesra sensori.' },
+  'features.certification.title': { en: 'Inclusion Certification', bm: 'Pensijilan Inklusi' },
+  'features.certification.desc': { en: 'Empowering kindergartens to accept and support special needs students with structured training and tools.', bm: 'Memperkasakan tadika untuk menerima dan menyokong pelajar berkeperluan khas dengan latihan dan alat berstruktur.' },
 
   // Trust Section
   'trust.label': { en: 'Why Trust Autially?', bm: 'Kenapa Percaya Autially?' },
@@ -85,14 +79,15 @@ export const landingTranslations: LandingTranslations = {
   'trust.disclaimer': { en: 'Important Note: Autially is an educational support platform and not a replacement for professional diagnosis or treatment. Always consult specialists for medical advice.', bm: 'Nota Penting: Autially adalah platform sokongan pendidikan dan bukan pengganti diagnosis atau rawatan profesional. Sentiasa rujuk pakar untuk nasihat perubatan.' },
 
   // CTA Section
-  'cta.headline1': { en: "You're already doing your best.", bm: 'Anda sudah buat yang terbaik.' },
+  'cta.headline1': { en: "Your child deserves the best start.", bm: 'Anak anda berhak mendapat permulaan terbaik.' },
   'cta.headline2': { en: 'Let us help.', bm: 'Biar kami membantu.' },
-  'cta.subheadline': { en: "The first step doesn't have to be big. Try Autially today and see how we can support your journey.", bm: 'Langkah pertama tidak perlu besar. Cuba Autially hari ini dan lihat bagaimana kami boleh menyokong perjalanan anda.' },
-  'cta.button': { en: 'Start Free Now', bm: 'Mula Percuma Sekarang' },
+  'cta.subheadline': { en: "Start with a free screening or register your kindergarten for inclusive education today.", bm: 'Mulakan dengan saringan percuma atau daftarkan tadika anda untuk pendidikan inklusif hari ini.' },
+  'cta.button.screen': { en: 'Screen My Child (Free)', bm: 'Saring Anak Saya (Percuma)' },
+  'cta.button.register': { en: 'Register Inclusive Kindergarten', bm: 'Daftar Tadika Inklusif' },
   'cta.reassurance': { en: 'No credit card required • Cancel anytime', bm: 'Tiada kad kredit diperlukan • Batalkan bila-bila masa' },
 
   // Footer
-  'footer.tagline': { en: 'Supporting autism families with love', bm: 'Menyokong keluarga autism dengan kasih sayang' },
+  'footer.tagline': { en: 'Digital School & AI Support for Autism', bm: 'Sekolah Digital & Sokongan AI untuk Autisme' },
   'footer.privacy': { en: 'Privacy Policy', bm: 'Polisi Privasi' },
   'footer.terms': { en: 'Terms of Service', bm: 'Terma Perkhidmatan' },
   'footer.login': { en: 'Log In', bm: 'Log Masuk' },
