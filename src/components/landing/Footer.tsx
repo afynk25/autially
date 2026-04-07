@@ -17,15 +17,15 @@ const Footer: React.FC = () => {
               <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center">
                 <Heart className="w-4 h-4 text-primary-foreground" />
               </div>
-              <span className="text-xl font-bold text-foreground">Autially</span>
+              <span className="text-xl font-bold text-foreground" style={{ fontFamily: 'Lexend, sans-serif' }}>Autially</span>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Lexend, sans-serif' }}>
               {t('footer.tagline')}
             </p>
           </div>
 
           {/* Links */}
-          <div className="flex items-center gap-6 text-sm">
+          <div className="flex items-center gap-6 text-sm" style={{ fontFamily: 'Lexend, sans-serif' }}>
             <Link 
               to="/privacy" 
               className="text-muted-foreground hover:text-foreground transition-colors"
@@ -47,12 +47,21 @@ const Footer: React.FC = () => {
           </div>
         </div>
 
+        {/* Social & Contact */}
+        <div className="mt-6 flex items-center justify-center gap-4 text-sm text-muted-foreground" style={{ fontFamily: 'Lexend, sans-serif' }}>
+          <a href="https://facebook.com/autially" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Facebook</a>
+          <span className="text-border">•</span>
+          <a href="https://instagram.com/autially" target="_blank" rel="noopener noreferrer" className="hover:text-foreground transition-colors">Instagram</a>
+          <span className="text-border">•</span>
+          <a href="mailto:hello@autially.world" className="hover:text-foreground transition-colors">hello@autially.world</a>
+        </div>
+
         {/* Copyright */}
         <div className="mt-8 pt-6 border-t border-border/50 text-center">
-          <p className="text-sm text-muted-foreground">
-            © {currentYear} Autially. {t('footer.copyright')}
+          <p className="text-sm text-muted-foreground" style={{ fontFamily: 'Lexend, sans-serif' }}>
+            © {currentYear} Autially.world. {t('footer.copyright')}
           </p>
-          <p className="text-xs text-muted-foreground/70 mt-2">
+          <p className="text-xs text-muted-foreground/70 mt-2" style={{ fontFamily: 'Lexend, sans-serif' }}>
             {t('footer.madeWith')}
           </p>
         </div>
