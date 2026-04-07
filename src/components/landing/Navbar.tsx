@@ -44,11 +44,11 @@ const Navbar: React.FC = () => {
           <div className="w-9 h-9 rounded-full bg-primary flex items-center justify-center">
             <Heart className="w-5 h-5 text-primary-foreground" />
           </div>
-          <span className="text-xl font-bold text-foreground">Autially</span>
+          <span className="text-xl font-bold text-foreground" style={{ fontFamily: 'Lexend, sans-serif' }}>Autially</span>
         </div>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden md:flex items-center gap-6" style={{ fontFamily: 'Lexend, sans-serif' }}>
           <button 
             onClick={() => scrollToSection('features')}
             className="text-muted-foreground hover:text-foreground transition-colors font-medium"
@@ -89,7 +89,6 @@ const Navbar: React.FC = () => {
 
         {/* Mobile menu button */}
         <div className="md:hidden flex items-center gap-2">
-          {/* Language Toggle - Mobile */}
           <button
             onClick={toggleLanguage}
             className="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-muted/50 hover:bg-muted transition-colors text-sm font-medium"
@@ -111,7 +110,7 @@ const Navbar: React.FC = () => {
       {/* Mobile menu */}
       {isMobileMenuOpen && (
         <div className="md:hidden bg-card border-b border-border/50 animate-fade-in">
-          <div className="px-5 py-4 flex flex-col gap-3">
+          <div className="px-5 py-4 flex flex-col gap-3" style={{ fontFamily: 'Lexend, sans-serif' }}>
             <button 
               onClick={() => scrollToSection('features')}
               className="py-3 text-left text-foreground font-medium border-b border-border/30"
