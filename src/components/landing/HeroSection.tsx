@@ -53,9 +53,7 @@ const HeroSection: React.FC = () => {
             variant="outline" 
             size="lg"
             className="w-full sm:w-auto gap-2 text-lg px-8 py-6"
-            style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/auth')}
-          >
+            onClick={() => navigate('/screening')}
             <GraduationCap className="w-5 h-5" />
             {t('hero.cta.secondary')}
           </Button>
