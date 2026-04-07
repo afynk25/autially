@@ -57,6 +57,7 @@ import AdminDashboard from "./pages/AdminDashboard";
 import CreatorDashboard from "./pages/CreatorDashboard";
 import CreatorOnboarding from "./pages/CreatorOnboarding";
 import CreatorApplication from "./pages/CreatorApplication";
+import Screening from "./pages/Screening";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -131,6 +132,8 @@ const AppRoutes = () => {
       {/* Public legal and utility pages */}
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
+      <Route path="/screening" element={<Screening />} />
+      <Route path="/install" element={<Install />} />
       <Route path="/install" element={<Install />} />
       
       {/* PROTECTED APP ROUTES - Wrapped in container with bottom nav */}
