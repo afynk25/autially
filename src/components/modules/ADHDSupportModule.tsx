@@ -78,9 +78,9 @@ const ADHDSupportModule: React.FC = () => {
   const [timerSeconds, setTimerSeconds] = useState(300); // 5 minutes default
   const [timerDuration, setTimerDuration] = useState(300);
   const [isMetronomeOn, setIsMetronomeOn] = useState(false);
-  const intervalRef = useRef<NodeJS.Timeout | null>(null);
+  const intervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const audioContextRef = useRef<AudioContext | null>(null);
-  const metronomeIntervalRef = useRef<NodeJS.Timeout | null>(null);
+  const metronomeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const activity = focusActivities.find(a => a.id === selectedActivity);
 
