@@ -44,7 +44,7 @@ const HeroSection: React.FC = () => {
             size="lg" 
             className="w-full sm:w-auto gap-2 text-lg px-8 py-6 shadow-elevated hover:shadow-glow"
             style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/auth')}
+            onClick={() => navigate('/screening')}
           >
             <Search className="w-5 h-5" />
             {t('hero.cta.primary')}
@@ -53,7 +53,9 @@ const HeroSection: React.FC = () => {
             variant="outline" 
             size="lg"
             className="w-full sm:w-auto gap-2 text-lg px-8 py-6"
-            onClick={() => navigate('/screening')}
+            style={{ fontFamily: 'Lexend, sans-serif' }}
+            onClick={() => navigate('/auth')}
+          >
             <GraduationCap className="w-5 h-5" />
             {t('hero.cta.secondary')}
           </Button>
