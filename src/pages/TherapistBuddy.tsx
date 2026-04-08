@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useAuth } from '@/contexts/AuthContext';
 import { supabase } from '@/integrations/supabase/client';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
@@ -40,6 +41,7 @@ const BEHAVIOR_CATEGORIES = [
 const TherapistBuddy: React.FC = () => {
   const navigate = useNavigate();
   const { language } = useLanguage();
+  const { user } = useAuth();
   const [messages, setMessages] = useState<ChatMessage[]>([]);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
@@ -72,6 +74,30 @@ const TherapistBuddy: React.FC = () => {
     return 'tantrum';
   };
 
+  // Load saved behavior logs from database on mount
+  useEffect(() => {
+    const loadLogs = async () => {
+      try {
+        const { data } = await supabase
+          .from('behavior_logs')
+          .select('*')
+          .order('logged_at', { ascending: false })
+          .limit(100);
+        if (data) {
+          setBehaviorLog(data.map((d: any) => ({
+            id: d.id,
+            text: d.description,
+            date: d.logged_at,
+            category: d.category,
+          })));
+        }
+      } catch (e) {
+        console.error('Failed to load behavior logs:', e);
+      }
+    };
+    loadLogs();
+  }, []);
+
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
@@ -90,6 +116,20 @@ const TherapistBuddy: React.FC = () => {
       category,
     };
     setBehaviorLog((prev) => [newEntry, ...prev]);
+
+    // Persist to database
+    try {
+      await supabase.from('behavior_logs').insert({
+        user_id: user?.uid || '',
+        child_id: 'default',
+        category,
+        description: userMsg.content,
+        severity: 3,
+        logged_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Failed to save behavior log:', e);
+    }
 
     // Stream from edge function
     let assistantContent = '';

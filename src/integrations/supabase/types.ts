@@ -14,6 +14,45 @@ export type Database = {
   }
   public: {
     Tables: {
+      behavior_logs: {
+        Row: {
+          ai_response: string | null
+          category: string
+          child_id: string
+          created_at: string
+          description: string
+          id: string
+          logged_at: string
+          severity: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          ai_response?: string | null
+          category?: string
+          child_id: string
+          created_at?: string
+          description: string
+          id?: string
+          logged_at?: string
+          severity?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          ai_response?: string | null
+          category?: string
+          child_id?: string
+          created_at?: string
+          description?: string
+          id?: string
+          logged_at?: string
+          severity?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       creator_earnings: {
         Row: {
           calculated_earnings_cents: number
@@ -431,6 +470,93 @@ export type Database = {
           title_bm?: string | null
           updated_at?: string
           youtube_video_id?: string
+        }
+        Relationships: []
+      }
+      kindergarten_certifications: {
+        Row: {
+          certificate_issued_at: string | null
+          certificate_url: string | null
+          certification_status: string
+          created_at: string
+          id: string
+          kindergarten_name: string
+          modules_completed: number
+          total_modules: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          certificate_issued_at?: string | null
+          certificate_url?: string | null
+          certification_status?: string
+          created_at?: string
+          id?: string
+          kindergarten_name: string
+          modules_completed?: number
+          total_modules?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          certificate_issued_at?: string | null
+          certificate_url?: string | null
+          certification_status?: string
+          created_at?: string
+          id?: string
+          kindergarten_name?: string
+          modules_completed?: number
+          total_modules?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      kindergarten_students: {
+        Row: {
+          created_at: string
+          id: string
+          is_active: boolean
+          kindergarten_user_id: string
+          last_activity_at: string | null
+          notes: string | null
+          risk_level: string
+          screening_score: number | null
+          sessions_completed: number
+          sessions_this_week: number
+          student_age: number | null
+          student_name: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kindergarten_user_id: string
+          last_activity_at?: string | null
+          notes?: string | null
+          risk_level?: string
+          screening_score?: number | null
+          sessions_completed?: number
+          sessions_this_week?: number
+          student_age?: number | null
+          student_name: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          kindergarten_user_id?: string
+          last_activity_at?: string | null
+          notes?: string | null
+          risk_level?: string
+          screening_score?: number | null
+          sessions_completed?: number
+          sessions_this_week?: number
+          student_age?: number | null
+          student_name?: string
+          updated_at?: string
         }
         Relationships: []
       }

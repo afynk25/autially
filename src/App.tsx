@@ -60,6 +60,7 @@ import CreatorApplication from "./pages/CreatorApplication";
 import Screening from "./pages/Screening";
 import StudentDashboard from "./pages/StudentDashboard";
 import TherapistBuddy from "./pages/TherapistBuddy";
+import KindergartenDashboard from "./pages/KindergartenDashboard";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -408,6 +409,15 @@ const AppRoutes = () => {
               <CreatorApplication />
             </div>
           </CreatorRouteGuard>
+        </ProtectedRoute>
+      } />
+      
+      {/* Kindergarten Partner Dashboard */}
+      <Route path="/kindergarten" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <KindergartenDashboard />
+          </div>
         </ProtectedRoute>
       } />
       
