@@ -120,7 +120,7 @@ const TherapistBuddy: React.FC = () => {
     // Persist to database
     try {
       await supabase.from('behavior_logs').insert({
-        user_id: '', // Will be set by RLS context
+        user_id: user?.uid || '',
         child_id: 'default',
         category,
         description: userMsg.content,
