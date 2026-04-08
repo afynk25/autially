@@ -58,6 +58,8 @@ import CreatorDashboard from "./pages/CreatorDashboard";
 import CreatorOnboarding from "./pages/CreatorOnboarding";
 import CreatorApplication from "./pages/CreatorApplication";
 import Screening from "./pages/Screening";
+import StudentDashboard from "./pages/StudentDashboard";
+import TherapistBuddy from "./pages/TherapistBuddy";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
