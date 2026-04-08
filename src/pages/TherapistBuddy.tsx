@@ -72,6 +72,30 @@ const TherapistBuddy: React.FC = () => {
     return 'tantrum';
   };
 
+  // Load saved behavior logs from database on mount
+  useEffect(() => {
+    const loadLogs = async () => {
+      try {
+        const { data } = await supabase
+          .from('behavior_logs')
+          .select('*')
+          .order('logged_at', { ascending: false })
+          .limit(100);
+        if (data) {
+          setBehaviorLog(data.map((d: any) => ({
+            id: d.id,
+            text: d.description,
+            date: d.logged_at,
+            category: d.category,
+          })));
+        }
+      } catch (e) {
+        console.error('Failed to load behavior logs:', e);
+      }
+    };
+    loadLogs();
+  }, []);
+
   const sendMessage = async () => {
     if (!input.trim() || isLoading) return;
 
@@ -90,6 +114,20 @@ const TherapistBuddy: React.FC = () => {
       category,
     };
     setBehaviorLog((prev) => [newEntry, ...prev]);
+
+    // Persist to database
+    try {
+      await supabase.from('behavior_logs').insert({
+        user_id: '', // Will be set by RLS context
+        child_id: 'default',
+        category,
+        description: userMsg.content,
+        severity: 3,
+        logged_at: new Date().toISOString(),
+      });
+    } catch (e) {
+      console.error('Failed to save behavior log:', e);
+    }
 
     // Stream from edge function
     let assistantContent = '';

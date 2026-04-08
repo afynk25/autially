@@ -60,6 +60,7 @@ import CreatorApplication from "./pages/CreatorApplication";
 import Screening from "./pages/Screening";
 import StudentDashboard from "./pages/StudentDashboard";
 import TherapistBuddy from "./pages/TherapistBuddy";
+import KindergartenDashboard from "./pages/KindergartenDashboard";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
