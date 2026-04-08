@@ -58,6 +58,8 @@ import CreatorDashboard from "./pages/CreatorDashboard";
 import CreatorOnboarding from "./pages/CreatorOnboarding";
 import CreatorApplication from "./pages/CreatorApplication";
 import Screening from "./pages/Screening";
+import StudentDashboard from "./pages/StudentDashboard";
+import TherapistBuddy from "./pages/TherapistBuddy";
 import { Loader2 } from "lucide-react";
 
 const queryClient = new QueryClient();
@@ -133,6 +135,21 @@ const AppRoutes = () => {
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/screening" element={<Screening />} />
+      <Route path="/student" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <StudentDashboard />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/therapist" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <TherapistBuddy />
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
       <Route path="/install" element={<Install />} />
       <Route path="/install" element={<Install />} />
       
