@@ -135,6 +135,21 @@ const AppRoutes = () => {
       <Route path="/privacy" element={<PrivacyPolicy />} />
       <Route path="/terms" element={<TermsOfService />} />
       <Route path="/screening" element={<Screening />} />
+      <Route path="/student" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <StudentDashboard />
+          </div>
+        </ProtectedRoute>
+      } />
+      <Route path="/therapist" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <TherapistBuddy />
+            <BottomNav />
+          </div>
+        </ProtectedRoute>
+      } />
       <Route path="/install" element={<Install />} />
       <Route path="/install" element={<Install />} />
       
