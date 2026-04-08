@@ -412,6 +412,15 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
       
+      {/* Kindergarten Partner Dashboard */}
+      <Route path="/kindergarten" element={
+        <ProtectedRoute>
+          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
+            <KindergartenDashboard />
+          </div>
+        </ProtectedRoute>
+      } />
+      
       {/* Catch-all */}
       <Route path="*" element={<NotFound />} />
     </Routes>
