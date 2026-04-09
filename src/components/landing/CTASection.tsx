@@ -38,7 +38,7 @@ const CTASection: React.FC = () => {
             size="lg" 
             className="w-full sm:w-auto gap-2 text-lg px-10 py-7"
             style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/screening')}
+            onClick={() => navigate('/kindergarten')}
           >
             <GraduationCap className="w-5 h-5" />
             {t('cta.button.register')}

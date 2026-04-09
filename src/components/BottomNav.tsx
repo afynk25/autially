@@ -1,6 +1,6 @@
 import React from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
-import { Home, MessageCircleHeart, Gamepad2, Calendar, User, BookOpen, Play } from 'lucide-react';
+import { Home, MessageCircleHeart, GraduationCap, Calendar, User, BookOpen, Play } from 'lucide-react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
 import { isUnlimitedPlan } from '@/lib/subscription';
@@ -30,7 +30,7 @@ const BottomNav: React.FC = () => {
     { path: '/mimi', labelKey: 'nav.mimi', icon: MessageCircleHeart },
     isExpert 
       ? { path: '/video', label: { bm: 'Video', en: 'Video' }, labelKey: '', icon: Play, expertOnly: true }
-      : { path: '/games', labelKey: 'nav.games', icon: Gamepad2 },
+      : { path: '/student', label: { bm: 'Kelas', en: 'Class' }, labelKey: '', icon: GraduationCap },
     { path: '/schedule', labelKey: 'nav.schedule', icon: Calendar },
     { path: '/profile', labelKey: 'nav.profile', icon: User },
   ];
