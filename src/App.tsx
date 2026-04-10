@@ -297,57 +297,8 @@ const AppRoutes = () => {
           </div>
         </ProtectedRoute>
       } />
-      <Route path="/games/breathing-bubble" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <BreathingBubble />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/calm-waves" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <CalmWaves />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/animal-breathing" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <AnimalBreathing />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/gentle-touch" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <GentleTouchAnimal />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/animal-sound-match" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <AnimalSoundMatch />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/color-match" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <ColorMatch />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/life-skills" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <LifeSkillsSequence />
-          </div>
-        </ProtectedRoute>
-      } />
-      
-      {/* Video routes */}
+
+
       <Route path="/video" element={
         <ProtectedRoute>
           <div className="min-h-screen bg-background max-w-lg mx-auto relative">
