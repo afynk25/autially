@@ -115,6 +115,14 @@ const CreatorRouteGuard: React.FC<{
   return <>{children}</>;
 };
 
+const RoleBasedHome: React.FC = () => {
+  const role = localStorage.getItem('autiAlly-user-role');
+  if (role === 'kindergarten') {
+    return <Navigate to="/kindergarten" replace />;
+  }
+  return <Home />;
+};
+
 const AppRoutes = () => {
   const { user } = useAuth();
   
@@ -161,7 +169,7 @@ const AppRoutes = () => {
       <Route path="/app" element={
         <ProtectedRoute>
           <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <Home />
+            <RoleBasedHome />
             <BottomNav />
             <GuidedTourOverlay />
             <PWAInstallPrompt />
