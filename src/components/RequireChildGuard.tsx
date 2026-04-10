@@ -22,7 +22,7 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { hasActiveChild, isLoading, error, refreshChild } = useActiveChild();
-  const { updateProfile } = useFirestoreProfile();
+  const { updateChildProfile } = useFirestoreProfile();
   const { toast } = useToast();
   const [childName, setChildName] = useState('');
   const [childAge, setChildAge] = useState('');
@@ -78,11 +78,9 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
       if (!childName.trim()) return;
       setSaving(true);
       try {
-        await updateProfile({
-          child: {
-            name: childName.trim(),
-            age: childAge ? parseInt(childAge) : undefined,
-          }
+        await updateChildProfile({
+          name: childName.trim(),
+          age: childAge ? parseInt(childAge) : 0,
         });
         refreshChild();
         toast({
