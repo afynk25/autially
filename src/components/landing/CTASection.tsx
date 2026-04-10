@@ -28,7 +28,7 @@ const CTASection: React.FC = () => {
             size="lg" 
             className="w-full sm:w-auto gap-2 text-lg px-10 py-7 shadow-elevated hover:shadow-glow"
             style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/auth')}
+            onClick={() => navigate('/screening')}
           >
             <Search className="w-5 h-5" />
             {t('cta.button.screen')}
@@ -38,7 +38,7 @@ const CTASection: React.FC = () => {
             size="lg" 
             className="w-full sm:w-auto gap-2 text-lg px-10 py-7"
             style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/kindergarten')}
+            onClick={() => navigate('/kindergarten-signup')}
           >
             <GraduationCap className="w-5 h-5" />
             {t('cta.button.register')}

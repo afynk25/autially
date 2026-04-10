@@ -24,6 +24,7 @@ import RequireChildGuard from "@/components/RequireChildGuard";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { useCreatorStatus } from "@/hooks/useCreatorStatus";
 import LandingPage from "./pages/LandingPage";
+import KindergartenSignup from "./pages/KindergartenSignup";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
 import Schedule from "./pages/Schedule";
@@ -36,13 +37,6 @@ import Games from "./pages/Games";
 import Modules from "./pages/Modules";
 import EducationHub from "./pages/EducationHub";
 import Help from "./pages/Help";
-import BreathingBubble from "./pages/games/BreathingBubble";
-import CalmWaves from "./pages/games/CalmWaves";
-import ColorMatch from "./pages/games/ColorMatch";
-import LifeSkillsSequence from "./pages/games/LifeSkillsSequence";
-import AnimalBreathing from "./pages/games/AnimalBreathing";
-import GentleTouchAnimal from "./pages/games/GentleTouchAnimal";
-import AnimalSoundMatch from "./pages/games/AnimalSoundMatch";
 import Auth from "./pages/Auth";
 import PrivacyPolicy from "./pages/PrivacyPolicy";
 import TermsOfService from "./pages/TermsOfService";
@@ -114,6 +108,14 @@ const CreatorRouteGuard: React.FC<{
   return <>{children}</>;
 };
 
+const RoleBasedHome: React.FC = () => {
+  const role = localStorage.getItem('autiAlly-user-role');
+  if (role === 'kindergarten') {
+    return <Navigate to="/kindergarten" replace />;
+  }
+  return <Home />;
+};
+
 const AppRoutes = () => {
   const { user } = useAuth();
   
@@ -152,13 +154,15 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
       <Route path="/install" element={<Install />} />
-      <Route path="/install" element={<Install />} />
+      
+      {/* Kindergarten Signup - public onboarding */}
+      <Route path="/kindergarten-signup" element={<KindergartenSignup />} />
       
       {/* PROTECTED APP ROUTES - Wrapped in container with bottom nav */}
       <Route path="/app" element={
         <ProtectedRoute>
           <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <Home />
+            <RoleBasedHome />
             <BottomNav />
             <GuidedTourOverlay />
             <PWAInstallPrompt />
@@ -293,57 +297,8 @@ const AppRoutes = () => {
           </div>
         </ProtectedRoute>
       } />
-      <Route path="/games/breathing-bubble" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <BreathingBubble />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/calm-waves" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <CalmWaves />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/animal-breathing" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <AnimalBreathing />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/gentle-touch" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <GentleTouchAnimal />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/animal-sound-match" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <AnimalSoundMatch />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/color-match" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <ColorMatch />
-          </div>
-        </ProtectedRoute>
-      } />
-      <Route path="/games/life-skills" element={
-        <ProtectedRoute>
-          <div className="min-h-screen bg-background max-w-lg mx-auto relative">
-            <LifeSkillsSequence />
-          </div>
-        </ProtectedRoute>
-      } />
-      
-      {/* Video routes */}
+
+
       <Route path="/video" element={
         <ProtectedRoute>
           <div className="min-h-screen bg-background max-w-lg mx-auto relative">

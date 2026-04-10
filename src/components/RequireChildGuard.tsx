@@ -1,21 +1,20 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Baby, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
+import { Baby, Loader2, AlertTriangle, RefreshCw, Sparkles } from 'lucide-react';
 import { Card, CardContent } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { useActiveChild } from '@/contexts/ActiveChildContext';
 import { useLanguage } from '@/contexts/LanguageContext';
+import { useFirestoreProfile } from '@/hooks/useFirestoreProfile';
+import { useToast } from '@/hooks/use-toast';
 
 interface RequireChildGuardProps {
   children: React.ReactNode;
   featureName?: string;
 }
 
-/**
- * Guard component that blocks access to features requiring an active child profile.
- * Shows a friendly prompt to add a child profile if none exists.
- * Handles loading and error states gracefully.
- */
 const RequireChildGuard: React.FC<RequireChildGuardProps> = ({ 
   children, 
   featureName 
@@ -23,8 +22,13 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
   const navigate = useNavigate();
   const { language } = useLanguage();
   const { hasActiveChild, isLoading, error, refreshChild } = useActiveChild();
+  const { updateChildProfile } = useFirestoreProfile();
+  const { toast } = useToast();
+  const [childName, setChildName] = useState('');
+  const [childAge, setChildAge] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [showForm, setShowForm] = useState(false);
 
-  // Show loading state while checking
   if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
@@ -38,7 +42,6 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
     );
   }
 
-  // Show error state with retry option
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
@@ -70,8 +73,29 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
     );
   }
 
-  // Show prompt if no active child
   if (!hasActiveChild) {
+    const handleQuickSetup = async () => {
+      if (!childName.trim()) return;
+      setSaving(true);
+      try {
+        await updateChildProfile({
+          name: childName.trim(),
+          age: childAge ? parseInt(childAge) : 0,
+        });
+        refreshChild();
+        toast({
+          title: language === 'bm' ? 'Profil berjaya dicipta! 🎉' : 'Profile created! 🎉',
+        });
+      } catch {
+        toast({
+          title: language === 'bm' ? 'Ralat menyimpan profil' : 'Error saving profile',
+          variant: 'destructive',
+        });
+      } finally {
+        setSaving(false);
+      }
+    };
+
     return (
       <div className="min-h-screen flex items-center justify-center p-4">
         <Card variant="elevated" className="max-w-md w-full border-primary/30">
@@ -80,16 +104,56 @@ const RequireChildGuard: React.FC<RequireChildGuardProps> = ({
               <Baby className="w-8 h-8 text-primary" />
             </div>
             <h3 className="text-lg font-semibold text-foreground mb-2">
-              {language === 'bm' ? 'Profil Anak Diperlukan' : 'Child Profile Required'}
+              {language === 'bm' ? 'Setup Pantas Profil Anak' : 'Quick Child Profile Setup'}
             </h3>
-            <p className="text-sm text-muted-foreground mb-4">
+            <p className="text-sm text-muted-foreground mb-5">
               {language === 'bm' 
-                ? `Sila tambah profil anak anda terlebih dahulu untuk menggunakan ${featureName || 'ciri ini'}.`
-                : `Please add your child's profile first to use ${featureName || 'this feature'}.`}
+                ? `Masukkan nama anak anda untuk mula menggunakan ${featureName || 'ciri ini'}.`
+                : `Enter your child's name to start using ${featureName || 'this feature'}.`}
             </p>
-            <Button variant="mimi" onClick={() => navigate('/profile')}>
-              {language === 'bm' ? 'Tambah Profil Anak' : 'Add Child Profile'}
-            </Button>
+
+            {!showForm ? (
+              <div className="space-y-3">
+                <Button variant="mimi" className="w-full gap-2" onClick={() => setShowForm(true)}>
+                  <Sparkles className="w-4 h-4" />
+                  {language === 'bm' ? 'Setup Pantas (30 saat)' : 'Quick Setup (30 seconds)'}
+                </Button>
+                <Button variant="outline" className="w-full" onClick={() => navigate('/profile')}>
+                  {language === 'bm' ? 'Pergi ke Profil Penuh' : 'Go to Full Profile'}
+                </Button>
+              </div>
+            ) : (
+              <div className="space-y-4 text-left">
+                <div className="space-y-2">
+                  <Label>{language === 'bm' ? 'Nama Anak' : "Child's Name"}</Label>
+                  <Input
+                    value={childName}
+                    onChange={e => setChildName(e.target.value)}
+                    placeholder={language === 'bm' ? 'cth. Ahmad' : 'e.g. Ahmad'}
+                    autoFocus
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>{language === 'bm' ? 'Umur (pilihan)' : 'Age (optional)'}</Label>
+                  <Input
+                    type="number"
+                    min="1"
+                    max="18"
+                    value={childAge}
+                    onChange={e => setChildAge(e.target.value)}
+                    placeholder={language === 'bm' ? 'cth. 4' : 'e.g. 4'}
+                  />
+                </div>
+                <Button
+                  variant="mimi"
+                  className="w-full"
+                  onClick={handleQuickSetup}
+                  disabled={saving || !childName.trim()}
+                >
+                  {saving ? <Loader2 className="w-4 h-4 animate-spin" /> : (language === 'bm' ? 'Simpan & Teruskan' : 'Save & Continue')}
+                </Button>
+              </div>
+            )}
           </CardContent>
         </Card>
       </div>
