@@ -54,7 +54,7 @@ const HeroSection: React.FC = () => {
             size="lg"
             className="w-full sm:w-auto gap-2 text-lg px-8 py-6"
             style={{ fontFamily: 'Lexend, sans-serif' }}
-            onClick={() => navigate('/kindergarten')}
+            onClick={() => navigate('/kindergarten-signup')}
           >
             <GraduationCap className="w-5 h-5" />
             {t('hero.cta.secondary')}
