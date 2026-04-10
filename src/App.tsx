@@ -24,6 +24,7 @@ import RequireChildGuard from "@/components/RequireChildGuard";
 import ErrorBoundary from "@/components/ErrorBoundary";
 import { useCreatorStatus } from "@/hooks/useCreatorStatus";
 import LandingPage from "./pages/LandingPage";
+import KindergartenSignup from "./pages/KindergartenSignup";
 import Home from "./pages/Home";
 import Mimi from "./pages/Mimi";
 import Schedule from "./pages/Schedule";
@@ -152,7 +153,9 @@ const AppRoutes = () => {
         </ProtectedRoute>
       } />
       <Route path="/install" element={<Install />} />
-      <Route path="/install" element={<Install />} />
+      
+      {/* Kindergarten Signup - public onboarding */}
+      <Route path="/kindergarten-signup" element={<KindergartenSignup />} />
       
       {/* PROTECTED APP ROUTES - Wrapped in container with bottom nav */}
       <Route path="/app" element={
