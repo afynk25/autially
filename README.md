@@ -45,7 +45,7 @@ npm run build
 - Expand automated tests and technical documentation.
 - Audit authentication, authorization and child-data privacy.
 - Document backend setup and reusable accessibility components.
-- Establish clear licensing and contribution policies.
+- Expand the documented open-core contribution process.
 
 ## Feedback and contributions
 
@@ -53,4 +53,4 @@ Use GitHub Issues to propose improvements or report reproducible non-sensitive b
 
 ## License and status
 
-This is a public repository under active development. Public visibility alone does not grant an open-source license. Licensing terms must be confirmed by the maintainer before reuse or redistribution.
+AutiAlly follows an open-core approach. The [Calm Mode component](open-source/calm-mode/) is available under the MIT license included in that directory. Other repository files are not covered by that license. Public visibility alone does not grant permission to reuse or redistribute the remaining code.
