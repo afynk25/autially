@@ -1,73 +1,56 @@
-# Welcome to your Lovable project
+# AutiAlly
 
-## Project info
+AutiAlly is a web application under development to support autistic children, families, caregivers and educators through accessible digital tools. Its goal is to reduce barriers to everyday support and inclusive education.
 
-**URL**: https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID
+## Project scope
 
-## How can I edit this code?
+The current source includes routes and components for:
 
-There are several ways of editing your application.
+- Mimi, daily schedules, reminders and daily logs
+- Child profiles and weekly reports
+- Educational modules, games and an education hub
+- Screening, student and therapist support interfaces
+- Kindergarten and creator dashboards
+- Calm mode, language settings and guided tours
+- Progressive web app installation and offline status indicators
 
-**Use Lovable**
+These describe the source structure, not independently validated clinical outcomes or production readiness. AutiAlly is not a substitute for professional diagnosis or treatment.
 
-Simply visit the [Lovable Project](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and start prompting.
+## Technology
 
-Changes made via Lovable will be committed automatically to this repo.
+React 18, TypeScript, Vite, Tailwind CSS, shadcn/ui, React Router, TanStack Query, Supabase and Firebase dependencies, and Vite PWA tooling.
 
-**Use your preferred IDE**
+## Local development
 
-If you want to work locally using your own IDE, you can clone this repo and push changes. Pushed changes will also be reflected in Lovable.
-
-The only requirement is having Node.js & npm installed - [install with nvm](https://github.com/nvm-sh/nvm#installing-and-updating)
-
-Follow these steps:
+Install Node.js and npm, then run:
 
 ```sh
-# Step 1: Clone the repository using the project's Git URL.
-git clone <YOUR_GIT_URL>
-
-# Step 2: Navigate to the project directory.
-cd <YOUR_PROJECT_NAME>
-
-# Step 3: Install the necessary dependencies.
-npm i
-
-# Step 4: Start the development server with auto-reloading and an instant preview.
+git clone https://github.com/afynk25/autially.git
+cd autially
+npm install
 npm run dev
 ```
 
-**Edit a file directly in GitHub**
+Use your own authorized development backend configuration. Never use production child records or commit private credentials. Backend configuration may be required for authenticated features.
 
-- Navigate to the desired file(s).
-- Click the "Edit" button (pencil icon) at the top right of the file view.
-- Make your changes and commit the changes.
+```sh
+npm run lint
+npm run build
+```
 
-**Use GitHub Codespaces**
+## Development roadmap
 
-- Navigate to the main page of your repository.
-- Click on the "Code" button (green button) near the top right.
-- Select the "Codespaces" tab.
-- Click on "New codespace" to launch a new Codespace environment.
-- Edit files directly within the Codespace and commit and push your changes once you're done.
+- Improve accessibility and low-stimulation interfaces.
+- Review Malay and English localization.
+- Expand automated tests and technical documentation.
+- Audit authentication, authorization and child-data privacy.
+- Document backend setup and reusable accessibility components.
+- Establish clear licensing and contribution policies.
 
-## What technologies are used for this project?
+## Feedback and contributions
 
-This project is built with:
+Use GitHub Issues to propose improvements or report reproducible non-sensitive bugs. Do not include children's personal information, credentials or private medical records. For security issues, avoid public disclosure of exploitable details.
 
-- Vite
-- TypeScript
-- React
-- shadcn-ui
-- Tailwind CSS
+## License and status
 
-## How can I deploy this project?
-
-Simply open [Lovable](https://lovable.dev/projects/REPLACE_WITH_PROJECT_ID) and click on Share -> Publish.
-
-## Can I connect a custom domain to my Lovable project?
-
-Yes, you can!
-
-To connect a domain, navigate to Project > Settings > Domains and click Connect Domain.
-
-Read more here: [Setting up a custom domain](https://docs.lovable.dev/features/custom-domain#custom-domain)
+This is a public repository under active development. Public visibility alone does not grant an open-source license. Licensing terms must be confirmed by the maintainer before reuse or redistribution.
